@@ -1,0 +1,37 @@
+[gd_scene format=3 uid="uid://ry8self3hw8v"]
+
+[ext_resource type="Script" uid="uid://3ylsihstw8mc" path="res://scenes/Game/StageOrgan/door.gd" id="1_3e6f4"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_3e6f4"]
+animations = [{
+"frames": [],
+"loop": true,
+"name": &"default",
+"speed": 5.0
+}, {
+"frames": [],
+"loop": true,
+"name": &"door_open",
+"speed": 5.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_it835"]
+size = Vector2(105, 152)
+
+[node name="Door" type="Area2D" unique_id=2110682673]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_3e6f4")
+next_stage = 1
+
+[node name="DoorAnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=2103354660]
+position = Vector2(0, -79)
+sprite_frames = SubResource("SpriteFrames_3e6f4")
+animation = &"door_open"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1120935052]
+position = Vector2(-0.5, -81)
+shape = SubResource("RectangleShape2D_it835")
+
+[node name="ButtonSprite" type="Sprite2D" parent="." unique_id=1455825439]
+position = Vector2(0, -79)

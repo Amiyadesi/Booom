@@ -1,0 +1,96 @@
+[gd_scene format=3 uid="uid://dytj5nsptdlmh"]
+
+[ext_resource type="PackedScene" uid="uid://cdcqdvlloasul" path="res://addons/dialogue_manager/modify_test/modular_balloon.tscn" id="1_cqskg"]
+[ext_resource type="Script" uid="uid://cmdiv75ao8t1t" path="res://scenes/Game/Menu/menu.gd" id="1_j7r1e"]
+[ext_resource type="PackedScene" uid="uid://bhvg1a238b2oa" path="res://scenes/Game/Game.tscn" id="2_dulex"]
+[ext_resource type="PackedScene" uid="uid://dssid7iw4aqb6" path="res://scenes/UIorgan/ShaderButton/shader_button.tscn" id="2_qq7hl"]
+[ext_resource type="PackedScene" uid="uid://b7hivg2dnaer8" path="res://scenes/Game/Menu/setting_screen.tscn" id="3_8inha"]
+[ext_resource type="PackedScene" uid="uid://bbq46x1emgrc3" path="res://scenes/Game/Menu/thank_screen.tscn" id="4_n2mnh"]
+[ext_resource type="Script" uid="uid://bj5gndwwp7gnn" path="res://scenes/Game/Menu/setting_screen.gd" id="5_n6fii"]
+[ext_resource type="Script" uid="uid://dw35wdmcgr3qy" path="res://scenes/Game/Menu/thank_screen.gd" id="7_r3nck"]
+
+[node name="Menu" type="Control" unique_id=1516953145]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_j7r1e")
+game_packed = ExtResource("2_dulex")
+
+[node name="ButtonLayer" type="Control" parent="." unique_id=839531387]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Label" type="Label" parent="ButtonLayer" unique_id=977062346]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -92.0
+offset_top = -243.0
+offset_right = 92.0
+offset_bottom = -179.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 46
+text = "界限窗口"
+
+[node name="Label2" type="Label" parent="ButtonLayer" unique_id=1466311174]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = 7.0
+offset_top = -188.0
+offset_right = 227.0
+offset_bottom = -158.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 20
+text = "—————— Boundary Window"
+
+[node name="StartButton" parent="ButtonLayer" unique_id=1318297190 instance=ExtResource("2_qq7hl")]
+layout_mode = 1
+offset_top = -16.0
+offset_bottom = 16.0
+bb_text = "[color=gold]开始游戏"
+
+[node name="SettingButton" parent="ButtonLayer" unique_id=1628144557 instance=ExtResource("2_qq7hl")]
+layout_mode = 1
+offset_top = 56.0
+offset_bottom = 88.0
+bb_text = "[color=yellow]Setting"
+
+[node name="ExitButton" parent="ButtonLayer" unique_id=1822536416 instance=ExtResource("2_qq7hl")]
+layout_mode = 1
+offset_top = 134.0
+offset_bottom = 166.0
+bb_text = "[color=red]Quit"
+
+[node name="SettingScreen" parent="." unique_id=285638123 instance=ExtResource("3_8inha")]
+visible = false
+layout_mode = 0
+anchors_preset = 0
+anchor_right = 0.0
+anchor_bottom = 0.0
+grow_horizontal = 1
+grow_vertical = 1
+script = ExtResource("5_n6fii")
+
+[node name="ThankScreen" parent="." unique_id=1166487123 instance=ExtResource("4_n2mnh")]
+visible = false
+layout_mode = 1
+script = ExtResource("7_r3nck")
+
+[node name="ModularBalloon" parent="." unique_id=1386033202 instance=ExtResource("1_cqskg")]
+visible = false

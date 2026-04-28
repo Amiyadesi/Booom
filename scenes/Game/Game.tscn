@@ -1,0 +1,13 @@
+[gd_scene format=3 uid="uid://bhvg1a238b2oa"]
+
+[ext_resource type="Script" uid="uid://dlk3tbovccpdv" path="res://scenes/Game/game.gd" id="1_rdw05"]
+[ext_resource type="Resource" uid="uid://frdhqw34p1hh" path="res://addons/scene_manager/test/change_scene/transition/conical_to_black.tres" id="2_1asa3"]
+[ext_resource type="PackedScene" uid="uid://ckfnqqkwsx7x3" path="res://scenes/GameOrgan/MoveMentPlayer/player_component.tscn" id="2_gwu2e"]
+[ext_resource type="Resource" uid="uid://bvmp0x7rklevr" path="res://addons/scene_manager/test/change_scene/transition/radial_to_black.tres" id="3_yqgss"]
+
+[node name="Game" type="Node2D" unique_id=1412052465]
+script = ExtResource("1_rdw05")
+stage_entered_transition = ExtResource("2_1asa3")
+stage_exiteded_transition = ExtResource("3_yqgss")
+
+[node name="PlayerComponent" parent="." unique_id=289685672 instance=ExtResource("2_gwu2e")]

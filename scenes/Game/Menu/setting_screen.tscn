@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://b7hivg2dnaer8"]
+
+[ext_resource type="Script" uid="uid://c5r3km1v05kuj" path="res://addons/scene_manager/scene/backdrop.gd" id="1_1x0ln"]
+
+[node name="SettingScreen" type="Container" unique_id=285638123]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_1x0ln")
+metadata/_custom_type_script = "uid://c5r3km1v05kuj"
