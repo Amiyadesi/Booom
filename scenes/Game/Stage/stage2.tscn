@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://dpu5ctd70tq1x" path="res://scenes/Game/Stage/stage_2.gd" id="2_y5kf2"]
 [ext_resource type="Script" uid="uid://bhexx6mj1xv3q" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="3_35sra"]
 [ext_resource type="Script" uid="uid://8umksf8e80fw" path="res://addons/phantom_camera/scripts/resources/tween_resource.gd" id="4_taran"]
+[ext_resource type="PackedScene" uid="uid://ry8self3hw8v" path="res://scenes/Game/StageOrgan/Door.tscn" id="5_n5q28"]
 
 [sub_resource type="Resource" id="Resource_skwbd"]
 script = ExtResource("4_taran")
@@ -11,27 +12,35 @@ script = ExtResource("4_taran")
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_5lpxs"]
 size = Vector2(1286, 712)
 
-[node name="Stage2" unique_id=1768956989 instance=ExtResource("1_xmjgk")]
+[node name="Stage2" unique_id=1768956989 node_paths=PackedStringArray("doors") instance=ExtResource("1_xmjgk")]
 script = ExtResource("2_y5kf2")
+doors = [NodePath("Door")]
 
-[node name="Camera2D" parent="CameraZone" parent_id_path=PackedInt32Array(1250612962) index="0" unique_id=672411882]
-limit_left = -10000000
-limit_top = -10000000
-limit_right = 10000000
-limit_bottom = 10000000
-
-[node name="PhantomCamera2D" type="Node2D" parent="CameraZone" parent_id_path=PackedInt32Array(1250612962) index="1" unique_id=968185717]
+[node name="PhantomCamera2D" type="Node2D" parent="CameraZone" parent_id_path=PackedInt32Array(1250612962) index="0" unique_id=968185717]
 top_level = true
 script = ExtResource("3_35sra")
 follow_mode = 2
 zoom = Vector2(2, 2)
 tween_resource = SubResource("Resource_skwbd")
+follow_damping = true
+follow_damping_value = Vector2(0.22, 0.16)
+lookahead = true
+lookahead_time = Vector2(0.18, 0.04)
+lookahead_max = true
+lookahead_max_value = Vector2(280, 120)
 limit_target = NodePath("../Area2D/CollisionShape2D")
 metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
 
-[node name="Area2D" type="Area2D" parent="CameraZone" parent_id_path=PackedInt32Array(1250612962) index="2" unique_id=1296152750]
+[node name="Area2D" type="Area2D" parent="CameraZone" parent_id_path=PackedInt32Array(1250612962) index="1" unique_id=1296152750]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="CameraZone/Area2D" index="0" unique_id=642170599]
 position = Vector2(633, 357)
 shape = SubResource("RectangleShape2D_5lpxs")
 debug_color = Color(0, 0.6, 0.69803923, 0)
+
+[node name="Door" parent="." index="4" instance=ExtResource("5_n5q28")]
+position = Vector2(96, 583)
+door_id = &"stage2_entry"
+target_stage_id = 1
+target_door_id = &"stage1_exit"
+spawn_offset = Vector2(96, 0)

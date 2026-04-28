@@ -322,11 +322,7 @@ func quit_cleanly() -> void:
 	StatsModule.instance.clean_exit = true
 	notify_app_close(true)
 	var global_ok := save_global()
-	var slot_ok := true
-	var session_state = get_tree().root.get_node_or_null("SessionState") if get_tree() != null and get_tree().root != null else null
-	var session_active_slot := int(session_state.active_slot_id) if session_state != null else 0
-	if current_slot > 0 and (slot_exists(current_slot) or session_active_slot == current_slot):
-		slot_ok = save_slot(current_slot)
+	var slot_ok := save_slot(current_slot)
 	if global_ok and slot_ok:
 		get_tree().quit()
 

@@ -5,6 +5,9 @@
 [ext_resource type="PackedScene" uid="uid://ckfnqqkwsx7x3" path="res://scenes/GameOrgan/MoveMentPlayer/player_component.tscn" id="2_gwu2e"]
 [ext_resource type="Resource" uid="uid://bvmp0x7rklevr" path="res://addons/scene_manager/test/change_scene/transition/radial_to_black.tres" id="3_yqgss"]
 [ext_resource type="Script" uid="uid://bd046eokvcnu2" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="5_yqgss"]
+[ext_resource type="PackedScene" uid="uid://cdcqdvlloasul" path="res://addons/dialogue_manager/modify_test/modular_balloon.tscn" id="6_50swi"]
+[ext_resource type="PackedScene" uid="uid://dl7b3wmwdq67u" path="res://scenes/UIorgan/PauseScreen/pause_screen.tscn" id="7_f8ls4"]
+[ext_resource type="PackedScene" uid="uid://b7hivg2dnaer8" path="res://scenes/Game/Menu/setting_screen.tscn" id="8_lfncv"]
 
 [node name="Game" type="Node2D" unique_id=1412052465]
 script = ExtResource("1_rdw05")
@@ -13,16 +16,29 @@ stage_exiteded_transition = ExtResource("3_yqgss")
 
 [node name="PlayerComponent" parent="." unique_id=289685672 instance=ExtResource("2_gwu2e")]
 
-[node name="Camera2D" type="Camera2D" parent="." unique_id=1679520245]
+[node name="GameCamera" type="Camera2D" parent="." unique_id=1679520245]
 top_level = true
 zoom = Vector2(2, 2)
+limit_enabled = false
 limit_left = -10
 limit_top = 1
-limit_right = 1276
+limit_right = 1998
 limit_bottom = 713
 
-[node name="PhantomCameraHost" type="Node" parent="Camera2D" unique_id=756710012]
+[node name="PhantomCameraHost" type="Node" parent="GameCamera" unique_id=756710012]
 process_priority = 300
 process_physics_priority = 300
 script = ExtResource("5_yqgss")
 metadata/_custom_type_script = "uid://bd046eokvcnu2"
+
+[node name="ModularBalloon" parent="." unique_id=1386033202 instance=ExtResource("6_50swi")]
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1175091693]
+
+[node name="PauseScreen" parent="CanvasLayer" unique_id=948210252 instance=ExtResource("7_f8ls4")]
+visible = false
+
+[node name="SettingScreen" parent="CanvasLayer" unique_id=285638123 instance=ExtResource("8_lfncv")]
+visible = false
+color = Color(0, 0, 0, 0)
+modal_offset = Vector2(0, 0)

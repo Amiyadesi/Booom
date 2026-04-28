@@ -114,200 +114,200 @@ bg_color = Color(0, 0, 0, 0.16470589)
 [sub_resource type="RichTextEffect" id="RichTextEffect_yo0ww"]
 resource_name = "back"
 script = ExtResource("5_pviqj")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_rrwpb"]
 resource_name = "beat"
 script = ExtResource("6_21g0n")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_lerfo"]
 resource_name = "breathe"
 script = ExtResource("7_yo0ww")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_loolu"]
 resource_name = "console"
 script = ExtResource("8_rrwpb")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_3j3o5"]
 resource_name = "curspull"
 script = ExtResource("9_lerfo")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_dorth"]
 resource_name = "cuss"
 script = ExtResource("10_loolu")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_hvnv7"]
 resource_name = "fader"
 script = ExtResource("11_3j3o5")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_s50go"]
 resource_name = "fallin"
 script = ExtResource("12_dorth")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_excge"]
 resource_name = "focus"
 script = ExtResource("13_hvnv7")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_mbm83"]
 resource_name = "fromcursor"
 script = ExtResource("14_s50go")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_404ds"]
 resource_name = "ghost"
 script = ExtResource("15_excge")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_in1ak"]
 resource_name = "growin"
 script = ExtResource("16_mbm83")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_egyxu"]
 resource_name = "heart"
 script = ExtResource("17_404ds")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_xexym"]
 resource_name = "hop"
 script = ExtResource("18_in1ak")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_wd6h7"]
 resource_name = "jit"
 script = ExtResource("19_egyxu")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_ir4f6"]
 resource_name = "jit2"
 script = ExtResource("20_xexym")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_8x3ea"]
 resource_name = "jump"
 script = ExtResource("21_wd6h7")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_ii26b"]
 resource_name = "jump2"
 script = ExtResource("22_ir4f6")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_uvj8o"]
 resource_name = "l33t"
 script = ExtResource("23_8x3ea")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_fn1rn"]
 resource_name = "off"
 script = ExtResource("24_ii26b")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_ujmxk"]
 resource_name = "offin"
 script = ExtResource("25_uvj8o")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_xjgj8"]
 resource_name = "prickle"
 script = ExtResource("26_fn1rn")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_t2ewu"]
 resource_name = "rain"
 script = ExtResource("27_ujmxk")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_hx3rx"]
 resource_name = "redact"
 script = ExtResource("28_xjgj8")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_gpyjy"]
 resource_name = "secret"
 script = ExtResource("28_qnahx")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_webjg"]
 resource_name = "sin"
 script = ExtResource("30_hx3rx")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_etyku"]
 resource_name = "sparkle"
 script = ExtResource("31_gpyjy")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_hx440"]
 resource_name = "sway"
 script = ExtResource("32_webjg")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_vhxkn"]
 resource_name = "uwu"
 script = ExtResource("33_etyku")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_ju67t"]
 resource_name = "wack"
 script = ExtResource("34_hx440")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_cdfve"]
 resource_name = "wfc"
 script = ExtResource("34_pviqj")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_g6l3q"]
 resource_name = "woo"
 script = ExtResource("36_ju67t")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="RichTextEffect" id="RichTextEffect_k5id6"]
 resource_name = "www"
 script = ExtResource("37_cdfve")
-metadata/rt = 20130545368356
-metadata/text = "Dialogue"
+metadata/rt = 52863061604777
+metadata/text = "DialogueDialogue"
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_auto"]
 bg_color = Color(0, 0, 0, 1)
@@ -412,10 +412,13 @@ theme = SubResource("Theme_qq3yp")
 
 [node name="Margin" type="MarginContainer" parent="Balloon" unique_id=904209019]
 layout_mode = 1
-anchors_preset = 10
+anchors_preset = 12
+anchor_top = 1.0
 anchor_right = 1.0
-offset_bottom = 154.0
+anchor_bottom = 1.0
+offset_top = -159.0
 grow_horizontal = 2
+grow_vertical = 0
 theme_override_constants/margin_left = 40
 theme_override_constants/margin_top = 10
 theme_override_constants/margin_right = 40
@@ -429,8 +432,8 @@ size_flags_vertical = 8
 expand_mode = 1
 
 [node name="PanelContainer" type="PanelContainer" parent="Balloon/Margin" unique_id=499236850]
+custom_minimum_size = Vector2(0, 200)
 layout_mode = 2
-size_flags_vertical = 8
 mouse_filter = 1
 theme_override_styles/panel = SubResource("StyleBoxFlat_21g0n")
 
@@ -496,8 +499,9 @@ unique_name_in_owner = true
 self_modulate = Color(3, 3, 3, 1)
 z_index = 1
 layout_mode = 2
-size_flags_vertical = 10
+size_flags_vertical = 0
 mouse_filter = 1
+theme_override_font_sizes/normal_font_size = 50
 bbcode_enabled = true
 text = "Character"
 fit_content = true
@@ -507,9 +511,9 @@ scroll_active = false
 unique_name_in_owner = true
 z_index = 9
 layout_mode = 2
-size_flags_vertical = 10
-theme_override_font_sizes/normal_font_size = 35
-text = "Dialogue"
+size_flags_vertical = 3
+theme_override_font_sizes/normal_font_size = 40
+text = "DialogueDialogue"
 custom_effects = [SubResource("RichTextEffect_yo0ww"), SubResource("RichTextEffect_rrwpb"), SubResource("RichTextEffect_lerfo"), SubResource("RichTextEffect_loolu"), SubResource("RichTextEffect_3j3o5"), SubResource("RichTextEffect_dorth"), SubResource("RichTextEffect_hvnv7"), SubResource("RichTextEffect_s50go"), SubResource("RichTextEffect_excge"), SubResource("RichTextEffect_mbm83"), SubResource("RichTextEffect_404ds"), SubResource("RichTextEffect_in1ak"), SubResource("RichTextEffect_egyxu"), SubResource("RichTextEffect_xexym"), SubResource("RichTextEffect_wd6h7"), SubResource("RichTextEffect_ir4f6"), SubResource("RichTextEffect_8x3ea"), SubResource("RichTextEffect_ii26b"), SubResource("RichTextEffect_uvj8o"), SubResource("RichTextEffect_fn1rn"), SubResource("RichTextEffect_ujmxk"), SubResource("RichTextEffect_xjgj8"), SubResource("RichTextEffect_t2ewu"), SubResource("RichTextEffect_hx3rx"), SubResource("RichTextEffect_gpyjy"), SubResource("RichTextEffect_webjg"), SubResource("RichTextEffect_etyku"), SubResource("RichTextEffect_hx440"), SubResource("RichTextEffect_vhxkn"), SubResource("RichTextEffect_ju67t"), SubResource("RichTextEffect_cdfve"), SubResource("RichTextEffect_g6l3q"), SubResource("RichTextEffect_k5id6")]
 
 [node name="Temp" type="Control" parent="Balloon/Margin/PanelContainer/HBox" unique_id=368279005]

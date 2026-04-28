@@ -31,6 +31,8 @@ var total_play_time: float = 0.0
 ## 总游戏次数（每次 new_game 或首次启动游戏 +1）
 var total_play_count: int = 0
 
+var is_in_game_flag:bool = false
+
 ## 首次游玩 Unix 时间戳
 var first_played_at: int = 0
 
@@ -49,7 +51,6 @@ var custom: Dictionary = {}
 ## 正常退出路径写 true，启动时读取后立即重置为 false
 var clean_exit: bool = true
 var _previous_clean_exit: bool = true
-var _session_tracking_started: bool = false
 
 
 # 彩蛋触发记录（egg_id → true）
@@ -82,6 +83,7 @@ func collect_data() -> Dictionary:
 		"custom"           : custom.duplicate(true),
 		"triggered_eggs"   : _triggered_eggs.duplicate(true),
 		"clean_exit"       : clean_exit,
+		"is_in_game_flag"  : is_in_game_flag,
 	}
 
 func apply_data(data: Dictionary) -> void:
@@ -94,9 +96,9 @@ func apply_data(data: Dictionary) -> void:
 	custom            = (data.get("custom",          {}) as Dictionary).duplicate(true)
 	_triggered_eggs   = (data.get("triggered_eggs",  {}) as Dictionary).duplicate(true)
 	# 读取上次退出状态，读取后立即标记为"未正常退出"（等待本次正常退出时再写 true）
-	clean_exit        = _is_truthy(data.get("clean_exit", true))
+	clean_exit        = bool(data.get("clean_exit", true))
 	_previous_clean_exit = clean_exit
-	_session_tracking_started = false
+	is_in_game_flag   = bool(data.get("is_in_game_flag", false))
 
 func on_new_game() -> void:
 	total_play_count += 1
@@ -125,7 +127,6 @@ func _record_session_start() -> void:
 
 func _on_global_loaded(_ok: bool) -> void:
 	_record_session_start()
-	_begin_session_tracking()
 
 func on_win_closed() -> void:
 	# 在程序退出时自动记录结束并保存全局数据
@@ -160,14 +161,7 @@ func get_seconds_since_last_exit() -> float:
 		return -1
 	return float(Time.get_unix_time_from_system() - last_session_end)
 
-func _begin_session_tracking() -> void:
-	if _session_tracking_started:
-		return
-	_session_tracking_started = true
-	clean_exit = false
-	var save_system := _get_save_system()
-	if save_system != null and save_system.has_method("save_global"):
-		save_system.call("save_global")
+
 
 ## 递增自定义计数器
 func increment(key: String, amount: int = 1) -> void:
@@ -186,18 +180,6 @@ func trigger_egg(egg_id: String) -> bool:
 func has_egg(egg_id: String) -> bool:
 	return _triggered_eggs.has(egg_id)
 
-
-func _is_truthy(value: Variant) -> bool:
-	if value is bool:
-		return value
-	if value is int:
-		return value != 0
-	if value is float:
-		return not is_zero_approx(value)
-	if value is String:
-		var trimmed := String(value).strip_edges().to_lower()
-		return trimmed in ["true", "1", "yes", "on"]
-	return false
 
 ## 获取已触发的所有彩蛋 ID
 func get_all_eggs() -> Array:

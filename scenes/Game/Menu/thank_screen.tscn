@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://bbq46x1emgrc3"]
 
 [ext_resource type="Script" uid="uid://c5r3km1v05kuj" path="res://addons/scene_manager/scene/backdrop.gd" id="1_ij6vd"]
+[ext_resource type="Script" path="res://scenes/UIorgan/window_ui_scaler.gd" id="2_scaler"]
 
 [node name="ThankScreen" type="Container" unique_id=1166487123]
 anchors_preset = 15
@@ -10,3 +11,9 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_ij6vd")
 metadata/_custom_type_script = "uid://c5r3km1v05kuj"
+
+[node name="PanelRoot" type="Control" parent="."]
+layout_mode = 2
+
+[node name="WindowUiScaler" type="Node" parent="."]
+script = ExtResource("2_scaler")

@@ -28,7 +28,7 @@ func _ready() -> void:
 		panel.add_theme_stylebox_override("panel", panel_style_box)
 
 	text_label.text = bb_text if not bb_text.is_empty() else text
-	text_label.add_theme_font_size_override("font_size", get_theme_font_size("font_size"))
+	text_label.add_theme_font_size_override("normal_font_size", get_theme_font_size("font_size"))
 	text = ""
 
 	material = ButtonShader.duplicate()

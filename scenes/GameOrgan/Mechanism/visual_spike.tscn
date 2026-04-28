@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://c3t3iccjtcu0g"]
+
+[ext_resource type="Script" uid="uid://dphmr8t0t4dm7" path="res://scenes/GameOrgan/Mechanism/visual_spike.gd" id="1_jpj45"]
+[ext_resource type="Script" path="res://scenes/GameOrgan/Visibility/main_viewport_visibility_2d.gd" id="2_visibility"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ev3cf"]
+size = Vector2(32, 32)
+
+[node name="VisualSpike" type="Area2D" unique_id=1851477664]
+scale = Vector2(0.5, 0.5)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_jpj45")
+
+[node name="Sprite2D" type="Polygon2D" parent="." unique_id=52661902]
+polygon = PackedVector2Array(0, -16, -14, 15, 14, 15)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1704907817]
+shape = SubResource("RectangleShape2D_ev3cf")
+
+[node name="MainViewportVisibility2D" type="Node2D" parent="." unique_id=530165034]
+script = ExtResource("2_visibility")
+rect = Rect2(-16, -16, 32, 32)
+screen_margin = 8.0

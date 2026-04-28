@@ -1,7 +1,6 @@
 [gd_scene format=4 uid="uid://cjm0ubt3e76uo"]
 
 [ext_resource type="Texture2D" uid="uid://dhf1gu5akfv4y" path="res://assets/LaboratoryTileset.png" id="1_tx0pv"]
-[ext_resource type="Script" uid="uid://bd046eokvcnu2" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="2_wy3l0"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_o0rrc"]
 texture = ExtResource("1_tx0pv")
@@ -288,19 +287,5 @@ tile_set = SubResource("TileSet_3q7gr")
 [node name="StageUI" type="CanvasLayer" parent="." unique_id=2109966209]
 
 [node name="CameraZone" type="Node" parent="." unique_id=1250612962]
-
-[node name="Camera2D" type="Camera2D" parent="CameraZone" unique_id=672411882]
-top_level = true
-zoom = Vector2(2, 2)
-limit_left = -10
-limit_top = 1
-limit_right = 1276
-limit_bottom = 713
-
-[node name="PhantomCameraHost" type="Node" parent="CameraZone/Camera2D" unique_id=293483223]
-process_priority = 300
-process_physics_priority = 300
-script = ExtResource("2_wy3l0")
-metadata/_custom_type_script = "uid://bd046eokvcnu2"
 
 [node name="Mechanism" type="Node2D" parent="." unique_id=1783243252]

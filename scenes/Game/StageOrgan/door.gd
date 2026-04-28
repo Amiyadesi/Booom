@@ -1,9 +1,13 @@
 class_name GameDoor
 extends Area2D
 
-signal door_actived(next_stage_id:int)
+signal door_activated(source_door_id:StringName, target_stage_id:int, target_door_id:StringName)
 
-@export_range(1,10) var next_stage:int
+@export var door_id:StringName = &""
+@export_range(1,10) var target_stage_id:int = 1
+@export var target_door_id:StringName = &""
+@export var spawn_offset:Vector2 = Vector2.ZERO
+
 var is_player_in_flag:bool
 var is_in_transition_flag:bool
 
@@ -28,5 +32,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") && is_in_transition_flag == false:
 		door_animated_sprite_2d.play("door_open")
 		is_in_transition_flag = true
-		door_actived.emit(next_stage)
+		door_activated.emit(get_door_id(), target_stage_id, target_door_id)
 		
+
+func get_door_id() -> StringName:
+	return door_id if door_id != &"" else name
+
+
+func get_spawn_position() -> Vector2:
+	return global_position + spawn_offset
