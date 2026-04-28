@@ -23,6 +23,7 @@ class_name PlayerComponent
 ##     ├── WallClimbComponent   (self_driven=false)
 ##     └── AnimationComponent   (self_driven=false)
 
+
 const HEALTH_COMPONENT_SCRIPT := preload("uid://dkmasl50w1ywq")
 const DEFAULT_PULLBACK_STEPS: int = 18
 const DEATH_SQUASH_SCALE := Vector2(1.45, 0.18)
@@ -30,6 +31,8 @@ const DEATH_FLASH_COLOR := Color(1.0, 0.32, 0.32, 1.0)
 const DEFAULT_SPRITE_VISUAL_HEIGHT: float = 32.0
 
 signal died
+signal pause_pressed
+
 
 @onready var canying_component: CanyingComponent = %CanyingComponent
 @onready var health_component: Node = %HealthComponent
@@ -39,6 +42,7 @@ var _default_sprite_position: Vector2 = Vector2.ZERO
 var _default_sprite_modulate: Color = Color.WHITE
 ## 是否已死亡
 var is_dead: bool = false
+var can_pause:bool = true
 
 #region 生命周期
 
@@ -64,6 +68,10 @@ func _on_dash_start(_dash_direction: Vector2) -> void:
 
 func _on_dash_end() -> void:
 	canying_component.set_enable(false)
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") && can_pause:
+		pause_pressed.emit()
 
 #region 死亡
 

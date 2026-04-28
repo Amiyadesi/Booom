@@ -301,7 +301,7 @@ tile_set = SubResource("TileSet_rb7gs")
 
 [node name="CameraZone" type="Node" parent="." unique_id=1672028599]
 
-[node name="Camera2D" type="Camera2D" parent="CameraZone" unique_id=545691201]
+[node name="PreviewCamera2D" type="Camera2D" parent="CameraZone" unique_id=297961662]
 top_level = true
 zoom = Vector2(2, 2)
 limit_left = -10
@@ -309,7 +309,7 @@ limit_top = 1
 limit_right = 1276
 limit_bottom = 713
 
-[node name="PhantomCameraHost" type="Node" parent="CameraZone/Camera2D" unique_id=469576887]
+[node name="PhantomCameraHost" type="Node" parent="CameraZone/PreviewCamera2D" unique_id=1601020831]
 process_priority = 300
 process_physics_priority = 300
 script = ExtResource("3_3okra")
