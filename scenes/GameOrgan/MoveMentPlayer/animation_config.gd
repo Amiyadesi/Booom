@@ -43,8 +43,10 @@ class_name AnimationConfig
 ## ──────── 受击/死亡 ────────
 
 @export_group("受击")
+@export var attack: StringName = &"attack"
 @export var hit: StringName = &"hit"
 @export var death: StringName = &"death"
+@export var revive: StringName = &"revive"
 
 ## 获取冲刺方向对应的动画名
 func get_dash_anim(direction: Vector2) -> StringName:

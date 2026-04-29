@@ -19,7 +19,7 @@ extends ISaveModule
 ## 单例引用
 static var instance: LevelModule
 
-## key = level_id，value = { "unlocked": bool, "completed": bool, "best_score": int, "stars": int }
+## key = level_id，value = { "unlocked": bool, "completed": bool, "best_score": int, "stars": int, "state": Dictionary }
 var _levels: Dictionary = {}
 
 ## 当前加载/激活的关卡 ID
@@ -44,12 +44,12 @@ func collect_data() -> Dictionary:
 
 func apply_data(data: Dictionary) -> void:
 	_levels           = (data.get("levels", {}) as Dictionary).duplicate(true)
-	current_level_id  = int(data.get("current_level_id", ""))
+	current_level_id  = _int_or_default(data.get("current_level_id", 1), 1)
 
 func get_default_data() -> Dictionary:
 	return {
 		"levels":           {},
-		"current_level_id": "",
+		"current_level_id": 1,
 	}
 
 func on_new_game() -> void:
@@ -103,6 +103,70 @@ func get_completed_levels() -> Array:
 func get_level_record(level_id: String) -> Dictionary:
 	return _levels.get(level_id, {}).duplicate()
 
+
+## 记录关卡内检查点刷新，并返回该检查点累计触发次数。
+func record_checkpoint(level_id: int, checkpoint_id: StringName, checkpoint_position: Vector2) -> int:
+	var level_key := _stage_key(level_id)
+	var entry := _get_or_create(level_key)
+	var state := _get_entry_state(entry)
+	var checkpoint_key := String(checkpoint_id)
+	var trigger_counts := (state.get("checkpoint_trigger_counts", {}) as Dictionary).duplicate(true)
+	var trigger_count := int(trigger_counts.get(checkpoint_key, 0)) + 1
+	trigger_counts[checkpoint_key] = trigger_count
+
+	state["checkpoint_id"] = checkpoint_key
+	state["checkpoint_position"] = _vector_to_data(checkpoint_position)
+	state["checkpoint_trigger_counts"] = trigger_counts
+	entry["state"] = state
+	_levels[level_key] = entry
+	return trigger_count
+
+
+func get_checkpoint_trigger_count(level_id: int, checkpoint_id: StringName) -> int:
+	var state := get_stage_state(level_id)
+	var trigger_counts := state.get("checkpoint_trigger_counts", {}) as Dictionary
+	return int(trigger_counts.get(String(checkpoint_id), 0))
+
+
+func get_stage_checkpoint_position(level_id: int, default_position: Vector2 = Vector2.ZERO) -> Vector2:
+	var state := get_stage_state(level_id)
+	var position_data = state.get("checkpoint_position", null)
+	return _data_to_vector(position_data, default_position)
+
+
+func has_stage_checkpoint(level_id: int) -> bool:
+	return get_stage_state(level_id).has("checkpoint_position")
+
+
+func mark_stage_intro_seen(level_id: int) -> void:
+	set_stage_flag(level_id, &"intro_seen", true)
+
+
+func has_seen_stage_intro(level_id: int) -> bool:
+	return bool(get_stage_flag(level_id, &"intro_seen", false))
+
+
+func set_stage_flag(level_id: int, flag: StringName, value: Variant = true) -> void:
+	var level_key := _stage_key(level_id)
+	var entry := _get_or_create(level_key)
+	var state := _get_entry_state(entry)
+	var flags := (state.get("flags", {}) as Dictionary).duplicate(true)
+	flags[String(flag)] = value
+	state["flags"] = flags
+	entry["state"] = state
+	_levels[level_key] = entry
+
+
+func get_stage_flag(level_id: int, flag: StringName, default_value: Variant = false) -> Variant:
+	var state := get_stage_state(level_id)
+	var flags := state.get("flags", {}) as Dictionary
+	return flags.get(String(flag), default_value)
+
+
+func get_stage_state(level_id: int) -> Dictionary:
+	var entry := _levels.get(_stage_key(level_id), {}) as Dictionary
+	return _get_entry_state(entry)
+
 # ──────────────────────────────────────────────
 # 内部辅助
 # ──────────────────────────────────────────────
@@ -116,3 +180,29 @@ func _get_or_create(level_id: String) -> Dictionary:
 			"stars":      0,
 		}
 	return _levels[level_id]
+
+
+func _stage_key(level_id: int) -> String:
+	return str(level_id)
+
+
+func _get_entry_state(entry: Dictionary) -> Dictionary:
+	return (entry.get("state", {}) as Dictionary).duplicate(true)
+
+
+func _vector_to_data(value: Vector2) -> Dictionary:
+	return {"x": value.x, "y": value.y}
+
+
+func _data_to_vector(data: Variant, default_value: Vector2 = Vector2.ZERO) -> Vector2:
+	if data is Vector2:
+		return data
+	if data is Dictionary:
+		return Vector2(float(data.get("x", default_value.x)), float(data.get("y", default_value.y)))
+	return default_value
+
+
+func _int_or_default(value: Variant, default_value: int) -> int:
+	if value is String and value.is_empty():
+		return default_value
+	return int(value)

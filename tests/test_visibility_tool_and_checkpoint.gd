@@ -1,0 +1,149 @@
+extends SceneTree
+
+const VISIBILITY_PATH := "res://scenes/GameOrgan/Visibility/main_viewport_visibility_2d.gd"
+const CHECKPOINT_PATH := "res://scenes/GameOrgan/Mechanism/stage_checkpoint_area.gd"
+const LEVEL_MODULE_PATH := "res://addons/enhance_save_system/Modules/level_module.gd"
+const BASE_STAGE_PATH := "res://scenes/Game/base_stage.gd"
+const GAME_PATH := "res://scenes/Game/game.gd"
+const STAGE1_SCRIPT_PATH := "res://scenes/Game/Stage/stage_1.gd"
+const STAGE1_PATH := "res://scenes/Game/Stage/stage1.tscn"
+const STAGE1_DIALOGUE_PATH := "res://addons/dialogue_manager/dialogue_file/stage1.dialogue"
+const VISUAL_SPIKE_PATH := "res://scenes/GameOrgan/Mechanism/visual_spike.gd"
+const PLAYER_SCENE_PATH := "res://scenes/GameOrgan/MoveMentPlayer/player_component.tscn"
+
+
+func _init() -> void:
+	var failures: Array[String] = []
+	_test_visibility_tool_contract(failures)
+	_test_checkpoint_area_contract(failures)
+	_test_level_module_stage_state_contract(failures)
+	_test_stage_dialogue_request_contract(failures)
+	_test_stage1_walk_edge_uses_checkpoint(failures)
+	_test_stage1_first_entry_contract(failures)
+	_test_visual_spike_sprite_visibility_contract(failures)
+
+	if failures.is_empty():
+		print("VISIBILITY_TOOL_AND_CHECKPOINT_OK")
+		quit(0)
+		return
+
+	for failure in failures:
+		push_error(failure)
+	quit(1)
+
+
+func _test_visibility_tool_contract(failures: Array[String]) -> void:
+	var source := _read_text(VISIBILITY_PATH)
+	_expect(source.begins_with("@tool"), failures, "MainViewportVisibility2D should run as a tool script.")
+	_expect(source.contains("draw_rect(rect"), failures, "MainViewportVisibility2D should draw its debug rectangle from rect.")
+	_expect(source.contains("viewport_margin"), failures, "MainViewportVisibility2D should name the margin after viewport space.")
+	_expect(not source.contains("screen_margin"), failures, "MainViewportVisibility2D should not keep the old screen_margin name.")
+
+
+func _test_checkpoint_area_contract(failures: Array[String]) -> void:
+	_expect(ResourceLoader.exists(CHECKPOINT_PATH), failures, "StageCheckpointArea script should exist.")
+	if not ResourceLoader.exists(CHECKPOINT_PATH):
+		return
+	var source := _read_text(CHECKPOINT_PATH)
+	_expect(not source.contains("SaveSystem"), failures, "StageCheckpointArea should only update local checkpoint state, not write game saves.")
+	_expect(source.contains("checkpoint_id"), failures, "StageCheckpointArea should expose a checkpoint_id for per-stage trigger counts.")
+	_expect(not source.contains("one_shot"), failures, "StageCheckpointArea should refresh the checkpoint on every entry, not disable itself after first trigger.")
+	_expect(source.contains("record_checkpoint"), failures, "StageCheckpointArea should record trigger count through LevelModule.")
+
+	var checkpoint := Area2D.new()
+	checkpoint.set_script(load(CHECKPOINT_PATH))
+	var player := PlayerComponent.new()
+	PlayerModule.new()
+	var level := LevelModule.new()
+	level.current_level_id = 1
+
+	root.add_child(checkpoint)
+	player.global_position = Vector2(123.0, 456.0)
+	checkpoint.call("_on_body_entered", player)
+	player.global_position = Vector2(222.0, 333.0)
+	checkpoint.call("_on_body_entered", player)
+
+	_expect(PlayerModule.instance.position == player.global_position, failures, "StageCheckpointArea should refresh PlayerModule.position every time the player enters.")
+	_expect(level.get_checkpoint_trigger_count(1, &"checkpoint") == 2, failures, "StageCheckpointArea should record every checkpoint entry in LevelModule.")
+	checkpoint.queue_free()
+	player.free()
+
+
+func _test_level_module_stage_state_contract(failures: Array[String]) -> void:
+	var source := _read_text(LEVEL_MODULE_PATH)
+	_expect(not source.contains("_stage_states"), failures, "LevelModule should store per-stage runtime state inside the existing levels records.")
+	_expect(not source.contains('"stage_states"'), failures, "LevelModule collect_data should not create a second top-level stage_states payload.")
+	_expect(source.contains("record_checkpoint"), failures, "LevelModule should expose record_checkpoint().")
+	_expect(source.contains("get_checkpoint_trigger_count"), failures, "LevelModule should expose checkpoint trigger counts.")
+	_expect(source.contains("mark_stage_intro_seen"), failures, "LevelModule should store whether a stage intro has finished.")
+
+	var level := LevelModule.new()
+	level.current_level_id = 1
+	level.record_checkpoint(1, &"walk_edge", Vector2(12.0, 34.0))
+	level.record_checkpoint(1, &"walk_edge", Vector2(56.0, 78.0))
+	level.mark_stage_intro_seen(1)
+	var collected := level.collect_data()
+	var level_record := (collected["levels"] as Dictionary).get("1", {}) as Dictionary
+	_expect(level_record.has("state"), failures, "LevelModule should keep stage runtime data under levels[level_id].state.")
+	_expect(not collected.has("stage_states"), failures, "LevelModule should not save a separate stage_states dictionary.")
+	var loaded := LevelModule.new()
+	loaded.apply_data(collected)
+
+	_expect(loaded.get_checkpoint_trigger_count(1, &"walk_edge") == 2, failures, "LevelModule should persist checkpoint trigger counts.")
+	_expect(loaded.get_stage_checkpoint_position(1) == Vector2(56.0, 78.0), failures, "LevelModule should persist the latest stage checkpoint position.")
+	_expect(loaded.has_seen_stage_intro(1), failures, "LevelModule should persist finished stage intros.")
+
+
+func _test_stage1_walk_edge_uses_checkpoint(failures: Array[String]) -> void:
+	var source := _read_text(STAGE1_PATH)
+	_expect(source.contains("path=\"%s\"" % CHECKPOINT_PATH), failures, "Stage1 scene should reference StageCheckpointArea.")
+	_expect(source.contains("[node name=\"WalkEdgeArea\""), failures, "Stage1 scene should keep the WalkEdgeArea node.")
+	_expect(source.contains("script = ExtResource(\"7_checkpoint\")"), failures, "Stage1 WalkEdgeArea should use StageCheckpointArea.")
+	_expect(source.contains("checkpoint_id = &\"walk_edge\""), failures, "Stage1 WalkEdgeArea should record counts under the walk_edge checkpoint id.")
+
+
+func _test_stage1_first_entry_contract(failures: Array[String]) -> void:
+	var source := _read_text(STAGE1_SCRIPT_PATH)
+	var dialogue_source := _read_text(STAGE1_DIALOGUE_PATH)
+	var player_scene := _read_text(PLAYER_SCENE_PATH)
+	_expect(source.contains("_run_first_entry_sequence"), failures, "Stage1 should own an explicit first-entry sequence.")
+	_expect(source.contains("player.global_position = ani_mark_point.global_position"), failures, "Stage1 first entry should teleport the player to AniMarkPoint.")
+	_expect(source.contains("GravityComponent"), failures, "Stage1 first entry should disable gravity before the start animation.")
+	_expect(source.contains("InputComponent"), failures, "Stage1 first entry should keep player input disabled until the start dialogue ends.")
+	_expect(source.contains("animation_finished"), failures, "Stage1 should wait for the start animation before letting the player fall.")
+	_expect(source.contains("dialogue_requested.emit(dialogue_resource, \"start\""), failures, "Stage1 should request the first dialogue after the start animation.")
+	_expect(source.contains("mark_stage_intro_seen"), failures, "Stage1 should mark the intro as seen after the first dialogue finishes.")
+	_expect(not dialogue_source.contains("do start_ani()"), failures, "The start dialogue should not replay the start animation after Stage1 already played it.")
+	_expect(player_scene.contains("&\"start\": SubResource(\"Animation_wf0cr\")"), failures, "Player AnimationPlayer should expose the authored start animation as 'start'.")
+
+
+func _test_visual_spike_sprite_visibility_contract(failures: Array[String]) -> void:
+	var source := _read_text(VISUAL_SPIKE_PATH)
+	_expect(source.contains("@onready var sprite"), failures, "VisualSpike should keep a reference to its visual Sprite2D/Polygon2D.")
+	_expect(source.contains("sprite.visible"), failures, "VisualSpike should hide only its sprite when outside the main viewport.")
+	_expect(source.contains("state != MAIN_VIEWPORT_VISIBILITY_NONE"), failures, "VisualSpike should show the sprite on both partial and full viewport intersection.")
+
+
+
+func _test_stage_dialogue_request_contract(failures: Array[String]) -> void:
+	var base_stage_source := _read_text(BASE_STAGE_PATH)
+	var game_source := _read_text(GAME_PATH)
+	var stage1_source := _read_text(STAGE1_SCRIPT_PATH)
+	_expect(base_stage_source.contains("signal dialogue_requested"), failures, "BaseStage should expose a dialogue request signal.")
+	_expect(game_source.contains("dialogue_requested.connect(_on_stage_dialogue_requested)"), failures, "Game should connect stage dialogue requests.")
+	_expect(game_source.contains("modular_balloon.start(dialogue_resource, title"), failures, "Game should be the only stage-dialogue owner that starts ModularBalloon.")
+	_expect(stage1_source.contains("dialogue_requested.emit(dialogue_resource, \"walk_edge\""), failures, "Stage1 should request walk_edge dialogue through BaseStage.")
+	_expect(not stage1_source.contains("ModularBalloon"), failures, "Stage1 should not know about ModularBalloon.")
+	_expect(not stage1_source.contains("get_parent().get_node"), failures, "Stage1 should not fetch parent UI nodes directly.")
+
+
+func _read_text(path: String) -> String:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return ""
+	return file.get_as_text()
+
+
+func _expect(condition: bool, failures: Array[String], message: String) -> void:
+	if not condition:
+		failures.append(message)

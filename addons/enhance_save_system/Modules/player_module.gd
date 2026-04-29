@@ -33,6 +33,7 @@ var gold: int       = 0
 ## 上次保存时的位置（scene_path + 坐标）
 var scene_path: String = ""
 var position: Vector2  = Vector2.ZERO
+var death_count: int = 0
 
 ## 物品栏：Array of { "id": String, "count": int, "data": Dictionary }
 var inventory: Array = []
@@ -65,6 +66,7 @@ func collect_data() -> Dictionary:
 		"gold":        gold,
 		"scene_path":  scene_path,
 		"position":    { "x": position.x, "y": position.y },
+		"death_count": death_count,
 		"inventory":   inventory.duplicate(true),
 		"equipment":   equipment.duplicate(true),
 		"custom":      custom.duplicate(true),
@@ -81,6 +83,7 @@ func apply_data(data: Dictionary) -> void:
 	scene_path  = str(data.get("scene_path",  ""))
 	var pos     = data.get("position", {})
 	position    = Vector2(float(pos.get("x", 0.0)), float(pos.get("y", 0.0))) if pos is Dictionary else Vector2.ZERO
+	death_count = int(data.get("death_count", 1 if bool(data.get("has_revived_once", false)) else 0))
 	inventory   = (data.get("inventory", []) as Array).duplicate(true)
 	equipment   = (data.get("equipment", {}) as Dictionary).duplicate(true)
 	custom      = (data.get("custom",    {}) as Dictionary).duplicate(true)
@@ -90,6 +93,7 @@ func get_default_data() -> Dictionary:
 		"hp": 100, "max_hp": 100, "mp": 50, "max_mp": 50,
 		"level": 1, "experience": 0, "gold": 0,
 		"scene_path": "", "position": {"x": 0.0, "y": 0.0},
+		"death_count": 0,
 		"inventory": [], "equipment": {}, "custom": {},
 	}
 

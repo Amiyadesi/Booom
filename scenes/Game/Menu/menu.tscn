@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://dssid7iw4aqb6" path="res://scenes/UIorgan/ShaderButton/shader_button.tscn" id="2_qq7hl"]
 [ext_resource type="PackedScene" uid="uid://b7hivg2dnaer8" path="res://scenes/Game/Menu/setting_screen.tscn" id="3_8inha"]
 [ext_resource type="PackedScene" uid="uid://bbq46x1emgrc3" path="res://scenes/Game/Menu/thank_screen.tscn" id="4_n2mnh"]
+[ext_resource type="Script" uid="uid://c6h0n425l6r8q" path="res://scenes/UIorgan/window_ui_scaler.gd" id="4_n6fii"]
 [ext_resource type="Script" uid="uid://dw35wdmcgr3qy" path="res://scenes/Game/Menu/thank_screen.gd" id="7_r3nck"]
 
 [node name="Menu" type="Control" unique_id=1516953145]
@@ -76,6 +77,9 @@ offset_top = 134.0
 offset_bottom = 166.0
 bb_text = "[color=red]Quit"
 
+[node name="WindowUiScaler" type="Node" parent="ButtonLayer" unique_id=189883472]
+script = ExtResource("4_n6fii")
+
 [node name="SettingScreen" parent="." unique_id=285638123 instance=ExtResource("3_8inha")]
 visible = false
 layout_mode = 1
@@ -88,3 +92,4 @@ layout_mode = 1
 script = ExtResource("7_r3nck")
 
 [node name="ModularBalloon" parent="." unique_id=1386033202 instance=ExtResource("1_cqskg")]
+visible = false

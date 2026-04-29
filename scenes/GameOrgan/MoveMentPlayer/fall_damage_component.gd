@@ -1,7 +1,6 @@
 extends CharacterComponentBase
 class_name FallDamageComponent
 
-const HEALTH_COMPONENT_SCRIPT := preload("uid://dkmasl50w1ywq")
 
 signal fall_impact(start_y: float, end_y: float, fall_distance: float, damage: int)
 
@@ -18,10 +17,6 @@ var health_component: Node = null
 
 
 func _component_ready() -> void:
-	if not health_component_path.is_empty():
-		health_component = get_node_or_null(health_component_path)
-	if not health_component:
-		health_component = find_component(HEALTH_COMPONENT_SCRIPT)
 	if character != null:
 		_was_on_floor = character.is_on_floor()
 

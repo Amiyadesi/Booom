@@ -2,8 +2,12 @@ extends Node2D
 class_name BaseStage
 
 signal door_travel_requested(next_stage_id:int, target_door_id:StringName)
+signal dialogue_requested(dialogue_resource:DialogueResource, title:String)
+signal dialogue_finished(title:String)
 
 @export var doors:Array[GameDoor]
+@export var dialogue_resource:DialogueResource
+
 
 var player:PlayerComponent
 var camera:Camera2D

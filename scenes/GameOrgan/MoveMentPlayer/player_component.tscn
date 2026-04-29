@@ -14,7 +14,9 @@
 [ext_resource type="Script" uid="uid://cp1dacohjangj" path="res://scenes/GameOrgan/MoveMentPlayer/fall_damage_component.gd" id="11_fall"]
 [ext_resource type="Script" uid="uid://d0tnyb84483vk" path="res://scenes/GameOrgan/MoveMentPlayer/dash_component.gd" id="11_s26on"]
 [ext_resource type="Script" uid="uid://ddup5xawg6y3m" path="res://scenes/GameOrgan/VFX/CanYing/canying.gd" id="12_6a0bx"]
-[ext_resource type="Script" path="res://scenes/GameOrgan/Visibility/main_viewport_visibility_2d.gd" id="13_visibility"]
+[ext_resource type="Script" uid="uid://dp66ds17cm8so" path="res://scenes/GameOrgan/Visibility/main_viewport_visibility_2d.gd" id="13_visibility"]
+[ext_resource type="Script" uid="uid://b0c6j465d5jce" path="res://scenes/GameOrgan/Combat/hitbox_2d.gd" id="14_hitbox"]
+[ext_resource type="Script" uid="uid://bknow4qd7inxk" path="res://scenes/GameOrgan/Combat/hurtbox_2d.gd" id="15_hurtbox"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ggdq2"]
 shader = ExtResource("3_h5rqd")
@@ -23,6 +25,9 @@ shader_parameter/shake_rate = 1.0
 shader_parameter/shake_speed = 5.0
 shader_parameter/shake_block_size = 30.5
 shader_parameter/shake_color_rate = 0.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_attack"]
+size = Vector2(24, 30)
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_n4pd1"]
 radius = 11.0
@@ -78,9 +83,46 @@ tracks/3/keys = {
 "update": 1,
 "values": [7]
 }
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Body/ErrorVfx:material:shader_parameter/shake_power")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Body/ErrorVfx:material:shader_parameter/shake_color_rate")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Body/ErrorVfx:material:shader_parameter/shake_block_size")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [30.5]
+}
 
 [sub_resource type="Animation" id="Animation_s26on"]
 resource_name = "attack"
+length = 0.25
 step = 0.1
 
 [sub_resource type="Animation" id="Animation_n4pd1"]
@@ -116,6 +158,47 @@ tracks/0/keys = {
 "transitions": PackedFloat32Array(1, 1),
 "update": 1,
 "values": [15, 16]
+}
+
+[sub_resource type="Animation" id="Animation_death"]
+resource_name = "death"
+length = 0.45
+step = 0.05
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Body:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.45),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(1, 1, 1, 0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Body/ErrorVfx:material:shader_parameter/shake_power")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.45),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 1.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Body/ErrorVfx:material:shader_parameter/shake_color_rate")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.45),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 0.30000001425]
 }
 
 [sub_resource type="Animation" id="Animation_fall"]
@@ -230,6 +313,47 @@ resource_name = "land"
 length = 0.1
 step = 0.05
 
+[sub_resource type="Animation" id="Animation_revive"]
+resource_name = "revive"
+length = 0.35
+step = 0.05
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Body:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.35),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Body/ErrorVfx:material:shader_parameter/shake_power")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.35),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [1.0, 0.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Body/ErrorVfx:material:shader_parameter/shake_color_rate")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.35),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.30000001425, 0.0]
+}
+
 [sub_resource type="Animation" id="Animation_run"]
 resource_name = "run"
 length = 0.8
@@ -248,10 +372,46 @@ tracks/0/keys = {
 "values": [11, 12, 13, 14, 15, 16, 17, 18]
 }
 
-[sub_resource type="Animation" id="Animation_wall_slide"]
-resource_name = "wall_slide"
-length = 0.2
-loop_mode = 1
+[sub_resource type="Animation" id="Animation_wf0cr"]
+resource_name = "start"
+length = 5.0
+step = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Body/ErrorVfx:material:shader_parameter/shake_power")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 2, 5),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [1.0, 0.3, 0.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Body/ErrorVfx:material:shader_parameter/shake_color_rate")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 2, 5),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [1.0, 0.10000000475, 0.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Body/ErrorVfx:material:shader_parameter/shake_block_size")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 2),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [1000.0, 30.5]
+}
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_player"]
 _data = {
@@ -259,23 +419,52 @@ _data = {
 &"attack": SubResource("Animation_s26on"),
 &"change_dir": SubResource("Animation_n4pd1"),
 &"dash": SubResource("Animation_dash"),
+&"death": SubResource("Animation_death"),
 &"fall": SubResource("Animation_fall"),
 &"idle": SubResource("Animation_idle"),
 &"jump_apex": SubResource("Animation_ydma7"),
 &"jump_rise": SubResource("Animation_jump_start"),
 &"land": SubResource("Animation_5xv4i"),
+&"revive": SubResource("Animation_revive"),
 &"run": SubResource("Animation_run"),
-&"wall_slide": SubResource("Animation_wall_slide")
+&"start": SubResource("Animation_wf0cr")
 }
+
+[sub_resource type="Curve" id="Curve_wf0cr"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.7090909, 0.974144), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Curve" id="Curve_imkxj"]
+_data = [Vector2(0.18787879, 0.98010707), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
 
 [sub_resource type="Resource" id="Resource_dg2uf"]
 script = ExtResource("9_uldgb")
 metadata/_custom_type_script = "uid://sl05k6aoy1oa"
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wf0cr"]
+bg_color = Color(0, 0, 0, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0, 0.8, 0.8, 1)
+border_blend = true
+expand_margin_left = 2.0
+expand_margin_top = 2.0
+expand_margin_right = 2.0
+expand_margin_bottom = 2.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_imkxj"]
+bg_color = Color(0.45882353, 0.7058824, 0.6901961, 1)
+shadow_size = 1
+shadow_offset = Vector2(1, 1)
+
 [node name="PlayerComponent" type="CharacterBody2D" unique_id=289685672]
 collision_layer = 2
 script = ExtResource("1_player")
-max_error_shake_power = 1.0
+offscreen_survival_seconds = 10.0
+observation_recover_seconds = 5.0
 max_error_color_rate = 0.03
 
 [node name="Body" type="Node2D" parent="." unique_id=1075307601]
@@ -292,11 +481,32 @@ vframes = 7
 [node name="ErrorVfx" type="Sprite2D" parent="Body" unique_id=1903656415]
 unique_name_in_owner = true
 material = SubResource("ShaderMaterial_ggdq2")
-position = Vector2(-2, -30)
-scale = Vector2(1.5, 1.5)
+position = Vector2(-1.000001, -24.250002)
+scale = Vector2(0.8095238, 1.2261906)
 texture = ExtResource("2_rnxpx")
 hframes = 7
 vframes = 7
+
+[node name="AttackBox" type="Area2D" parent="Body" unique_id=1736487479]
+unique_name_in_owner = true
+position = Vector2(20, -26)
+collision_layer = 4
+collision_mask = 16
+monitoring = false
+script = ExtResource("14_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Body/AttackBox" unique_id=1538985758]
+shape = SubResource("RectangleShape2D_attack")
+
+[node name="Hurtbox" type="Area2D" parent="Body" unique_id=1956183046]
+unique_name_in_owner = true
+collision_layer = 8
+collision_mask = 4
+script = ExtResource("15_hurtbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Body/Hurtbox" unique_id=1980235693]
+position = Vector2(-1, -23)
+shape = SubResource("CapsuleShape2D_n4pd1")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=121669525]
 position = Vector2(-1, -23)
@@ -317,11 +527,15 @@ max_fall_speed = 3000.0
 
 [node name="MoveComponent" type="Node" parent="Components" unique_id=339075345 node_paths=PackedStringArray("input_component")]
 script = ExtResource("4_uldgb")
+air_speed_multiplier = 0.8
 input_component = NodePath("../InputComponent")
 
 [node name="JumpComponent" type="Node" parent="Components" unique_id=2066555024 node_paths=PackedStringArray("input_component", "gravity_component")]
 script = ExtResource("5_dg2uf")
 max_rise_height = 80.0
+rise_time = 0.3
+rise_curve = SubResource("Curve_wf0cr")
+fall_curve = SubResource("Curve_imkxj")
 input_component = NodePath("../InputComponent")
 gravity_component = NodePath("../GravityComponent")
 
@@ -341,6 +555,7 @@ health_component_path = NodePath("../HealthComponent")
 
 [node name="DashComponent" type="Node" parent="Components" unique_id=1590816333]
 script = ExtResource("11_s26on")
+dash_duration = 0.2
 metadata/_custom_type_script = "uid://d0tnyb84483vk"
 
 [node name="StateCoordinator" type="Node" parent="." unique_id=155923471 node_paths=PackedStringArray("components_parent")]
@@ -371,11 +586,15 @@ text = "X 5"
 
 [node name="ProgressBar" type="ProgressBar" parent="CanvasLayer" unique_id=1641111836]
 custom_minimum_size = Vector2(600, 0)
+offset_left = 7.0
 offset_top = 60.0
-offset_right = 600.0
+offset_right = 607.0
 offset_bottom = 88.0
+theme_override_styles/background = SubResource("StyleBoxFlat_wf0cr")
+theme_override_styles/fill = SubResource("StyleBoxFlat_imkxj")
 max_value = 1.0
-value = 1.0
+value = 0.6
+show_percentage = false
 
 [node name="OffscreenProjection" type="SubViewportContainer" parent="CanvasLayer" unique_id=281043507]
 unique_name_in_owner = true
@@ -400,4 +619,4 @@ unique_name_in_owner = true
 [node name="MainViewportVisibility2D" type="Node2D" parent="." unique_id=1090584658]
 unique_name_in_owner = true
 script = ExtResource("13_visibility")
-rect = Rect2(-10, -39, 20, 38)
+rect = Rect2(-10, -39, 20, 38.62)

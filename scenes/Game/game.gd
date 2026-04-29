@@ -4,11 +4,14 @@ extends Node2D
 @export var stage_exiteded_transition:SceneTransition
 
 const StagePath := "res://scenes/Game/Stage/stage%d.tscn"
+const GLOBAL_DIALOGUE_RESOURCE := preload("res://addons/dialogue_manager/dialogue_file/global.dialogue")
 
 var current_stage:BaseStage
 var current_stage_id:int = 1
 var is_stage_changing:bool
 var is_camera_pause_flag:bool
+var is_player_reviving:bool
+var _active_stage_dialogue_title:String
 # Called when the node enters the scene tree for the first time.
 @onready var player: PlayerComponent = $PlayerComponent
 @onready var pause_screen: PauseScreen = $CanvasLayer/PauseScreen
@@ -18,6 +21,7 @@ var is_camera_pause_flag:bool
 
 func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)
+	get_window().mode = Window.MODE_WINDOWED
 	connect_signals()
 	
 	lode_progress()
@@ -26,6 +30,7 @@ func _ready() -> void:
 func connect_signals() -> void:
 	get_window().close_requested.connect(_on_close_requested)
 	player.pause_pressed.connect(_on_pause_pressed)
+	player.died.connect(_on_player_died)
 	pause_screen.setting_pressed.connect(_on_pause_setting_pressed)
 
 func lode_progress() -> void:
@@ -51,6 +56,7 @@ func change_stage(next_stage_id:int, spawn_door_id:StringName = &"", restore_sav
 	current_stage.player = player
 	current_stage.camera = game_camera
 	current_stage.door_travel_requested.connect(_on_stage_door_travel_requested)
+	current_stage.dialogue_requested.connect(_on_stage_dialogue_requested)
 	current_stage.enter(spawn_door_id, restore_saved_position)
 	save_progress()
 	await SceneManager.transition_start(stage_entered_transition,true).finished
@@ -65,6 +71,32 @@ func save_progress() -> void:
 func _on_stage_door_travel_requested(next_stage_id:int, target_door_id:StringName) -> void:
 	change_stage(next_stage_id, target_door_id)
 
+
+func _on_stage_dialogue_requested(dialogue_resource:DialogueResource, title:String) -> void:
+	_active_stage_dialogue_title = title
+	modular_balloon.dialogue_ended.connect(_on_stage_dialogue_ended, Object.CONNECT_ONE_SHOT)
+	modular_balloon.start(dialogue_resource, title)
+
+
+func _on_stage_dialogue_ended() -> void:
+	current_stage.dialogue_finished.emit(_active_stage_dialogue_title)
+	_active_stage_dialogue_title = ""
+
+
+func _on_player_died() -> void:
+	if is_player_reviving:
+		return
+	is_player_reviving = true
+	player.can_pause = false
+	PlayerModule.instance.death_count += 1
+	var should_play_first_revive_dialogue := PlayerModule.instance.death_count == 1
+	await player.play_death_and_revive(PlayerModule.instance.position)
+	player.can_pause = true
+	if should_play_first_revive_dialogue:
+		modular_balloon.start(GLOBAL_DIALOGUE_RESOURCE, "revive")
+	is_player_reviving = false
+
+
 func _on_pause_pressed() -> void:
 	if game_camera.process_mode == Node.PROCESS_MODE_INHERIT:
 		game_camera.process_mode = Node.PROCESS_MODE_DISABLED
@@ -74,7 +106,7 @@ func _on_pause_pressed() -> void:
 
 func _on_close_requested() -> void:
 	save_progress()
-	modular_balloon.start()
+	modular_balloon.start(current_stage.dialogue_resource, "global/close_win")
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey:

@@ -48,11 +48,11 @@ func _auto_bind_character() -> void:
 
 ## 物理帧驱动 - 子类重写此方法（替代在 _physics_process 中写逻辑）
 ## Character 统一调用，可传入补偿后的 delta
-func physics_tick(delta: float) -> void:
+func physics_tick(_delta: float) -> void:
 	pass
 
 ## 帧驱动 - 子类重写此方法（替代在 _process 中写逻辑）
-func tick(delta: float) -> void:
+func tick(_delta: float) -> void:
 	pass
 
 #endregion

@@ -31,16 +31,19 @@ const DEATH_FLASH_COLOR := Color(1.0, 0.32, 0.32, 1.0)
 const DEFAULT_SPRITE_VISUAL_HEIGHT: float = 32.0
 const DEFAULT_OBSERVATION_VALUE: float = 1.0
 const MAIN_VIEWPORT_VISIBILITY_NONE := 0
+const LETHAL_HIT_DAMAGE := 999999
 
 signal died
 signal pause_pressed
 
 
 @onready var canying_component: CanyingComponent = %CanyingComponent
-@onready var health_component: Node = %HealthComponent
+@onready var health_component: HealthComponent = %HealthComponent
 @onready var animation_component: AnimationComponent = %AnimationComponent
 @onready var sprite_2d: Sprite2D = %Sprite2D
 @onready var error_vfx: Sprite2D = %ErrorVfx
+@onready var attack_box: Area2D = %AttackBox
+@onready var hurtbox: Area2D = %Hurtbox
 @onready var observation_progress_bar: ProgressBar = $CanvasLayer/ProgressBar
 @onready var main_viewport_visibility: Node = %MainViewportVisibility2D
 @onready var offscreen_projection: Control = %OffscreenProjection
@@ -50,6 +53,7 @@ signal pause_pressed
 @export_group("Observation")
 @export_range(0.1, 20.0, 0.1, "suffix:s") var offscreen_survival_seconds: float = 4.5
 @export_range(0.1, 20.0, 0.1, "suffix:s") var observation_recover_seconds: float = 1.4
+@export_range(0.0,1.0,0.01) var offscreen_projection_visible_threshold: float = 0.95
 @export_range(0.0, 1.0, 0.01) var max_error_shake_power: float = 0.08
 @export_range(0.0, 1.0, 0.01) var max_error_color_rate: float = 0.025
 @export_range(0.0, 1.0, 0.01) var error_vfx_visible_threshold: float = 0.02
@@ -62,9 +66,12 @@ signal pause_pressed
 
 var _default_sprite_position: Vector2 = Vector2.ZERO
 var _default_sprite_modulate: Color = Color.WHITE
+var _default_body_modulate: Color = Color.WHITE
 var _error_vfx_material: ShaderMaterial
 var _is_observed: bool = true
 var _observation_value: float = DEFAULT_OBSERVATION_VALUE
+var _body_flip_pending: bool = false
+var _dash_heading_locked: bool = false
 ## 是否已死亡
 var is_dead: bool = false
 var can_pause:bool = true
@@ -74,6 +81,8 @@ var can_pause:bool = true
 func _ready() -> void:
 	_setup_component_watchers()
 	_refresh_components_cache()
+	if body != null:
+		_default_body_modulate = body.modulate
 	if sprite_2d != null:
 		_default_sprite_position = sprite_2d.position
 		_default_sprite_modulate = sprite_2d.modulate
@@ -84,6 +93,7 @@ func _ready() -> void:
 			dash_component.dash_ended.connect(_on_dash_end)
 	if health_component != null and not health_component.died.is_connected(_on_died):
 		health_component.died.connect(_on_died)
+	attack_box.connect("hit_landed", _on_attack_box_hit_landed)
 	animation_component.animation_finished.connect(_on_animation_finished)
 	_setup_observation()
 
@@ -94,10 +104,19 @@ func _process(delta: float) -> void:
 	tick_observation(delta)
 
 
-func _on_dash_start(_dash_direction: Vector2) -> void:
+func _physics_process(delta: float) -> void:
+	super._physics_process(delta)
+	if not is_on_floor() and _body_flip_pending:
+		_body_flip_pending = false
+		super._update_body_scale()
+
+
+func _on_dash_start(dash_direction: Vector2) -> void:
+	_anchor_heading_to_dash(dash_direction)
 	canying_component.set_enable(true)
 
 func _on_dash_end() -> void:
+	_dash_heading_locked = false
 	canying_component.set_enable(false)
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -112,6 +131,20 @@ func _on_died() -> void:
 	freeze()
 	died.emit()
 
+
+func receive_hit(_hitbox: Area2D) -> void:
+	if is_dead:
+		return
+	health_component.damage(LETHAL_HIT_DAMAGE)
+
+
+func set_attack_active(active: bool) -> void:
+	attack_box.monitoring = active
+
+
+func _on_attack_box_hit_landed(_hurtbox: Area2D) -> void:
+	animation_component.play_attack()
+
 #func die() -> void:
 	### 外部调用死亡（如掉入深渊）
 	#var health := get_node_or_null("%HealthComponent") as HealthComponent
@@ -120,22 +153,30 @@ func _on_died() -> void:
 	#else:
 		#_on_died()
 
-func reset_death() -> void:
-	is_dead = false
-	if health_component != null and health_component.current_health <= 0:
-		health_component.set_health(1)
+
+
+
+
+func play_death_and_revive(respawn_position: Vector2) -> void:
+	await play_death_animation()
+	global_position = respawn_position
 	reset_observation()
-	restore_visual_after_death()
+	await play_revive_animation()
+	health_component.revive(true)
+	is_dead = false
 	set_paused(false)
 
 
-func reset_death_with_full_heal() -> void:
-	is_dead = false
-	if health_component != null:
-		health_component.revive(true)
-	reset_observation()
-	restore_visual_after_death()
-	set_paused(false)
+func play_death_animation() -> void:
+	animation_component.enabled = true
+	if animation_component.play_death():
+		await animation_component.animation_finished
+
+
+func play_revive_animation() -> void:
+	if animation_component.play_revive():
+		await animation_component.animation_finished
+	_apply_observation_feedback()
 
 
 func pullback_to_position(target_position: Vector2, steps: int = DEFAULT_PULLBACK_STEPS) -> void:
@@ -148,34 +189,6 @@ func pullback_to_position(target_position: Vector2, steps: int = DEFAULT_PULLBAC
 	global_position = target_position
 	velocity = Vector2.ZERO
 
-
-func play_flatten_fall_death_animation() -> void:
-	if sprite_2d == null:
-		return
-	var target_position := _default_sprite_position + Vector2(0.0, _get_death_bottom_lock_offset())
-	var tween := create_tween()
-	tween.tween_property(sprite_2d, "scale", DEATH_SQUASH_SCALE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.parallel().tween_property(sprite_2d, "position", target_position, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.parallel().tween_property(sprite_2d, "modulate", DEATH_FLASH_COLOR, 0.05).set_trans(Tween.TRANS_LINEAR).set_ease(Tween.EASE_OUT)
-	tween.parallel().tween_property(sprite_2d, "rotation", 0.0, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	await tween.finished
-
-
-func restore_visual_after_death() -> void:
-	if sprite_2d == null:
-		return
-	sprite_2d.scale = Vector2.ONE
-	sprite_2d.rotation = 0.0
-	sprite_2d.position = _default_sprite_position
-	sprite_2d.modulate = _default_sprite_modulate
-	_apply_observation_feedback()
-
-
-func _get_death_bottom_lock_offset() -> float:
-	var visual_height := DEFAULT_SPRITE_VISUAL_HEIGHT
-	if sprite_2d != null and sprite_2d.texture != null:
-		visual_height = maxf(float(sprite_2d.texture.get_size().y), 1.0)
-	return visual_height * 0.5 * (1.0 - DEATH_SQUASH_SCALE.y)
 
 #endregion
 
@@ -221,10 +234,7 @@ func _setup_error_vfx_material() -> void:
 	if error_vfx == null:
 		return
 	_error_vfx_material = error_vfx.material as ShaderMaterial
-	if _error_vfx_material == null:
-		return
-	_error_vfx_material = _error_vfx_material.duplicate() as ShaderMaterial
-	error_vfx.material = _error_vfx_material
+
 
 
 func _setup_projection_viewport() -> void:
@@ -252,11 +262,9 @@ func _apply_observation_feedback() -> void:
 
 	var instability := 1.0 - _observation_value
 	if _error_vfx_material != null:
-		_error_vfx_material.set_shader_parameter("shake_power", max_error_shake_power * instability)
-		_error_vfx_material.set_shader_parameter("shake_color_rate", max_error_color_rate * instability)
-	if error_vfx != null:
-		error_vfx.visible = instability > error_vfx_visible_threshold
-		error_vfx.modulate.a = clampf(instability * 1.35, 0.0, 1.0)
+		_set_error_feedback(max_error_shake_power * instability, max_error_color_rate * instability)
+
+
 
 	_update_offscreen_projection()
 
@@ -265,7 +273,7 @@ func _update_offscreen_projection() -> void:
 	if offscreen_projection == null:
 		return
 	_update_projection_layout()
-	var should_show := show_offscreen_projection and not _is_observed and _observation_value > 0.0
+	var should_show := show_offscreen_projection and not _is_observed and _observation_value < offscreen_projection_visible_threshold
 	offscreen_projection.visible = should_show
 	if projection_viewport != null:
 		projection_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if should_show else SubViewport.UPDATE_DISABLED
@@ -287,14 +295,40 @@ func _update_projection_layout() -> void:
 #endregion
 
 func _update_body_scale() -> void:
-	if is_on_floor():
-		pass
-	else:
+	if _dash_heading_locked:
+		_body_flip_pending = false
 		super._update_body_scale()
+		return
+	if is_on_floor() and _is_playing_ground_turn_animation():
+		_body_flip_pending = true
+		return
+	_body_flip_pending = false
+	super._update_body_scale()
 
 func _on_animation_finished(ani_name: StringName) -> void:
-	if ani_name == &"change_dir":
+	if animation_component != null and animation_component.config != null and ani_name == animation_component.config.change_dir:
+		_body_flip_pending = false
 		super._update_body_scale()
+
+
+func _is_playing_ground_turn_animation() -> bool:
+	return animation_component != null \
+		and animation_component.current_priority == AnimationComponent.Priority.CHANGE_DIR
+
+
+func _anchor_heading_to_dash(dash_direction: Vector2) -> void:
+	_dash_heading_locked = true
+	_body_flip_pending = false
+	if not is_zero_approx(dash_direction.x):
+		heading = Vector2.RIGHT if dash_direction.x > 0.0 else Vector2.LEFT
+	super._update_body_scale()
+
+
+func _set_error_feedback(shake_power: float, color_rate: float) -> void:
+	if _error_vfx_material == null:
+		return
+	_error_vfx_material.set_shader_parameter("shake_power", shake_power)
+	_error_vfx_material.set_shader_parameter("shake_color_rate", color_rate)
 
 func get_component_data() -> Dictionary:
 	return get_all_component_data().merged({

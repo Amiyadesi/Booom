@@ -1,7 +1,6 @@
 import "res://addons/dialogue_manager/dialogue_file/global.dialogue" as global
 
 ~ start
-do start_ani()
 澄息: ...我，我终于活过来了？！
 澄息: 到底是怎么回事...哦，是你观测了我吗？
 澄息: ...谢谢你了...漫长的冲刷...我已经忘记了好多事情了
@@ -29,4 +28,3 @@ do start_ani()
 
 ~ talk1
 澄息:
-

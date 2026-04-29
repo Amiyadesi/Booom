@@ -13,7 +13,7 @@ class_name AnimationComponent
 ##   通过 AnimationConfig 资源实现逻辑名→实际动画名的解耦
 ##
 ## 优先级（高数字 = 高优先级）：
-##   IDLE=0, MOVE=10, FALL=20, LAND=25, JUMP=30, WALL=35, DASH=40, HIT=50, DEATH=100
+##   IDLE=0, MOVE=10, FALL=20, LAND=25, JUMP=30, WALL=35, HIT=40, ATTACK=50, DASH=60, INTRO=80, REVIVE=90, DEATH=100
 ##
 ## 信号：
 ##   animation_started(anim_name, priority) - 播放新动画
@@ -33,8 +33,11 @@ enum Priority {
 	LAND   = 25,
 	JUMP   = 30,
 	WALL   = 35,
-	DASH   = 40,
-	HIT    = 50,
+	HIT    = 40,
+	ATTACK = 50,
+	DASH   = 60,
+	INTRO  = 80,
+	REVIVE = 90,
 	DEATH  = 100,
 }
 
@@ -324,7 +327,7 @@ func _update_airborne_transition() -> void:
 
 func _reconcile_animation_state() -> void:
 	if not character: return
-	if current_priority >= Priority.DEATH:
+	if current_priority >= Priority.REVIVE:
 		return
 
 	if not _has_anim_name(current_animation) or not _animation_exists(current_animation):
@@ -430,8 +433,12 @@ func _handle_animation_finished(anim_name: StringName) -> void:
 		release_priority(Priority.LAND)
 	elif anim_name == config.dash_end:
 		release_priority(Priority.DASH)
+	elif anim_name == config.attack:
+		release_priority(Priority.ATTACK)
 	elif anim_name == config.hit:
 		release_priority(Priority.HIT)
+	elif anim_name == config.revive:
+		release_priority(Priority.REVIVE)
 	elif anim_name == config.wall_jump:
 		release_priority(Priority.WALL)
 
@@ -488,18 +495,20 @@ func _resolve_default_animation() -> void:
 func _normalize_config() -> void:
 	config.idle = _resolve_animation_name([config.idle, &"idle"])
 	config.move = _resolve_animation_name([config.move, &"run", &"walk", config.idle])
-	config.jump_start = _resolve_animation_name([config.jump_start, &"jump_start", &"jump", config.jump_rise, config.idle])
+	config.jump_start = _resolve_animation_name([config.jump_start, &"jump_start", &"jump"])
 	config.jump_rise = _resolve_animation_name([config.jump_rise, &"jump_rise", &"jump", config.fall, config.idle])
 	config.jump_apex = _resolve_animation_name([config.jump_apex, &"jump_apex", config.fall, config.jump_rise, config.idle])
 	config.fall = _resolve_animation_name([config.fall, &"fall", &"jump_fall", config.jump_rise, config.idle])
-	config.land = _resolve_animation_name([config.land, &"land", &"jump_land", config.idle])
-	config.dash_begin = _resolve_animation_name([config.dash_begin, &"dash_begin", &"dash", config.move])
+	config.land = _resolve_animation_name([config.land, &"land", &"jump_land"])
+	config.dash_begin = _resolve_animation_name([config.dash_begin, &"dash_begin"])
 	config.dash = _resolve_animation_name([config.dash, &"dash", config.move])
-	config.dash_end = _resolve_animation_name([config.dash_end, &"dash_end", config.move, config.idle])
+	config.dash_end = _resolve_animation_name([config.dash_end, &"dash_end"])
 	config.wall_slide = _resolve_animation_name([config.wall_slide, &"wall_slide", config.fall, config.idle])
-	config.wall_jump = _resolve_animation_name([config.wall_jump, &"wall_jump", config.jump_start, config.jump_rise, config.idle])
-	config.hit = _resolve_animation_name([config.hit, &"hit", config.idle])
-	config.death = _resolve_animation_name([config.death, &"death", config.idle])
+	config.wall_jump = _resolve_animation_name([config.wall_jump, &"wall_jump"])
+	config.attack = _resolve_animation_name([config.attack, &"attack"])
+	config.hit = _resolve_animation_name([config.hit, &"hit"])
+	config.death = _resolve_animation_name([config.death, &"death"])
+	config.revive = _resolve_animation_name([config.revive, &"revive"])
 
 func _resolve_animation_name(candidates: Array[StringName]) -> StringName:
 	for candidate in candidates:
@@ -515,12 +524,20 @@ func _has_anim_name(anim_name: StringName) -> bool:
 #region 外部控制 API（给非能力组件使用，如受击、死亡）
 
 ## 播放受击动画
-func play_hit() -> void:
-	play(config.hit, Priority.HIT, true)
+func play_hit() -> bool:
+	return play(config.hit, Priority.HIT, true)
+
+## 播放攻击动画
+func play_attack() -> bool:
+	return play(config.attack, Priority.ATTACK, true)
 
 ## 播放死亡动画
-func play_death() -> void:
-	play(config.death, Priority.DEATH, true)
+func play_death() -> bool:
+	return play(config.death, Priority.DEATH, true)
+
+## 播放复活动画
+func play_revive() -> bool:
+	return play(config.revive, Priority.REVIVE, true)
 
 ## 播放自定义动画（直接指定动画名和优先级）
 func play_custom(anim_name: StringName, priority: int = Priority.HIT) -> bool:
