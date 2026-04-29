@@ -138,6 +138,50 @@ func has_stage_checkpoint(level_id: int) -> bool:
 	return get_stage_state(level_id).has("checkpoint_position")
 
 
+func set_stage_window_edges(level_id: int, edges: Dictionary) -> void:
+	var level_key := _stage_key(level_id)
+	var entry := _get_or_create(level_key)
+	var state := _get_entry_state(entry)
+	state["window_edges"] = _normalize_window_edges(edges)
+	entry["state"] = state
+	_levels[level_key] = entry
+
+
+func get_stage_window_edges(level_id: int) -> Dictionary:
+	var state := get_stage_state(level_id)
+	return _normalize_window_edges(state.get("window_edges", {}) as Dictionary)
+
+
+func record_stage_window_edge_effect(level_id: int, effect_id: StringName, edges: Dictionary) -> bool:
+	if effect_id.is_empty():
+		set_stage_window_edges(level_id, _sum_window_edges(get_stage_window_edges(level_id), edges))
+		return true
+
+	var level_key := _stage_key(level_id)
+	var entry := _get_or_create(level_key)
+	var state := _get_entry_state(entry)
+	var effects := (state.get("window_edge_effects", {}) as Dictionary).duplicate(true)
+	var effect_key := String(effect_id)
+	if effects.has(effect_key):
+		return false
+	effects[effect_key] = _normalize_window_edges(edges)
+	state["window_edge_effects"] = effects
+	state["window_edges"] = _sum_window_edge_effects(effects)
+	entry["state"] = state
+	_levels[level_key] = entry
+	return true
+
+
+func has_stage_window_edge_effect(level_id: int, effect_id: StringName) -> bool:
+	var effects := get_stage_window_edge_effects(level_id)
+	return effects.has(String(effect_id))
+
+
+func get_stage_window_edge_effects(level_id: int) -> Dictionary:
+	var state := get_stage_state(level_id)
+	return (state.get("window_edge_effects", {}) as Dictionary).duplicate(true)
+
+
 func mark_stage_intro_seen(level_id: int) -> void:
 	set_stage_flag(level_id, &"intro_seen", true)
 
@@ -200,6 +244,34 @@ func _data_to_vector(data: Variant, default_value: Vector2 = Vector2.ZERO) -> Ve
 	if data is Dictionary:
 		return Vector2(float(data.get("x", default_value.x)), float(data.get("y", default_value.y)))
 	return default_value
+
+
+func _normalize_window_edges(edges: Dictionary) -> Dictionary:
+	return {
+		"left": int(edges.get("left", 0)),
+		"top": int(edges.get("top", 0)),
+		"right": int(edges.get("right", 0)),
+		"bottom": int(edges.get("bottom", 0)),
+	}
+
+
+func _sum_window_edges(left_edges: Dictionary, right_edges: Dictionary) -> Dictionary:
+	var left_normalized := _normalize_window_edges(left_edges)
+	var right_normalized := _normalize_window_edges(right_edges)
+	return {
+		"left": int(left_normalized["left"]) + int(right_normalized["left"]),
+		"top": int(left_normalized["top"]) + int(right_normalized["top"]),
+		"right": int(left_normalized["right"]) + int(right_normalized["right"]),
+		"bottom": int(left_normalized["bottom"]) + int(right_normalized["bottom"]),
+	}
+
+
+func _sum_window_edge_effects(effects: Dictionary) -> Dictionary:
+	var result := _normalize_window_edges({})
+	for edges in effects.values():
+		if edges is Dictionary:
+			result = _sum_window_edges(result, edges)
+	return result
 
 
 func _int_or_default(value: Variant, default_value: int) -> int:

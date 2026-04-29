@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bcwp4v00admoy"]
+
+[ext_resource type="Script" path="res://scenes/GameOrgan/Mechanism/eye_teleport_point.gd" id="1_point"]
+
+[node name="EyeTeleportPoint" type="Marker2D"]
+script = ExtResource("1_point")

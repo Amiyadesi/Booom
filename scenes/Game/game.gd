@@ -18,13 +18,17 @@ var _active_stage_dialogue_title:String
 @onready var setting_screen: SettingScreen = $CanvasLayer/SettingScreen
 @onready var game_camera: Camera2D = $GameCamera
 @onready var modular_balloon: ModularBalloon = $ModularBalloon
+@onready var window_bounds_manager: WindowBoundsManager = $WindowBoundsManager
 
 func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)
 	get_window().mode = Window.MODE_WINDOWED
+	get_window().size = Vector2i(1280,720)
+	window_bounds_manager.capture_base_window()
 	connect_signals()
 	
 	lode_progress()
+	window_bounds_manager.set_level_id(current_stage_id)
 	change_stage(current_stage_id, &"", true)
 
 func connect_signals() -> void:
@@ -53,6 +57,7 @@ func change_stage(next_stage_id:int, spawn_door_id:StringName = &"", restore_sav
 	add_child(next_stage)
 	current_stage = next_stage
 	current_stage_id = next_stage_id
+	window_bounds_manager.set_level_id(current_stage_id)
 	current_stage.player = player
 	current_stage.camera = game_camera
 	current_stage.door_travel_requested.connect(_on_stage_door_travel_requested)

@@ -1,7 +1,16 @@
 [gd_scene format=3 uid="uid://bbq46x1emgrc3"]
 
-[ext_resource type="Script" uid="uid://c5r3km1v05kuj" path="res://addons/scene_manager/scene/backdrop.gd" id="1_ij6vd"]
-[ext_resource type="Script" path="res://scenes/UIorgan/window_ui_scaler.gd" id="2_scaler"]
+[ext_resource type="Script" uid="uid://dw35wdmcgr3qy" path="res://scenes/Game/Menu/thank_screen.gd" id="1_thanks"]
+[ext_resource type="PackedScene" uid="uid://dssid7iw4aqb6" path="res://scenes/UIorgan/ShaderButton/shader_button.tscn" id="2_ffro7"]
+[ext_resource type="Script" uid="uid://c6h0n425l6r8q" path="res://scenes/UIorgan/window_ui_scaler.gd" id="2_scaler"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_frame"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.98, 0.72, 0.36, 0.26)
 
 [node name="ThankScreen" type="Container" unique_id=1166487123]
 anchors_preset = 15
@@ -9,11 +18,113 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_ij6vd")
+script = ExtResource("1_thanks")
+color = Color(0, 0, 0, 0.68)
+close_modal_on_clicked = false
+modal_offset_unit = 2
+modal_offset = Vector2(0, 0.06)
 metadata/_custom_type_script = "uid://c5r3km1v05kuj"
 
-[node name="PanelRoot" type="Control" parent="."]
+[node name="PanelRoot" type="Control" parent="." unique_id=1323710202]
 layout_mode = 2
 
-[node name="WindowUiScaler" type="Node" parent="."]
+[node name="GlassTint" type="ColorRect" parent="PanelRoot" unique_id=627187816]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.018, 0.014, 0.012, 0.74)
+
+[node name="GlassFrame" type="Panel" parent="PanelRoot" unique_id=1407295817]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_frame")
+
+[node name="OuterMargin" type="MarginContainer" parent="PanelRoot" unique_id=774095757]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 210
+theme_override_constants/margin_top = 74
+theme_override_constants/margin_right = 210
+theme_override_constants/margin_bottom = 76
+
+[node name="MainVBox" type="VBoxContainer" parent="PanelRoot/OuterMargin" unique_id=962998773]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 22
+
+[node name="ThanksPage" type="VBoxContainer" parent="PanelRoot/OuterMargin/MainVBox" unique_id=2097304685]
+custom_minimum_size = Vector2(0, 260)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="PanelRoot/OuterMargin/MainVBox/ThanksPage" unique_id=1518781990]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.42, 1)
+theme_override_font_sizes/font_size = 42
+text = "感谢"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="PanelRoot/OuterMargin/MainVBox/ThanksPage" unique_id=1344398913]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.9, 0.84, 0.92)
+theme_override_font_sizes/font_size = 20
+text = "感谢你打开这扇界限窗口。"
+horizontal_alignment = 1
+
+[node name="Body" type="Label" parent="PanelRoot/OuterMargin/MainVBox/ThanksPage" unique_id=68727748]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.76, 0.74, 0.7, 0.9)
+theme_override_font_sizes/font_size = 16
+text = "这部分先保持简洁，后续可以继续补充素材、测试者、参考作品和特别鸣谢。"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="HSeparator" type="HSeparator" parent="PanelRoot/OuterMargin/MainVBox" unique_id=707093860]
+layout_mode = 2
+
+[node name="CreditsText" type="RichTextLabel" parent="PanelRoot/OuterMargin/MainVBox" unique_id=1968791475]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_colors/default_color = Color(0.86, 0.84, 0.78, 0.96)
+theme_override_font_sizes/normal_font_size = 18
+bbcode_enabled = true
+text = "[b]程序[/b]
+Amiya_desi
+
+[b]策划[/b]
+Amiya_desi
+
+[b]Boundary Window[/b]
+一个关于观察范围、窗口边界和不稳定世界的小型实验。"
+fit_content = true
+scroll_active = false
+
+[node name="Button" parent="PanelRoot" unique_id=1318297190 instance=ExtResource("2_ffro7")]
+layout_mode = 1
+offset_left = -57.0
+offset_top = 273.0
+offset_right = 71.0
+offset_bottom = 325.0
+theme_override_font_sizes/font_size = 30
+text = "返回"
+
+[node name="WindowUiScaler" type="Node" parent="." unique_id=2017626797]
 script = ExtResource("2_scaler")

@@ -2,6 +2,8 @@
 class_name SettingScreen
 extends SceneManagerBackdrop
 
+signal thanks_requested
+
 const AUDIO_KEYS := ["master_volume", "music_volume", "sfx_volume", "ambient_volume"]
 const AUDIO_DEFAULTS := {
 	"master_volume": 0.8,
@@ -25,6 +27,7 @@ var is_in_menu_flag:bool
 @onready var controls_page: ScrollContainer = %ControlsPage
 @onready var hint_label: Label = %HintLabel
 @onready var reset_audio_button: Button = %ResetAudioButton
+@onready var thanks_button: Button = %ThanksButton
 
 @onready var master_row: VBoxContainer = %MasterRow
 @onready var master_slider: HSlider = %MasterSlider
@@ -58,6 +61,7 @@ func _ready() -> void:
 	_make_runtime_styles()
 	_register_audio_rows()
 	_connect_signals()
+	_sync_menu_only_controls()
 	refresh_from_settings()
 	_set_tab(0)
 
@@ -77,6 +81,7 @@ func refresh_from_settings() -> void:
 
 func _connect_signals() -> void:
 	return_button.pressed.connect(_on_return_pressed)
+	thanks_button.pressed.connect(_on_thanks_pressed)
 	reset_audio_button.pressed.connect(_on_reset_audio_pressed)
 	audio_tab.pressed.connect(_set_tab.bind(0))
 	controls_tab.pressed.connect(_set_tab.bind(1))
@@ -154,7 +159,13 @@ func _on_return_pressed() -> void:
 	close_modal()
 
 
+func _on_thanks_pressed() -> void:
+	_save_global_settings()
+	thanks_requested.emit()
+
+
 func _on_visibility_changed() -> void:
+	_sync_menu_only_controls()
 	if visible:
 		refresh_from_settings()
 		call_deferred("_restore_focus")
@@ -240,7 +251,15 @@ func _make_runtime_styles() -> void:
 	_button_hover_style = _make_style(Color(0.22, 0.14, 0.06, 0.58), Color(0.96, 0.70, 0.34, 0.96), 1)
 	_button_pressed_style = _make_style(Color(0.70, 0.48, 0.20, 0.78), Color(1.0, 0.78, 0.42, 1.0), 1)
 	_apply_button_style(return_button)
+	_apply_button_style(thanks_button)
 	_apply_button_style(reset_audio_button)
+
+
+func _sync_menu_only_controls() -> void:
+	if thanks_button == null:
+		return
+	thanks_button.visible = is_in_menu_flag
+	thanks_button.disabled = not is_in_menu_flag
 
 
 func _apply_button_style(button:Button) -> void:

@@ -8,6 +8,7 @@ extends Control
 func _ready() -> void:
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MAXIMIZE_DISABLED,true)
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MINIMIZE_DISABLED,true)
+	get_window().mode = Window.MODE_EXCLUSIVE_FULLSCREEN
 	SaveSystem.quick_load()
 	animation_player.animation_finished.connect(on_intro_finished.unbind(1))
 

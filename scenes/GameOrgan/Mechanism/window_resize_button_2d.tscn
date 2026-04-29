@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://cmdybw0s22hyw"]
+
+[ext_resource type="Script" path="res://scenes/GameOrgan/Mechanism/window_resize_button_2d.gd" id="1_window_button"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_button"]
+size = Vector2(56, 16)
+
+[node name="WindowResizeButton2D" type="Area2D"]
+script = ExtResource("1_window_button")
+trigger_mode = 0
+
+[node name="PadVisual" type="Polygon2D" parent="."]
+color = Color(0.46, 0.84, 1, 0.88)
+polygon = PackedVector2Array(-28, -8, 28, -8, 34, 0, 28, 8, -28, 8, -34, 0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_button")
