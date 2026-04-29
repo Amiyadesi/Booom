@@ -128,8 +128,33 @@ func _test_button_runtime(failures: Array[String]) -> void:
 	repeatable.call("_on_body_entered", player)
 	_expect(repeatable_triggers[0] == 2, failures, "Repeatable button should emit triggered on each fresh press.")
 
+	var timed := packed.instantiate()
+	timed.set("trigger_mode", 1)
+	timed.set("activation_mode", 2)
+	timed.set("activation_seconds", 0.12)
+	root.add_child(timed)
+	await process_frame
+	var timed_activation_events := [0]
+	timed.connect("activation_started", func(_button, _count) -> void:
+		timed_activation_events[0] += 1
+	)
+	timed.connect("activation_refreshed", func(_button, _count) -> void:
+		timed_activation_events[0] += 1
+	)
+	timed.call("_on_body_entered", player)
+	timed.call("_on_body_exited", player)
+	await create_timer(0.06).timeout
+	timed.call("_on_body_entered", player)
+	timed.call("_on_body_exited", player)
+	await create_timer(0.08).timeout
+	_expect(bool(timed.call("is_active")), failures, "Timed button activation should still be active after a fresh press refreshes its timer.")
+	await create_timer(0.08).timeout
+	_expect(not bool(timed.call("is_active")), failures, "Timed button activation should end after the refreshed timer expires.")
+	_expect(timed_activation_events[0] == 2, failures, "Timed button should start once and refresh once when pressed again before timeout.")
+
 	one_shot.queue_free()
 	repeatable.queue_free()
+	timed.queue_free()
 	player.free()
 
 
@@ -154,7 +179,7 @@ func _test_level_module_window_edges(failures: Array[String]) -> void:
 func _test_window_manager_timeline_and_tween_contract(failures: Array[String]) -> void:
 	_expect(ResourceLoader.exists(WINDOW_MANAGER_SCRIPT), failures, "WindowBoundsManager script should exist.")
 	_expect(_read_text(GAME_SCENE).contains("WindowBoundsManager"), failures, "Game scene should contain a WindowBoundsManager node.")
-	_expect(_read_text(GAME_SCRIPT).contains("capture_base_window"), failures, "Game should capture the base window after it sets the startup size.")
+	_expect(_read_text(GAME_SCRIPT).contains("animate_from_screen_cover_to_base_window"), failures, "Game should animate the menu-entry window into its base size.")
 	if not ResourceLoader.exists(WINDOW_MANAGER_SCRIPT):
 		return
 
@@ -167,6 +192,8 @@ func _test_window_manager_timeline_and_tween_contract(failures: Array[String]) -
 	manager.set("animation_duration", 0.5)
 	manager.call("capture_base_window", Vector2i(100, 100), Vector2i(1280, 720))
 	manager.call("set_level_id", 1)
+	root.position = Vector2i(100, 100)
+	root.size = Vector2i(1280, 720)
 
 	var temporary_token: int = manager.call("begin_temporary_edges", {"left": 10, "right": 20})
 	manager.call("apply_timed_edges", {"top": 5}, 0.05)
@@ -200,8 +227,9 @@ func _test_window_resize_button_contract(failures: Array[String]) -> void:
 	_expect(source.contains("extends MechanismButton2D"), failures, "WindowResizeButton2D should reuse the base button behavior.")
 	_expect(source.contains("left_delta"), failures, "WindowResizeButton2D should expose a left edge delta.")
 	_expect(source.contains("right_delta"), failures, "WindowResizeButton2D should expose a right edge delta.")
-	_expect(source.contains("begin_temporary_edges"), failures, "WindowResizeButton2D should support while-pressed temporary edge effects.")
-	_expect(source.contains("apply_timed_edges"), failures, "WindowResizeButton2D should support timed edge effects.")
+	_expect(source.contains("activation_started.connect"), failures, "WindowResizeButton2D should let MechanismButton2D own temporary activation timing.")
+	_expect(source.contains("begin_temporary_edges"), failures, "WindowResizeButton2D should begin temporary edge effects from activation_started.")
+	_expect(not source.contains("apply_timed_edges"), failures, "WindowResizeButton2D should not own timed-button scheduling; the base button should refresh active time.")
 	_expect(source.contains("apply_permanent_edges"), failures, "WindowResizeButton2D should support saved permanent edge effects.")
 
 

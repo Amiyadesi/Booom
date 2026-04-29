@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://8umksf8e80fw" path="res://addons/phantom_camera/scripts/resources/tween_resource.gd" id="5_3t88q"]
 [ext_resource type="PackedScene" uid="uid://ry8self3hw8v" path="res://scenes/Game/StageOrgan/Door.tscn" id="6_ry3jk"]
 [ext_resource type="Script" uid="uid://b7bifc7mdksnq" path="res://scenes/GameOrgan/Mechanism/stage_checkpoint_area.gd" id="7_checkpoint"]
+[ext_resource type="PackedScene" uid="uid://cmdybw0s22hyw" path="res://scenes/GameOrgan/Mechanism/window_resize_button_2d.tscn" id="9_evcr4"]
 
 [sub_resource type="TileMapPattern" id="TileMapPattern_3t88q"]
 tile_data = PackedInt32Array(0, 1, 0, 1, 65537, 0, 2, 131073, 0)
@@ -322,6 +323,7 @@ tile_map_data = PackedByteArray("AAAAABIAAQACAAUAAAABABIAAQACAAUAAAACABIAAQACAAU
 tile_set = SubResource("TileSet_rb7gs")
 
 [node name="AniMarkPoint" type="Marker2D" parent="." unique_id=1460405517]
+position = Vector2(318, 310)
 
 [node name="StageUI" type="CanvasLayer" parent="." unique_id=1696870244]
 
@@ -369,3 +371,10 @@ checkpoint_id = &"walk_edge"
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/WalkEdgeArea" unique_id=1157285875]
 position = Vector2(60, 0)
 shape = SubResource("RectangleShape2D_3t88q")
+
+[node name="WindowResizeButton2D" parent="Mechanism" unique_id=187737129 instance=ExtResource("9_evcr4")]
+position = Vector2(638, 567)
+effect_mode = 1
+right_delta = 100
+trigger_mode = 1
+activation_mode = 1

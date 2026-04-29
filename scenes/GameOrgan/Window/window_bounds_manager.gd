@@ -20,8 +20,11 @@ const EDGE_KEYS := ["left", "top", "right", "bottom"]
 var _window: Window
 var _base_position: Vector2i = Vector2i.ZERO
 var _base_size: Vector2i = Vector2i(1280, 720)
+var _effect_anchor_position: Vector2i = Vector2i.ZERO
+var _effect_anchor_size: Vector2i = Vector2i(1280, 720)
 var _target_rect: Rect2i = Rect2i(Vector2i.ZERO, Vector2i(1280, 720))
 var _base_window_captured: bool = false
+var _effect_anchor_captured: bool = false
 var _permanent_edges: Dictionary = {}
 var _temporary_edges: Dictionary = {}
 var _timed_edges: Dictionary = {}
@@ -42,19 +45,30 @@ func _process(_delta: float) -> void:
 
 func capture_base_window(position_override: Variant = null, size_override: Variant = null) -> void:
 	_window = get_window()
-	if _window == null and is_inside_tree():
-		_window = get_tree().root
-	_base_position = position_override if position_override is Vector2i else (_window.position if _window != null else Vector2i.ZERO)
-	_base_size = size_override if size_override is Vector2i else (_window.size if _window != null else Vector2i(1280, 720))
-	_target_rect = Rect2i(_base_position, _base_size)
-	_base_window_captured = true
-	_load_saved_permanent_edges()
-	_recompute_target_rect()
+	var next_position: Vector2i = position_override if position_override is Vector2i else _window.position
+	var next_size: Vector2i = size_override if size_override is Vector2i else _window.size
+	_set_base_window(next_position, next_size)
+
+
+func animate_from_screen_cover_to_base_window(base_size: Vector2i = Vector2i(1280, 720), screen_rect: Rect2i = Rect2i()) -> void:
+	_window = get_window()
+	var resolved_screen_rect := _resolve_screen_rect(screen_rect)
+	var target_position := resolved_screen_rect.position + Vector2i(
+		int((resolved_screen_rect.size.x - base_size.x) * 0.5),
+		int((resolved_screen_rect.size.y - base_size.y) * 0.5)
+	)
+	_window.mode = Window.MODE_WINDOWED
+	_window.position = resolved_screen_rect.position
+	_window.size = resolved_screen_rect.size
+	_set_base_window(target_position, base_size)
 
 
 func set_level_id(next_level_id: int) -> void:
 	level_id = next_level_id
+	_effect_anchor_captured = false
 	_load_saved_permanent_edges()
+	if _has_any_edge_effects():
+		_capture_effect_anchor_from(Rect2i(_base_position, _base_size))
 	_recompute_target_rect()
 
 
@@ -69,6 +83,7 @@ func is_animating() -> bool:
 func apply_permanent_edges(edges: Dictionary, effect_id: StringName = &"") -> int:
 	if not effect_id.is_empty() and _is_permanent_effect_recorded(effect_id):
 		return -1
+	_capture_effect_anchor_if_needed()
 	_permanent_edges = _add_edges(_permanent_edges, _normalize_edges(edges))
 	_save_permanent_edges(effect_id, edges)
 	_recompute_target_rect()
@@ -76,6 +91,7 @@ func apply_permanent_edges(edges: Dictionary, effect_id: StringName = &"") -> in
 
 
 func begin_temporary_edges(edges: Dictionary, token: int = 0) -> int:
+	_capture_effect_anchor_if_needed()
 	var effect_id := token if token != 0 else _next_effect_id
 	if token == 0:
 		_next_effect_id += 1
@@ -86,10 +102,13 @@ func begin_temporary_edges(edges: Dictionary, token: int = 0) -> int:
 
 func end_temporary_edges(token: int) -> void:
 	if _temporary_edges.erase(token):
+		if not _has_any_edge_effects():
+			_effect_anchor_captured = false
 		_recompute_target_rect()
 
 
 func apply_timed_edges(edges: Dictionary, seconds: float) -> int:
+	_capture_effect_anchor_if_needed()
 	var effect_id := _next_effect_id
 	_next_effect_id += 1
 	_timed_edges[effect_id] = {
@@ -109,8 +128,24 @@ func _capture_base_if_needed() -> void:
 		capture_base_window()
 
 
+func _set_base_window(next_position: Vector2i, next_size: Vector2i) -> void:
+	_base_position = next_position
+	_base_size = next_size
+	_effect_anchor_position = _base_position
+	_effect_anchor_size = _base_size
+	_effect_anchor_captured = false
+	_target_rect = Rect2i(_base_position, _base_size)
+	_base_window_captured = true
+	_load_saved_permanent_edges()
+	if _has_any_edge_effects():
+		_capture_effect_anchor_from(Rect2i(_base_position, _base_size))
+	_recompute_target_rect()
+
+
 func _on_timed_effect_timeout(effect_id: int) -> void:
 	if _timed_edges.erase(effect_id):
+		if not _has_any_edge_effects():
+			_effect_anchor_captured = false
 		_recompute_target_rect()
 	if _timed_edges.is_empty():
 		set_process(false)
@@ -130,6 +165,8 @@ func _prune_expired_timed_edges() -> void:
 		return
 	for effect_id in expired_ids:
 		_timed_edges.erase(effect_id)
+	if not _has_any_edge_effects():
+		_effect_anchor_captured = false
 	_recompute_target_rect()
 	if _timed_edges.is_empty():
 		set_process(false)
@@ -169,13 +206,19 @@ func _resolve_level_id() -> int:
 func _recompute_target_rect() -> void:
 	if not _base_window_captured:
 		return
+	if not _has_any_edge_effects():
+		_effect_anchor_captured = false
+		_target_rect = Rect2i(_base_position, _base_size)
+		target_rect_changed.emit(_target_rect)
+		_apply_target_rect()
+		return
 	var combined := _normalize_edges(_permanent_edges)
 	for edges in _temporary_edges.values():
 		combined = _add_edges(combined, edges)
 	for record in _timed_edges.values():
 		if record is Dictionary:
 			combined = _add_edges(combined, (record as Dictionary).get("edges", {}) as Dictionary)
-	_target_rect = _rect_from_edges(combined)
+	_target_rect = _rect_from_edges(combined, Rect2i(_effect_anchor_position, _effect_anchor_size))
 	target_rect_changed.emit(_target_rect)
 	_apply_target_rect()
 
@@ -201,16 +244,21 @@ func _on_window_tween_finished() -> void:
 	_animation_active = false
 
 
-func _rect_from_edges(edges: Dictionary) -> Rect2i:
+func _rect_from_edges(edges: Dictionary, anchor_rect: Rect2i) -> Rect2i:
 	var left := int(edges["left"])
 	var top := int(edges["top"])
 	var right := int(edges["right"])
 	var bottom := int(edges["bottom"])
-	var next_position := _base_position - Vector2i(left, top)
+	var next_position := anchor_rect.position - Vector2i(left, top)
 	var next_size := Vector2i(
-		maxi(min_window_size.x, _base_size.x + left + right),
-		maxi(min_window_size.y, _base_size.y + top + bottom)
+		maxi(min_window_size.x, anchor_rect.size.x + left + right),
+		maxi(min_window_size.y, anchor_rect.size.y + top + bottom)
 	)
+	var screen_rect := _resolve_screen_rect()
+	if top > 0 and next_position.y < screen_rect.position.y:
+		next_position.y += top
+		if next_position.y < screen_rect.position.y:
+			next_position.y = screen_rect.position.y
 	return Rect2i(next_position, next_size)
 
 
@@ -227,3 +275,43 @@ func _normalize_edges(edges: Dictionary) -> Dictionary:
 	for key in EDGE_KEYS:
 		normalized[key] = int(edges.get(key, 0))
 	return normalized
+
+
+func _capture_effect_anchor_if_needed() -> void:
+	if _effect_anchor_captured:
+		return
+	_window = get_window()
+	_capture_effect_anchor_from(Rect2i(_window.position, _window.size))
+
+
+func _capture_effect_anchor_from(rect: Rect2i) -> void:
+	_effect_anchor_position = rect.position
+	_effect_anchor_size = rect.size
+	_effect_anchor_captured = true
+
+
+func _has_any_edge_effects() -> bool:
+	if _has_nonzero_edges(_permanent_edges):
+		return true
+	for edges in _temporary_edges.values():
+		if _has_nonzero_edges(edges):
+			return true
+	for record in _timed_edges.values():
+		if record is Dictionary and _has_nonzero_edges((record as Dictionary).get("edges", {}) as Dictionary):
+			return true
+	return false
+
+
+func _has_nonzero_edges(edges: Dictionary) -> bool:
+	var normalized := _normalize_edges(edges)
+	for key in EDGE_KEYS:
+		if int(normalized[key]) != 0:
+			return true
+	return false
+
+
+func _resolve_screen_rect(explicit_rect: Rect2i = Rect2i()) -> Rect2i:
+	if explicit_rect.size != Vector2i.ZERO:
+		return explicit_rect
+	var screen_index := DisplayServer.window_get_current_screen()
+	return Rect2i(DisplayServer.screen_get_position(screen_index), DisplayServer.screen_get_size(screen_index))

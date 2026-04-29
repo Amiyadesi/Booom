@@ -117,7 +117,8 @@ Amiya_desi
 fit_content = true
 scroll_active = false
 
-[node name="Button" parent="PanelRoot" unique_id=1318297190 instance=ExtResource("2_ffro7")]
+[node name="ReturnButton" parent="PanelRoot" unique_id=1318297190 instance=ExtResource("2_ffro7")]
+unique_name_in_owner = true
 layout_mode = 1
 offset_left = -57.0
 offset_top = 273.0

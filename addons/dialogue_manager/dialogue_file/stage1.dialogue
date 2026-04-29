@@ -14,7 +14,7 @@ import "res://addons/dialogue_manager/dialogue_file/global.dialogue" as global
 	澄息: 只要你不停止观测我...就行
 => END
 
-~ press_btn
+~ first_press_btn
 澄息: 我感觉你的视界好像拓宽了
 => END
 

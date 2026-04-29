@@ -5,6 +5,7 @@ extends Node2D
 
 const StagePath := "res://scenes/Game/Stage/stage%d.tscn"
 const GLOBAL_DIALOGUE_RESOURCE := preload("res://addons/dialogue_manager/dialogue_file/global.dialogue")
+const BASE_GAME_WINDOW_SIZE := Vector2i(1280, 720)
 
 var current_stage:BaseStage
 var current_stage_id:int = 1
@@ -19,12 +20,12 @@ var _active_stage_dialogue_title:String
 @onready var game_camera: Camera2D = $GameCamera
 @onready var modular_balloon: ModularBalloon = $ModularBalloon
 @onready var window_bounds_manager: WindowBoundsManager = $WindowBoundsManager
+@onready var vignette: ColorRect = %Vignette
 
 func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)
-	get_window().mode = Window.MODE_WINDOWED
-	get_window().size = Vector2i(1280,720)
-	window_bounds_manager.capture_base_window()
+	window_bounds_manager.animate_from_screen_cover_to_base_window(BASE_GAME_WINDOW_SIZE)
+	StatsModule.instance.is_in_game_flag = true
 	connect_signals()
 	
 	lode_progress()
@@ -103,10 +104,14 @@ func _on_player_died() -> void:
 
 
 func _on_pause_pressed() -> void:
+	var tween := create_tween()
 	if game_camera.process_mode == Node.PROCESS_MODE_INHERIT:
 		game_camera.process_mode = Node.PROCESS_MODE_DISABLED
+		tween.tween_property(vignette.material, "shader_parameter/alpha", 0.3, 0.3)
 	else:
 		game_camera.process_mode = Node.PROCESS_MODE_INHERIT
+		tween.tween_property(vignette.material, "shader_parameter/alpha", 0, 0.3)
+		
 	
 
 func _on_close_requested() -> void:

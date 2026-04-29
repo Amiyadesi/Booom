@@ -21,19 +21,25 @@ func _run() -> void:
 	await process_frame
 	await physics_frame
 
-	_test_dash_releases_animation_priority(player, failures)
+	await _test_dash_releases_animation_priority(player, failures)
 	await _test_hurtbox_kills_player(player, failures)
 	await _test_death_revive_sequence(player, failures)
 	_test_dash_anchors_heading_and_body_scale(player, failures)
 
 	player.queue_free()
+	await process_frame
 	_finish(failures)
 
 
 func _test_dash_releases_animation_priority(player: PlayerComponent, failures: Array[String]) -> void:
 	var animation_component := player.get_node("%AnimationComponent") as AnimationComponent
 	var dash_component := player.get_node("Components/DashComponent") as DashComponent
+	var coordinator := player.get_node("StateCoordinator") as StateCoordinator
+	var gravity_component := player.get_node("Components/GravityComponent") as GravityComponent
+	var jump_component := player.get_node("Components/JumpComponent") as JumpComponent
 
+	jump_component.call("_set_phase", JumpComponent.JumpPhase.FALLING)
+	player.velocity = Vector2.ZERO
 	dash_component.start_dash(Vector2.RIGHT)
 	for _index in range(60):
 		await physics_frame
@@ -42,6 +48,12 @@ func _test_dash_releases_animation_priority(player: PlayerComponent, failures: A
 
 	_expect(not dash_component.is_dashing, failures, "Dash should end after its duration.")
 	_expect(animation_component.current_priority < AnimationComponent.Priority.DASH, failures, "Dash animation priority should release after dash ends.")
+	_expect(gravity_component.gravity_mode == GravityComponent.GravityMode.NORMAL, failures, "Air dash should release jump gravity overrides and return to normal gravity.")
+	_expect(player.velocity.y < 100.0, failures, "Air dash should keep dash hangtime instead of forcing an immediate fall speed.")
+	jump_component.release_to_normal_gravity()
+	coordinator.deactivate_state(&"jump_falling")
+	coordinator.deactivate_state(&"jump_rising")
+	player.velocity = Vector2.ZERO
 
 
 func _test_hurtbox_kills_player(player: PlayerComponent, failures: Array[String]) -> void:

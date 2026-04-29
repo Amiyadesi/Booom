@@ -170,11 +170,11 @@ func _apply_rule(rule: StateRule) -> void:
 		
 		StateAction.LOW_GRAVITY:
 			if comp is GravityComponent:
-				(comp as GravityComponent).set_mode(GravityComponent.GravityMode.LOW)
+				_reapply_gravity_rules(rule.target_component_name)
 		
 		StateAction.NO_GRAVITY:
 			if comp is GravityComponent:
-				(comp as GravityComponent).set_mode(GravityComponent.GravityMode.NONE)
+				_reapply_gravity_rules(rule.target_component_name)
 
 func _revert_rule(rule: StateRule) -> void:
 	var comp := get_component(rule.target_component_name)
@@ -194,16 +194,36 @@ func _revert_rule(rule: StateRule) -> void:
 		
 		StateAction.LOW_GRAVITY, StateAction.NO_GRAVITY:
 			if comp is GravityComponent:
-				# 检查是否有其他状态也在修改重力
-				var still_modified := false
-				for active_state in _active_states:
-					if _rules.has(active_state):
-						for other_rule: StateRule in _rules[active_state]:
-							if other_rule.target_component_name == rule.target_component_name:
-								if other_rule.action in [StateAction.LOW_GRAVITY, StateAction.NO_GRAVITY]:
-									still_modified = true
-				if not still_modified:
-					(comp as GravityComponent).set_mode(GravityComponent.GravityMode.NORMAL)
+				_reapply_gravity_rules(rule.target_component_name)
+
+
+func _reapply_gravity_rules(target_component_name: StringName) -> void:
+	var gravity := get_component(target_component_name) as GravityComponent
+	if gravity == null:
+		return
+	var selected_action := -1
+	var selected_priority := -2147483648
+	var selected_state_index := -1
+	for state_index in range(_active_states.size()):
+		var active_state := _active_states[state_index]
+		if not _rules.has(active_state):
+			continue
+		for other_rule: StateRule in _rules[active_state]:
+			if other_rule.target_component_name != target_component_name:
+				continue
+			if other_rule.action not in [StateAction.LOW_GRAVITY, StateAction.NO_GRAVITY]:
+				continue
+			if other_rule.priority > selected_priority or (other_rule.priority == selected_priority and state_index >= selected_state_index):
+				selected_action = other_rule.action
+				selected_priority = other_rule.priority
+				selected_state_index = state_index
+	match selected_action:
+		StateAction.LOW_GRAVITY:
+			gravity.set_mode(GravityComponent.GravityMode.LOW)
+		StateAction.NO_GRAVITY:
+			gravity.set_mode(GravityComponent.GravityMode.NONE)
+		_:
+			gravity.set_mode(GravityComponent.GravityMode.NORMAL)
 
 #endregion
 
@@ -219,7 +239,7 @@ func _auto_connect() -> void:
 		if not dc.dash_ended.is_connected(_on_dash_ended):
 			dc.dash_ended.connect(_on_dash_ended)
 		add_rule(&"dash", [&"MoveComponent"], StateAction.DISABLE)
-		add_rule(&"dash", [&"GravityComponent"], StateAction.LOW_GRAVITY)
+		add_rule(&"dash", [&"GravityComponent"], StateAction.LOW_GRAVITY, 10)
 	
 	# WallClimb 组件
 	var wall := get_component(&"WallClimbComponent")
@@ -247,6 +267,10 @@ func _on_dash_started(_dir: Vector2) -> void:
 	activate_state(&"dash")
 
 func _on_dash_ended() -> void:
+	var jump := get_component(&"JumpComponent") as JumpComponent
+	var character := owner as CharacterBody2D
+	if jump != null and character != null and not character.is_on_floor():
+		jump.release_to_normal_gravity()
 	deactivate_state(&"dash")
 
 func _on_wall_slide_started() -> void:

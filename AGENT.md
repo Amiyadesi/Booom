@@ -1,38 +1,86 @@
-# AGENT.md — 视界窗口项目 AI 协作规则
+# AGENT.md - Boundary Window 项目 AI 协作规则
 
-## 核心原则
+最后更新：2026-04-29
 
-**这个项目以你自己的能力为主。**
+## 协作原则
 
-AI 的角色是：教你、陪你想、在你卡住的时候帮你找方向。不是替你写代码、替你做设计。
+这个项目以作者自己的能力和判断为主。AI 的角色是教、解释、诊断、代做重复性技术活，而不是替作者夺走设计控制权。
 
----
+- 除非用户明确说“帮我实现 / 写代码 / 修复 / 继续执行计划”，否则默认先讲思路、结构和最小实现路径。
+- 用户明确要求实现时，直接完成并验证，不停下来问“要不要继续”。
+- 对重要改动要解释核心逻辑，让作者知道以后该在哪里维护。
+- 保留作者的设计决定；如果技术实现会冲突，先指出冲突，再给可执行替代方案。
+- 不要为了“像 AI 做的”而重做整套结构；优先在现有场景和脚本上小步迭代。
 
-## 关于实现
+## 项目概况
 
-**除非你明确说"帮我实现"或"帮我写代码"，否则 AI 只教你怎么做，不替你做。**
+- Godot 项目名：`Boundary Window`
+- 主入口：`scenes/Game/boot_strap.tscn`
+- 游戏主场景：`scenes/Game/Game.tscn`
+- 当前已有关卡：`scenes/Game/Stage/stage1.tscn`、`scenes/Game/Stage/stage2.tscn`
+- 设计设定笔记：`D:\tools\obsidian\notes\littel-story\小故事的笔记\其他项目\Booom Jam\Boundary Window_设定_2026-04-28.md`
+- 项目内交接文档：`docs/current-state.md`
 
-遇到不会的功能，AI 会：
-- 解释实现思路
-- 告诉你用哪个 Godot 节点或哪个方法
-- 给你一个最小的参考方向
+## 当前架构入口
 
-然后你自己去写。
+- 启动 / 菜单 / 读档：`scenes/Game/boot_strap.gd`、`scenes/Game/Menu/menu.gd`
+- 游戏总控：`scenes/Game/game.gd`
+- 关卡基类：`scenes/Game/base_stage.gd`
+- 门传送：`scenes/Game/StageOrgan/door.gd`
+- 玩家组件：`scenes/GameOrgan/MoveMentPlayer/player_component.gd`
+- 玩家状态协调：`scenes/GameOrgan/MoveMentPlayer/state_coordinator.gd`
+- 窗口边界管理：`scenes/GameOrgan/Window/window_bounds_manager.gd`
+- 主 viewport 可见性：`scenes/GameOrgan/Visibility/main_viewport_visibility_2d.gd`
+- 机关按钮：`scenes/GameOrgan/Mechanism/mechanism_button_2d.gd`
+- 窗口机关按钮：`scenes/GameOrgan/Mechanism/window_resize_button_2d.gd`
+- 眼睛观测组件：`scenes/GameOrgan/Mechanism/eye_observed_state.gd`
+- 关卡内存档点：`scenes/GameOrgan/Mechanism/stage_checkpoint_area.gd`
+- 关卡状态保存：`addons/enhance_save_system/Modules/level_module.gd`
+- 玩家状态保存：`addons/enhance_save_system/Modules/player_module.gd`
+- 正常 / 异常退出状态：`addons/enhance_save_system/Modules/stats_module.gd`
 
-如果卡住了，你可以说"我卡在这里了，帮我看看"，AI 会帮你诊断，但还是尽量引导你自己解决。
+## 当前稳定约定
 
----
+- 固定脚本、固定资源、固定场景优先。不要把主要功能做成运行时动态生成结构，调试会变困难。
+- 关卡内状态继续写入 `LevelModule.levels[str(level_id)].state`，不要另开平行保存变量。
+- 读档进入游戏时使用保存位置，不要被门传送点覆盖。
+- 门之间跨场景传递 `target_stage_id` 和 `target_door_id`，由 `Game` 切关卡，再由目标 `BaseStage` 找门的 spawn 位置。
+- 可见性判断只上升到主 viewport 坐标，不使用 OS screen 坐标。
+- `MainViewportVisibility2D` 是项目内替代 `VisibleOnScreenEnabler2D` 的通用组件；后者会被离屏 `SubViewport` 干扰，不适合判断“是否在主窗口内”。
+- 离屏玩家投影使用共享 `World2D` 的真实 `SubViewport`，用于显示 Boss 动态攻击等真实场景信息。
+- 窗口变化对象是系统 `Window`；大小和位置变化必须走 Tween，避免突兀跳变。
+- 永久窗口变化保存在 `LevelModule` 当前关卡状态中，不做全局跨关卡永久效果。
+- PhantomCamera2D 使用插件自身 damping / lookahead，不叠加 Godot 原生相机平滑。
+- 空中冲刺结束要保留滞空手感，但必须释放跳跃曲线的 `NO_GRAVITY` 覆盖，让 `GravityComponent` 回到 `NORMAL`。不要强制塞一个立即下落速度。
 
-## 关于设计
+## 视觉和 UI 约定
 
-设计问题欢迎随时讨论，AI 可以帮你一起想谜题、关卡结构、剧情逻辑。但最终拍板的是你，AI 不会替你做设计决定。
+- 设置页、感谢页、暂停页等 UI 尽量沿用现有场景结构和动效，不要重做成大卡片式 UI。
+- UI 基准分辨率是 `1280x720`；因为项目窗口 stretch 需要处于 `ignore`，部分 UI 自己监听窗口尺寸并缩放。
+- 菜单入口打开设置时显示 `ThanksButton`；游戏内打开设置时隐藏。
 
----
+## 验证命令
 
-## 什么时候可以让 AI 直接帮你
+当前 Windows 本机可用 Godot console 路径：
 
-- 你明确说"帮我实现这个"
-- 你明确说"帮我写这段代码"
-- 你遇到的是纯技术 bug，自己完全没有思路，需要一个可以直接跑的参考
+```powershell
+& 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_player_combat_animation_runtime.gd
+& 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_player_combat_animation_contract.gd
+& 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_visibility_tool_and_checkpoint.gd
+& 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_menu_thanks_and_window_mechanisms.gd
+```
 
-其他情况，AI 默认教学模式。
+已知噪声：
+
+- SoundManager 会输出 `Both music and sounds are using the same bus: Master`。
+- 一些测试会打印 OK 标记后仍因 Godot 资源泄漏清理警告返回非零。判断时要同时看 OK 标记和具体断言错误，不要只看退出码。
+
+## 接手前必读
+
+下次新对话开始时，先读：
+
+1. `AGENT.md`
+2. `docs/current-state.md`
+3. Obsidian 设定文档中的“当前实现状态（2026-04-29）”
+
+如果要继续做功能，优先推进 Stage1 的最小可玩闭环，而不是先扩第二关或 Boss 完整内容。

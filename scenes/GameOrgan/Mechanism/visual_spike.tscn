@@ -7,10 +7,8 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ev3cf"]
 size = Vector2(32, 32)
 
-[node name="VisualSpike" type="Area2D" unique_id=1851477664]
+[node name="VisualSpike" type="Node2D" unique_id=1822540337]
 scale = Vector2(0.5, 0.5)
-collision_layer = 0
-collision_mask = 0
 script = ExtResource("1_jpj45")
 
 [node name="Sprite2D" type="Polygon2D" parent="." unique_id=52661902]
@@ -26,5 +24,4 @@ shape = SubResource("RectangleShape2D_ev3cf")
 
 [node name="MainViewportVisibility2D" type="Node2D" parent="." unique_id=530165034]
 script = ExtResource("2_visibility")
-rect = Rect2(-16, -16, 32, 32)
 viewport_margin = 8.0

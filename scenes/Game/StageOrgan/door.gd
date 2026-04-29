@@ -24,6 +24,7 @@ func _ready() -> void:
 		is_player_in_flag=false
 		button_sprite.hide()
 		)
+	button_sprite.hide()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

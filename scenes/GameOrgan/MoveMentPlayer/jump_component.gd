@@ -182,6 +182,19 @@ func _transition_to_fall() -> void:
 	_fall_timer = 0.0
 	character.velocity.y = maxf(character.velocity.y, 0.0)
 
+func release_to_normal_gravity() -> void:
+	## 空中冲刺结束时使用：停止跳跃曲线继续接管 Y 轴，但不额外施加下落速度。
+	is_jumping = false
+	_rise_timer = 0.0
+	_fall_timer = 0.0
+	_coyote_timer = 0.0
+	_pre_jump_timer = 0.0
+	_min_height_reached = false
+	_jump_released_early = false
+	if character and not character.is_on_floor():
+		current_jump_count = maxi(current_jump_count, 1)
+	_set_phase(JumpPhase.GROUNDED)
+
 func _handle_landed() -> void:
 	is_jumping = false
 	_rise_timer = 0.0

@@ -106,7 +106,6 @@ func start_dash(override_direction: Vector2 = Vector2.ZERO) -> void:
 
 func _end_dash() -> void:
 	is_dashing = false
-	# 减少向上冲刺后的滞空
 	# 开始冷却
 	_cooldown_active = true
 	_cooldown_timer = cooldown_time

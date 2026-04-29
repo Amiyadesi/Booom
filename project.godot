@@ -27,6 +27,10 @@ GuiTransitions="*uid://lbwvyqfdnu7x"
 SaveSystem="*uid://bv1y5o6lgq7yi"
 SoundManager="*uid://b2wllo35vbjaj"
 
+[debug]
+
+gdscript/warnings/unused_signal=0
+
 [dev_console]
 
 configuration/title_label="CONSOLE"

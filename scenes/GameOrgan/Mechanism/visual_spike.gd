@@ -1,4 +1,4 @@
-extends Area2D
+extends Node2D
 
 const MAIN_VIEWPORT_VISIBILITY_NONE := 0
 
