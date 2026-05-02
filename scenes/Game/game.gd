@@ -26,7 +26,10 @@ var _game_entry_dialogue_checked: bool = false
 func _ready() -> void:
 	add_to_group("game")
 	get_tree().set_auto_accept_quit(false)
-	window_bounds_manager.animate_from_screen_cover_to_base_window(BASE_GAME_WINDOW_SIZE)
+	if is_running_in_managed_window():
+		window_bounds_manager.capture_base_window()
+	else:
+		window_bounds_manager.animate_from_screen_cover_to_base_window(BASE_GAME_WINDOW_SIZE)
 	StatsModule.instance.is_in_game_flag = true
 	_mark_active_session_unclean()
 	connect_signals()
@@ -37,10 +40,19 @@ func _ready() -> void:
 
 
 func connect_signals() -> void:
-	get_window().close_requested.connect(_on_close_requested)
+	var game_window := get_window()
+	if not game_window.close_requested.is_connected(_on_close_requested):
+		game_window.close_requested.connect(_on_close_requested)
 	player.pause_pressed.connect(_on_pause_pressed)
 	player.died.connect(_on_player_died)
 	pause_screen.setting_pressed.connect(_on_pause_setting_pressed)
+
+
+func is_running_in_managed_window() -> bool:
+	var manager := get_tree().get_first_node_in_group(&"window_manager")
+	if manager == null or not manager.has_method("get_window_by_id"):
+		return false
+	return manager.call("get_window_by_id", &"game") == get_window()
 
 func lode_progress() -> void:
 	current_stage_id = LevelModule.instance.current_level_id
@@ -150,6 +162,8 @@ func seal_camera_pause(seconds: float) -> void:
 
 func _on_close_requested() -> void:
 	save_progress()
+	if current_stage == null or current_stage.dialogue_resource == null:
+		return
 	modular_balloon.start(current_stage.dialogue_resource, "global/close_win")
 
 

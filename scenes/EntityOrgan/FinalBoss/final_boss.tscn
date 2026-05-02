@@ -1,6 +1,10 @@
 [gd_scene format=3 uid="uid://cmungo3r0nedu"]
 
 [ext_resource type="Script" uid="uid://w4v201mdgaoy" path="res://scenes/EntityOrgan/FinalBoss/final_boss.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://bknow4qd7inxk" path="res://scenes/ComponentOrgan/Combat/hurtbox_2d.gd" id="2_hurtbox"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_hurtbox"]
+radius = 72.0
 
 [node name="FinalBoss" type="Node2D" unique_id=1524104139]
 script = ExtResource("1_script")
@@ -8,3 +12,19 @@ script = ExtResource("1_script")
 [node name="Body" type="Node2D" parent="." unique_id=159914160]
 
 [node name="Visuals" type="Node2D" parent="Body" unique_id=1532976207]
+
+[node name="OuterRing" type="Polygon2D" parent="Body/Visuals" unique_id=1132976207]
+color = Color(0.85, 0.14, 0.08, 0.82)
+polygon = PackedVector2Array(0, -80, 52, -58, 80, 0, 48, 60, 0, 82, -52, 58, -82, 0, -48, -60)
+
+[node name="Core" type="Polygon2D" parent="Body/Visuals" unique_id=1232976207]
+color = Color(0.08, 0.95, 1, 0.95)
+polygon = PackedVector2Array(0, -28, 24, 0, 0, 28, -24, 0)
+
+[node name="Hurtbox" type="Area2D" parent="." unique_id=747903343]
+collision_layer = 16
+collision_mask = 4
+script = ExtResource("2_hurtbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox" unique_id=936481040]
+shape = SubResource("CircleShape2D_hurtbox")

@@ -1,6 +1,7 @@
 extends Control
 
 @export var game_packed:PackedScene
+@export var window_manager_packed:PackedScene
 
 @onready var start_button: ShaderButton = $ButtonLayer/StartButton
 @onready var setting_button: ShaderButton = $ButtonLayer/SettingButton
@@ -28,7 +29,8 @@ func _ready() -> void:
 func _on_start_pressed() -> void:
 	StatsModule.instance.is_in_game_flag = true
 	SceneManager.transition_start(preload("uid://bvmp0x7rklevr")).finished.connect(
-		SceneManager.change_scene_to_packed.bind(game_packed)
+		func() -> void:
+			SceneManager.change_scene_to_packed(window_manager_packed, {"game_packed": game_packed})
 	)
 
 func _on_thank_return_requested() -> void:

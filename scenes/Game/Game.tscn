@@ -46,6 +46,7 @@ stage_exiteded_transition = ExtResource("3_yqgss")
 [node name="WindowBoundsManager" type="Node" parent="." unique_id=1588757748]
 script = ExtResource("9_window")
 animation_duration = 0.5
+window_id = &"game"
 
 [node name="GameCamera" type="Camera2D" parent="." unique_id=1679520245]
 top_level = true
@@ -81,6 +82,7 @@ layer = 2
 
 [node name="CTR" type="ColorRect" parent="CanvasLayer2" unique_id=901060425]
 unique_name_in_owner = true
+visible = false
 material = SubResource("ShaderMaterial_4i46p")
 anchors_preset = 15
 anchor_right = 1.0

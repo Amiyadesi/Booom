@@ -16,6 +16,8 @@ const EDGE_KEYS := ["left", "top", "right", "bottom"]
 @export var min_window_size: Vector2i = Vector2i(320, 180)
 ## 0 表示读取 LevelModule.current_level_id。
 @export var level_id: int = 0
+## 非空时通过 WindowManager 操作指定原生子窗口；空值继续使用当前场景窗口。
+@export var window_id: StringName = &""
 
 var _window: Window
 var _base_position: Vector2i = Vector2i.ZERO
@@ -44,14 +46,18 @@ func _process(_delta: float) -> void:
 
 
 func capture_base_window(position_override: Variant = null, size_override: Variant = null) -> void:
-	_window = get_window()
+	_window = _resolve_window()
+	if _window == null:
+		return
 	var next_position: Vector2i = position_override if position_override is Vector2i else _window.position
 	var next_size: Vector2i = size_override if size_override is Vector2i else _window.size
 	_set_base_window(next_position, next_size)
 
 
 func animate_from_screen_cover_to_base_window(base_size: Vector2i = Vector2i(1280, 720), screen_rect: Rect2i = Rect2i()) -> void:
-	_window = get_window()
+	_window = _resolve_window()
+	if _window == null:
+		return
 	var resolved_screen_rect := _resolve_screen_rect(screen_rect)
 	var target_position := resolved_screen_rect.position + Vector2i(
 		int((resolved_screen_rect.size.x - base_size.x) * 0.5),
@@ -78,6 +84,24 @@ func get_target_rect() -> Rect2i:
 
 func is_animating() -> bool:
 	return _animation_active
+
+
+func shift_window(offset: Vector2i, duration: float = -1.0) -> void:
+	if not _base_window_captured:
+		capture_base_window()
+	_target_rect = Rect2i(_target_rect.position + offset, _target_rect.size)
+	_capture_effect_anchor_from(_target_rect)
+	target_rect_changed.emit(_target_rect)
+	_apply_target_rect_with_duration(duration)
+
+
+func restore_base_window(duration: float = -1.0) -> void:
+	if not _base_window_captured:
+		capture_base_window()
+	_temporary_edges.clear()
+	_timed_edges.clear()
+	_effect_anchor_captured = false
+	_recompute_target_rect_with_duration(duration)
 
 
 func apply_permanent_edges(edges: Dictionary, effect_id: StringName = &"") -> int:
@@ -136,6 +160,9 @@ func _set_base_window(next_position: Vector2i, next_size: Vector2i) -> void:
 	_effect_anchor_captured = false
 	_target_rect = Rect2i(_base_position, _base_size)
 	_base_window_captured = true
+	var controller := _resolve_controller()
+	if controller != null:
+		controller.capture_base_rect(_base_position, _base_size)
 	_load_saved_permanent_edges()
 	if _has_any_edge_effects():
 		_capture_effect_anchor_from(Rect2i(_base_position, _base_size))
@@ -223,7 +250,16 @@ func _recompute_target_rect() -> void:
 	_apply_target_rect()
 
 
+func _recompute_target_rect_with_duration(duration: float) -> void:
+	var previous_duration := animation_duration
+	if duration >= 0.0:
+		animation_duration = duration
+	_recompute_target_rect()
+	animation_duration = previous_duration
+
+
 func _apply_target_rect() -> void:
+	_window = _resolve_window()
 	if _window == null:
 		return
 	if _active_tween != null and _active_tween.is_running():
@@ -234,10 +270,25 @@ func _apply_target_rect() -> void:
 		_window.size = _target_rect.size
 		return
 	_animation_active = true
-	_active_tween = create_tween().set_parallel(true).set_trans(tween_trans).set_ease(tween_ease)
-	_active_tween.tween_property(_window, "position", _target_rect.position, animation_duration)
-	_active_tween.tween_property(_window, "size", _target_rect.size, animation_duration)
+	var controller := _resolve_controller()
+	if controller != null:
+		_active_tween = controller.animate_rect(_target_rect, animation_duration, tween_trans, tween_ease)
+	else:
+		_active_tween = create_tween().set_parallel(true).set_trans(tween_trans).set_ease(tween_ease)
+		_active_tween.tween_property(_window, "position", _target_rect.position, animation_duration)
+		_active_tween.tween_property(_window, "size", _target_rect.size, animation_duration)
+	if _active_tween == null:
+		_animation_active = false
+		return
 	_active_tween.finished.connect(_on_window_tween_finished, Object.CONNECT_ONE_SHOT)
+
+
+func _apply_target_rect_with_duration(duration: float) -> void:
+	var previous_duration := animation_duration
+	if duration >= 0.0:
+		animation_duration = duration
+	_apply_target_rect()
+	animation_duration = previous_duration
 
 
 func _on_window_tween_finished() -> void:
@@ -280,7 +331,9 @@ func _normalize_edges(edges: Dictionary) -> Dictionary:
 func _capture_effect_anchor_if_needed() -> void:
 	if _effect_anchor_captured:
 		return
-	_window = get_window()
+	_window = _resolve_window()
+	if _window == null:
+		return
 	_capture_effect_anchor_from(Rect2i(_window.position, _window.size))
 
 
@@ -315,3 +368,30 @@ func _resolve_screen_rect(explicit_rect: Rect2i = Rect2i()) -> Rect2i:
 		return explicit_rect
 	var screen_index := DisplayServer.window_get_current_screen()
 	return Rect2i(DisplayServer.screen_get_position(screen_index), DisplayServer.screen_get_size(screen_index))
+
+
+func _resolve_window() -> Window:
+	if not window_id.is_empty():
+		var manager := _resolve_window_manager()
+		if manager != null and manager.has_method("get_window_by_id"):
+			var managed_window := manager.call("get_window_by_id", window_id) as Window
+			if managed_window != null:
+				return managed_window
+	return get_window()
+
+
+func _resolve_controller() -> Node:
+	if window_id.is_empty():
+		return null
+	var manager := _resolve_window_manager()
+	if manager == null:
+		return null
+	if not manager.has_method("get_controller_by_id"):
+		return null
+	return manager.call("get_controller_by_id", window_id) as Node
+
+
+func _resolve_window_manager() -> Node:
+	if get_tree() == null:
+		return null
+	return get_tree().get_first_node_in_group(&"window_manager")

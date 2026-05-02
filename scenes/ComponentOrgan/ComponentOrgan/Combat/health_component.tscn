@@ -1,6 +1,0 @@
-[gd_scene format=3]
-
-[ext_resource type="Script" path="res://scenes/ComponentOrgan/Combat/health_component.gd" id="1_script"]
-
-[node name="HealthComponent" type="Node"]
-script = ExtResource("1_script")

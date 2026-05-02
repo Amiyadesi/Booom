@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dgrdkgn7pwoiv"]
+
+[ext_resource type="Script" path="res://scenes/CoreOrgan/Window/window_manager.gd" id="1_window_manager"]
+
+[node name="WindowManagerShell" type="Node"]
+script = ExtResource("1_window_manager")
