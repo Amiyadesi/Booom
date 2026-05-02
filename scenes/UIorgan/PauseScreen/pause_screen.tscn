@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://dl7b3wmwdq67u"]
 
-[ext_resource type="Script" uid="uid://ckffkyc0jud2o" path="res://scenes/UIorgan/PauseScreen/pause_screen.gd" id="1_10007"]
-[ext_resource type="PackedScene" uid="uid://dssid7iw4aqb6" path="res://scenes/UIorgan/ShaderButton/shader_button.tscn" id="2_10007"]
-[ext_resource type="Script" uid="uid://c6h0n425l6r8q" path="res://scenes/UIorgan/window_ui_scaler.gd" id="3_scaler"]
+[ext_resource type="Script" uid="uid://ba1jtevurhfn7" path="res://scenes/UiOrgan/PauseScreen/pause_screen.gd" id="1_10007"]
+[ext_resource type="PackedScene" uid="uid://dssid7iw4aqb6" path="res://scenes/UiOrgan/ShaderButton/shader_button.tscn" id="2_10007"]
+[ext_resource type="Script" uid="uid://ckmeotoj8hj7t" path="res://scenes/UiOrgan/window_ui_scaler.gd" id="3_scaler"]
 
 [node name="PauseScreen" type="Container" unique_id=948210252]
 process_mode = 3

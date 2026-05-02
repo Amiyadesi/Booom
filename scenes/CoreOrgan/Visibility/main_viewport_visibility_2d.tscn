@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/CoreOrgan/Visibility/main_viewport_visibility_2d.gd" id="1_script"]
+
+[node name="MainViewportVisibility2D" type="Node2D"]
+script = ExtResource("1_script")

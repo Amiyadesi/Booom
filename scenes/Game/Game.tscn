@@ -2,20 +2,39 @@
 
 [ext_resource type="Script" uid="uid://dlk3tbovccpdv" path="res://scenes/Game/game.gd" id="1_rdw05"]
 [ext_resource type="Resource" uid="uid://frdhqw34p1hh" path="res://addons/scene_manager/test/change_scene/transition/conical_to_black.tres" id="2_1asa3"]
-[ext_resource type="PackedScene" uid="uid://ckfnqqkwsx7x3" path="res://scenes/GameOrgan/MoveMentPlayer/player_component.tscn" id="2_gwu2e"]
+[ext_resource type="PackedScene" uid="uid://ckfnqqkwsx7x3" path="res://scenes/EntityOrgan/Player/player_component.tscn" id="2_gwu2e"]
 [ext_resource type="Resource" uid="uid://bvmp0x7rklevr" path="res://addons/scene_manager/test/change_scene/transition/radial_to_black.tres" id="3_yqgss"]
 [ext_resource type="Script" uid="uid://bd046eokvcnu2" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="5_yqgss"]
 [ext_resource type="PackedScene" uid="uid://cdcqdvlloasul" path="res://addons/dialogue_manager/modify_test/modular_balloon.tscn" id="6_50swi"]
-[ext_resource type="PackedScene" uid="uid://dl7b3wmwdq67u" path="res://scenes/UIorgan/PauseScreen/pause_screen.tscn" id="7_f8ls4"]
+[ext_resource type="PackedScene" uid="uid://dl7b3wmwdq67u" path="res://scenes/UiOrgan/PauseScreen/pause_screen.tscn" id="7_f8ls4"]
 [ext_resource type="PackedScene" uid="uid://b7hivg2dnaer8" path="res://scenes/Game/Menu/setting_screen.tscn" id="8_lfncv"]
-[ext_resource type="Script" uid="uid://ct3jmte2tp1mb" path="res://scenes/GameOrgan/Window/window_bounds_manager.gd" id="9_window"]
-[ext_resource type="Shader" uid="uid://lrew8gafp14k" path="res://reousrces/shader/vignette.gdshader" id="10_21r26"]
+[ext_resource type="Script" uid="uid://ct3jmte2tp1mb" path="res://scenes/CoreOrgan/Window/window_bounds_manager.gd" id="9_window"]
+[ext_resource type="Shader" uid="uid://dky42rk1o6cup" path="res://reousrces/shader/ctr_and_vhs.gdshader" id="10_21r26"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_4i46p"]
 shader = ExtResource("10_21r26")
-shader_parameter/alpha = 0.3
-shader_parameter/inner_radius = 0.0
-shader_parameter/outer_radius = 1.0
+shader_parameter/overlay = true
+shader_parameter/scanlines_opacity = 0.0
+shader_parameter/scanlines_width = 0.0
+shader_parameter/grille_opacity = 0.0
+shader_parameter/resolution = Vector2(640, 480)
+shader_parameter/pixelate = true
+shader_parameter/roll = false
+shader_parameter/roll_speed = 1.0
+shader_parameter/roll_size = 0.0
+shader_parameter/roll_variation = 1.8
+shader_parameter/distort_intensity = 0.05
+shader_parameter/noise_opacity = 0.4
+shader_parameter/noise_speed = 5.0
+shader_parameter/static_noise_intensity = 0.06
+shader_parameter/aberration = 0.03
+shader_parameter/brightness = 1.5
+shader_parameter/discolor = false
+shader_parameter/warp_amount = 0.1670000079325
+shader_parameter/clip_warp = false
+shader_parameter/vignette_intensity = 0.4
+shader_parameter/vignette_opacity = 0.4090000194275
+shader_parameter/alpha = 0.999999977648
 
 [node name="Game" type="Node2D" unique_id=1412052465]
 script = ExtResource("1_rdw05")
@@ -46,20 +65,30 @@ metadata/_custom_type_script = "uid://bd046eokvcnu2"
 [node name="ModularBalloon" parent="." unique_id=1386033202 instance=ExtResource("6_50swi")]
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1175091693]
+layer = 10
 
 [node name="PauseScreen" parent="CanvasLayer" unique_id=948210252 instance=ExtResource("7_f8ls4")]
 visible = false
 
 [node name="SettingScreen" parent="CanvasLayer" unique_id=285638123 instance=ExtResource("8_lfncv")]
+process_mode = 3
 visible = false
 color = Color(0, 0, 0, 0)
 modal_offset = Vector2(0, 0)
 
-[node name="Vignette" type="ColorRect" parent="CanvasLayer" unique_id=901060425]
+[node name="CanvasLayer2" type="CanvasLayer" parent="." unique_id=3192850]
+layer = 2
+
+[node name="CTR" type="ColorRect" parent="CanvasLayer2" unique_id=901060425]
 unique_name_in_owner = true
 material = SubResource("ShaderMaterial_4i46p")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = -25.0
+offset_top = -17.0
+offset_right = 30.222168
+offset_bottom = 23.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2

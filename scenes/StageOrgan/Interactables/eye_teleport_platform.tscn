@@ -1,0 +1,73 @@
+[gd_scene format=3 uid="uid://bir2e5p4a2s5l"]
+
+[ext_resource type="Script" uid="uid://dlt2iqsyx1vwp" path="res://scenes/StageOrgan/Interactables/eye_teleport_platform.gd" id="1_platform"]
+[ext_resource type="Shader" uid="uid://v11c4btk4al8" path="res://reousrces/shader/star.gdshader" id="2_2uf6v"]
+[ext_resource type="Script" uid="uid://jxgpd12jdhjx" path="res://scenes/StageOrgan/Interactables/eye_observed_state.gd" id="2_eye_state"]
+[ext_resource type="Shader" uid="uid://dcwr52ibch71h" path="res://reousrces/shader/eyes.gdshader" id="3_eyes"]
+[ext_resource type="Script" uid="uid://dp66ds17cm8so" path="res://scenes/CoreOrgan/Visibility/main_viewport_visibility_2d.gd" id="3_visibility"]
+[ext_resource type="Script" uid="uid://biksdgy1go88g" path="res://scenes/StageOrgan/Interactables/eye_visual_2d.gd" id="4_visual"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_platform"]
+size = Vector2(88, 24)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wy4bk"]
+shader = ExtResource("2_2uf6v")
+shader_parameter/horizontalMovement = 2.98024e-08
+shader_parameter/verticalMovement = 2.98024e-08
+shader_parameter/frequencyStar = 0.0
+shader_parameter/sizeStar = 100.0
+shader_parameter/brightnessStar = 3.0
+shader_parameter/shineFrequencyStar = 8.0
+shader_parameter/transparencyStar = 0.0
+shader_parameter/starIterations = 3
+shader_parameter/frequencyBgStar = 0.98999998997907
+shader_parameter/shineFrequencyBgStar = 5.0
+shader_parameter/transparencyBgStar = 0.0
+shader_parameter/colorBackground = Color(0.341176, 0.317647, 0.87451, 1)
+shader_parameter/transparencyBackground = 0.0
+shader_parameter/seed = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_eyes"]
+shader = ExtResource("3_eyes")
+shader_parameter/open_amount = 0.47999998927104
+shader_parameter/edge_blur_amount = 0.05
+shader_parameter/background_color = Color(0, 0, 0, 1)
+shader_parameter/sclera_color = Color(1, 1, 1, 1)
+shader_parameter/pupil_color = Color(0, 0, 0, 1)
+shader_parameter/pupil_position = Vector2(0.335, 0.66)
+shader_parameter/pupil_radius = 0.1250000059375
+shader_parameter/sclera_radius = 0.2530000120175
+
+[sub_resource type="Gradient" id="Gradient_w00fy"]
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_ulp02"]
+gradient = SubResource("Gradient_w00fy")
+width = 32
+height = 16
+
+[node name="EyeTeleportPlatform" type="StaticBody2D" unique_id=253743576]
+script = ExtResource("1_platform")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2083543683]
+shape = SubResource("RectangleShape2D_platform")
+
+[node name="Visual" type="Polygon2D" parent="." unique_id=854681328]
+material = SubResource("ShaderMaterial_wy4bk")
+color = Color(0.1, 0.75, 0.72, 1)
+polygon = PackedVector2Array(-44, -12, 44, -12, 44, 12, -44, 12)
+
+[node name="EyeMark" type="Sprite2D" parent="." unique_id=1536306158]
+material = SubResource("ShaderMaterial_eyes")
+scale = Vector2(1, 1.125)
+texture = SubResource("GradientTexture2D_ulp02")
+script = ExtResource("4_visual")
+eye_state_path = NodePath("../EyeObservedState")
+
+[node name="EyeObservedState" type="Node2D" parent="." unique_id=469591902]
+unique_name_in_owner = true
+script = ExtResource("2_eye_state")
+teleport_footprint_rect = Rect2(-44, -12, 88, 24)
+
+[node name="MainViewportVisibility2D" type="Node2D" parent="EyeObservedState" unique_id=433696677]
+script = ExtResource("3_visibility")
+rect = Rect2(-44, -12, 88, 24)

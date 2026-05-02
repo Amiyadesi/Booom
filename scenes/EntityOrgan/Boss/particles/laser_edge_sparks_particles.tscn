@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://cn6mc6nsuosjt"]
+
+[ext_resource type="Texture2D" uid="uid://ct5wpw4lr765h" path="res://assets/slash.png" id="1_akwp1"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_process"]
+particle_flag_disable_z = true
+spread = 95.0
+initial_velocity_min = 55.0
+initial_velocity_max = 230.0
+angular_velocity_min = -540.0
+angular_velocity_max = 540.0
+gravity = Vector3(0, 0, 0)
+scale_min = 0.08
+scale_max = 0.28
+color = Color(0.65, 0.98, 1, 0.82)
+
+[node name="LaserEdgeSparksParticles" type="GPUParticles2D" unique_id=1436503567]
+material = SubResource("CanvasItemMaterial_add")
+emitting = false
+amount = 52
+texture = ExtResource("1_akwp1")
+lifetime = 0.34
+one_shot = true
+explosiveness = 0.62
+randomness = 0.66
+process_material = SubResource("ParticleProcessMaterial_process")

@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://dlca43lbdywud"]
+
+[ext_resource type="Texture2D" uid="uid://c6pv4jdfyabns" path="res://assets/particle_dot.png" id="1_dot"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_process"]
+particle_flag_disable_z = true
+spread = 180.0
+initial_velocity_min = 80.0
+initial_velocity_max = 360.0
+angular_velocity_min = -720.0
+angular_velocity_max = 720.0
+gravity = Vector3(0, 0, 0)
+scale_min = 0.38
+scale_max = 2.1
+color = Color(1, 0.35, 0.15, 0.96)
+
+[node name="BossDamageSparksParticles" type="GPUParticles2D" unique_id=1943041044]
+material = SubResource("CanvasItemMaterial_add")
+emitting = false
+amount = 72
+texture = ExtResource("1_dot")
+lifetime = 0.34
+one_shot = true
+explosiveness = 0.92
+randomness = 0.72
+process_material = SubResource("ParticleProcessMaterial_process")

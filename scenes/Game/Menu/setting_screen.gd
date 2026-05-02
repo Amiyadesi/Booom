@@ -156,6 +156,7 @@ func _on_reset_audio_pressed() -> void:
 
 func _on_return_pressed() -> void:
 	_save_global_settings()
+	get_tree().paused = false
 	close_modal()
 
 

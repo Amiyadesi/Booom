@@ -26,15 +26,15 @@
 - 启动 / 菜单 / 读档：`scenes/Game/boot_strap.gd`、`scenes/Game/Menu/menu.gd`
 - 游戏总控：`scenes/Game/game.gd`
 - 关卡基类：`scenes/Game/base_stage.gd`
-- 门传送：`scenes/Game/StageOrgan/door.gd`
-- 玩家组件：`scenes/GameOrgan/MoveMentPlayer/player_component.gd`
-- 玩家状态协调：`scenes/GameOrgan/MoveMentPlayer/state_coordinator.gd`
-- 窗口边界管理：`scenes/GameOrgan/Window/window_bounds_manager.gd`
-- 主 viewport 可见性：`scenes/GameOrgan/Visibility/main_viewport_visibility_2d.gd`
-- 机关按钮：`scenes/GameOrgan/Mechanism/mechanism_button_2d.gd`
-- 窗口机关按钮：`scenes/GameOrgan/Mechanism/window_resize_button_2d.gd`
-- 眼睛观测组件：`scenes/GameOrgan/Mechanism/eye_observed_state.gd`
-- 关卡内存档点：`scenes/GameOrgan/Mechanism/stage_checkpoint_area.gd`
+- 门传送：`scenes/StageOrgan/Interactables/door.gd`
+- 玩家组件：`scenes/EntityOrgan/Player/player_component.gd`
+- 玩家状态协调：`scenes/ComponentOrgan/State/state_coordinator.gd`
+- 窗口边界管理：`scenes/CoreOrgan/Window/window_bounds_manager.gd`
+- 视口可见性基类：`scenes/CoreOrgan/Visibility/main_viewport_visibility_base_2d.gd`
+- 机关按钮：`scenes/StageOrgan/Interactables/mechanism_button_2d.gd`
+- 窗口机关按钮：`scenes/StageOrgan/Interactables/window_resize_button_2d.gd`
+- 眼睛观测组件：`scenes/StageOrgan/Interactables/eye_observed_state.gd`
+- 关卡内存档点：`scenes/StageOrgan/Interactables/stage_checkpoint_area.gd`
 - 关卡状态保存：`addons/enhance_save_system/Modules/level_module.gd`
 - 玩家状态保存：`addons/enhance_save_system/Modules/player_module.gd`
 - 正常 / 异常退出状态：`addons/enhance_save_system/Modules/stats_module.gd`

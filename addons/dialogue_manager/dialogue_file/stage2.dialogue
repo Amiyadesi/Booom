@@ -1,0 +1,2 @@
+import "res://addons/dialogue_manager/dialogue_file/global.dialogue" as global
+

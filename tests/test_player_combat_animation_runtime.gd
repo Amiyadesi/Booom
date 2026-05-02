@@ -1,7 +1,7 @@
 extends SceneTree
 
-const PLAYER_SCENE_PATH := "res://scenes/GameOrgan/MoveMentPlayer/player_component.tscn"
-const HITBOX_SCRIPT := preload("res://scenes/GameOrgan/Combat/hitbox_2d.gd")
+const PLAYER_SCENE_PATH := "res://scenes/EntityOrgan/Player/player_component.tscn"
+const HITBOX_SCRIPT := preload("res://scenes/ComponentOrgan/Combat/hitbox_2d.gd")
 
 
 func _init() -> void:
@@ -58,11 +58,22 @@ func _test_dash_releases_animation_priority(player: PlayerComponent, failures: A
 
 func _test_hurtbox_kills_player(player: PlayerComponent, failures: Array[String]) -> void:
 	var hurtbox := player.get_node("%Hurtbox")
+	
+	# 1. 测试普通受击（扣除观测值）
+	var old_observation = player.get_observation_value()
 	var hitbox = HITBOX_SCRIPT.new()
 	hurtbox.receive_hit(hitbox)
 	await process_frame
-
-	_expect(player.is_dead, failures, "Player should become dead after Hurtbox receives a Hitbox.")
+	_expect(not player.is_dead, failures, "Normal hit should not kill player anymore.")
+	_expect(player.get_observation_value() < old_observation, failures, "Normal hit should reduce observation value.")
+	
+	# 2. 测试秒杀受击
+	hitbox.set("is_lethal", true)
+	player._hit_invulnerable_timer = 0.0 # 清除无敌时间以便测试秒杀
+	hurtbox.receive_hit(hitbox)
+	await process_frame
+	_expect(player.is_dead, failures, "Lethal hit should still kill player.")
+	
 	hitbox.free()
 
 

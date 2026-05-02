@@ -1,0 +1,22 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bydb8t6ngn5ue"]
+
+[ext_resource type="Shader" uid="uid://dyscruu84hjsv" path="res://reousrces/shader/laser.gdshader" id="1_58xpd"]
+
+[resource]
+shader = ExtResource("1_58xpd")
+shader_parameter/beams = 10
+shader_parameter/energy = 1.0
+shader_parameter/roughness = 3
+shader_parameter/frequency = 10
+shader_parameter/speed = 1.0
+shader_parameter/thickness = 0.030000001425
+shader_parameter/outline_thickness = 0.0230000010925
+shader_parameter/beam_difference = 0.0
+shader_parameter/glow = 0.0
+shader_parameter/outline_glow = 0.0
+shader_parameter/color = Color(0.9098039, 1, 0.13725491, 1)
+shader_parameter/outline_color = Color(0.96862745, 0.78431374, 0.14901961, 1)
+shader_parameter/progress = 1.0
+shader_parameter/y_offset = 0.0
+shader_parameter/fixed_edge_size = 0.1270000060325
+shader_parameter/noise_scale = Vector2(1, 1)

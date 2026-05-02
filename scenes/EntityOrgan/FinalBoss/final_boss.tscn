@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://cmungo3r0nedu"]
+
+[ext_resource type="Script" uid="uid://w4v201mdgaoy" path="res://scenes/EntityOrgan/FinalBoss/final_boss.gd" id="1_script"]
+
+[node name="FinalBoss" type="Node2D" unique_id=1524104139]
+script = ExtResource("1_script")
+
+[node name="Body" type="Node2D" parent="." unique_id=159914160]
+
+[node name="Visuals" type="Node2D" parent="Body" unique_id=1532976207]

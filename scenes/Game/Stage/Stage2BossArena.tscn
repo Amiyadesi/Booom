@@ -1,0 +1,284 @@
+[gd_scene format=3 uid="uid://bdjnv5qccogvw"]
+
+[ext_resource type="Script" uid="uid://cexcipty4vqlj" path="res://scenes/Game/Stage/stage2_boss_arena.gd" id="1_arena"]
+[ext_resource type="PackedScene" uid="uid://bir2e5p4a2s5l" path="res://scenes/StageOrgan/Interactables/eye_teleport_platform.tscn" id="2_eye_platform"]
+[ext_resource type="PackedScene" uid="uid://bcwp4v00admoy" path="res://scenes/StageOrgan/Interactables/eye_teleport_point.tscn" id="3_eye_point"]
+[ext_resource type="PackedScene" uid="uid://p3lemvo4fdsy" path="res://scenes/EntityOrgan/Boss/polygon_boss.tscn" id="4_sj4k2"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_horizontal"]
+size = Vector2(1280, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_vertical"]
+size = Vector2(32, 720)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_fixed_platform"]
+size = Vector2(260, 30)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_health_bg"]
+bg_color = Color(0.02, 0.02, 0.03, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.72, 0.08, 0.16, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_health_fill"]
+bg_color = Color(0.9, 0.18, 0.22, 1)
+
+[node name="Stage2BossArena" type="Node2D" unique_id=46657803]
+process_mode = 4
+script = ExtResource("1_arena")
+
+[node name="Bounds" type="Node2D" parent="." unique_id=35415339]
+
+[node name="Ceiling" type="StaticBody2D" parent="Bounds" unique_id=1345719764]
+position = Vector2(640, 16)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Bounds/Ceiling" unique_id=947521551]
+shape = SubResource("RectangleShape2D_wall_horizontal")
+
+[node name="Visual" type="Polygon2D" parent="Bounds/Ceiling" unique_id=1936695133]
+color = Color(0.06, 0.07, 0.09, 1)
+polygon = PackedVector2Array(-640, -16, 640, -16, 640, 16, -640, 16)
+
+[node name="Floor" type="StaticBody2D" parent="Bounds" unique_id=954243594]
+position = Vector2(640, 704)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Bounds/Floor" unique_id=473526413]
+shape = SubResource("RectangleShape2D_wall_horizontal")
+
+[node name="Visual" type="Polygon2D" parent="Bounds/Floor" unique_id=96256021]
+color = Color(0.06, 0.07, 0.09, 1)
+polygon = PackedVector2Array(-640, -16, 640, -16, 640, 16, -640, 16)
+
+[node name="LeftWall" type="StaticBody2D" parent="Bounds" unique_id=618149220]
+position = Vector2(16, 360)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Bounds/LeftWall" unique_id=1624264152]
+shape = SubResource("RectangleShape2D_wall_vertical")
+
+[node name="Visual" type="Polygon2D" parent="Bounds/LeftWall" unique_id=2066554827]
+color = Color(0.06, 0.07, 0.09, 1)
+polygon = PackedVector2Array(-16, -360, 16, -360, 16, 360, -16, 360)
+
+[node name="RightWall" type="StaticBody2D" parent="Bounds" unique_id=1214476414]
+position = Vector2(1264, 360)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Bounds/RightWall" unique_id=232484255]
+shape = SubResource("RectangleShape2D_wall_vertical")
+
+[node name="Visual" type="Polygon2D" parent="Bounds/RightWall" unique_id=1062467126]
+color = Color(0.06, 0.07, 0.09, 1)
+polygon = PackedVector2Array(-16, -360, 16, -360, 16, 360, -16, 360)
+
+[node name="FixedPlatforms" type="Node2D" parent="." unique_id=1490849335]
+
+[node name="FixedPlatformTopLeft" type="StaticBody2D" parent="FixedPlatforms" unique_id=1730580019]
+position = Vector2(330, 180)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FixedPlatforms/FixedPlatformTopLeft" unique_id=1465738416]
+shape = SubResource("RectangleShape2D_fixed_platform")
+
+[node name="Visual" type="Polygon2D" parent="FixedPlatforms/FixedPlatformTopLeft" unique_id=523478255]
+color = Color(0.14, 0.17, 0.22, 1)
+polygon = PackedVector2Array(-130, -15, 130, -15, 130, 15, -130, 15)
+
+[node name="FixedPlatformTopRight" type="StaticBody2D" parent="FixedPlatforms" unique_id=2026372445]
+position = Vector2(950, 180)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FixedPlatforms/FixedPlatformTopRight" unique_id=1870477894]
+shape = SubResource("RectangleShape2D_fixed_platform")
+
+[node name="Visual" type="Polygon2D" parent="FixedPlatforms/FixedPlatformTopRight" unique_id=1019552005]
+color = Color(0.14, 0.17, 0.22, 1)
+polygon = PackedVector2Array(-130, -15, 130, -15, 130, 15, -130, 15)
+
+[node name="FixedPlatformMiddleLeft" type="StaticBody2D" parent="FixedPlatforms" unique_id=1372925586]
+position = Vector2(210, 360)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FixedPlatforms/FixedPlatformMiddleLeft" unique_id=1722620067]
+shape = SubResource("RectangleShape2D_fixed_platform")
+
+[node name="Visual" type="Polygon2D" parent="FixedPlatforms/FixedPlatformMiddleLeft" unique_id=33506549]
+color = Color(0.14, 0.17, 0.22, 1)
+polygon = PackedVector2Array(-130, -15, 130, -15, 130, 15, -130, 15)
+
+[node name="FixedPlatformMiddleCenter" type="StaticBody2D" parent="FixedPlatforms" unique_id=257929561]
+position = Vector2(640, 330)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FixedPlatforms/FixedPlatformMiddleCenter" unique_id=613918509]
+shape = SubResource("RectangleShape2D_fixed_platform")
+
+[node name="Visual" type="Polygon2D" parent="FixedPlatforms/FixedPlatformMiddleCenter" unique_id=224420776]
+color = Color(0.14, 0.17, 0.22, 1)
+polygon = PackedVector2Array(-130, -15, 130, -15, 130, 15, -130, 15)
+
+[node name="FixedPlatformMiddleRight" type="StaticBody2D" parent="FixedPlatforms" unique_id=1419638704]
+position = Vector2(1070, 360)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FixedPlatforms/FixedPlatformMiddleRight" unique_id=101973240]
+shape = SubResource("RectangleShape2D_fixed_platform")
+
+[node name="Visual" type="Polygon2D" parent="FixedPlatforms/FixedPlatformMiddleRight" unique_id=1002710794]
+color = Color(0.14, 0.17, 0.22, 1)
+polygon = PackedVector2Array(-130, -15, 130, -15, 130, 15, -130, 15)
+
+[node name="FixedPlatformBottomLeft" type="StaticBody2D" parent="FixedPlatforms" unique_id=1449694285]
+position = Vector2(330, 560)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FixedPlatforms/FixedPlatformBottomLeft" unique_id=1945254804]
+shape = SubResource("RectangleShape2D_fixed_platform")
+
+[node name="Visual" type="Polygon2D" parent="FixedPlatforms/FixedPlatformBottomLeft" unique_id=1403456483]
+color = Color(0.14, 0.17, 0.22, 1)
+polygon = PackedVector2Array(-130, -15, 130, -15, 130, 15, -130, 15)
+
+[node name="FixedPlatformBottomRight" type="StaticBody2D" parent="FixedPlatforms" unique_id=1391485569]
+position = Vector2(950, 560)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FixedPlatforms/FixedPlatformBottomRight" unique_id=2018938624]
+shape = SubResource("RectangleShape2D_fixed_platform")
+
+[node name="Visual" type="Polygon2D" parent="FixedPlatforms/FixedPlatformBottomRight" unique_id=1181905269]
+color = Color(0.14, 0.17, 0.22, 1)
+polygon = PackedVector2Array(-130, -15, 130, -15, 130, 15, -130, 15)
+
+[node name="EyePlatforms" type="Node2D" parent="." unique_id=903223840]
+
+[node name="EyePlatform01" parent="EyePlatforms" unique_id=1351436177 instance=ExtResource("2_eye_platform")]
+position = Vector2(640, 210)
+teleport_point_id = &"eye_01"
+
+[node name="EyePlatform02" parent="EyePlatforms" unique_id=922830786 instance=ExtResource("2_eye_platform")]
+position = Vector2(500, 270)
+teleport_point_id = &"eye_02"
+
+[node name="EyePlatform03" parent="EyePlatforms" unique_id=1859228845 instance=ExtResource("2_eye_platform")]
+position = Vector2(780, 270)
+teleport_point_id = &"eye_03"
+
+[node name="EyePlatform04" parent="EyePlatforms" unique_id=1177301579 instance=ExtResource("2_eye_platform")]
+position = Vector2(380, 450)
+teleport_point_id = &"eye_04"
+
+[node name="EyePlatform05" parent="EyePlatforms" unique_id=1671480319 instance=ExtResource("2_eye_platform")]
+position = Vector2(640, 455)
+teleport_point_id = &"eye_05"
+
+[node name="EyePlatform06" parent="EyePlatforms" unique_id=1159653566 instance=ExtResource("2_eye_platform")]
+position = Vector2(900, 450)
+teleport_point_id = &"eye_06"
+
+[node name="EyePlatform07" parent="EyePlatforms" unique_id=1571122031 instance=ExtResource("2_eye_platform")]
+position = Vector2(640, 615)
+teleport_point_id = &"eye_07"
+
+[node name="EyeTeleportPoints" type="Node2D" parent="." unique_id=1008379003]
+
+[node name="Eye01PointA" parent="EyeTeleportPoints" unique_id=1093808334 instance=ExtResource("3_eye_point")]
+position = Vector2(150, 235)
+point_id = &"eye_01"
+
+[node name="Eye01PointB" parent="EyeTeleportPoints" unique_id=406242090 instance=ExtResource("3_eye_point")]
+position = Vector2(1130, 235)
+point_id = &"eye_01"
+
+[node name="Eye01PointC" parent="EyeTeleportPoints" unique_id=99251361 instance=ExtResource("3_eye_point")]
+position = Vector2(640, 615)
+point_id = &"eye_01"
+
+[node name="Eye02PointA" parent="EyeTeleportPoints" unique_id=19687220 instance=ExtResource("3_eye_point")]
+position = Vector2(240, 245)
+point_id = &"eye_02"
+
+[node name="Eye02PointB" parent="EyeTeleportPoints" unique_id=29687959 instance=ExtResource("3_eye_point")]
+position = Vector2(810, 430)
+point_id = &"eye_02"
+
+[node name="Eye02PointC" parent="EyeTeleportPoints" unique_id=140563478 instance=ExtResource("3_eye_point")]
+position = Vector2(1090, 610)
+point_id = &"eye_02"
+
+[node name="Eye03PointA" parent="EyeTeleportPoints" unique_id=473842107 instance=ExtResource("3_eye_point")]
+position = Vector2(1040, 245)
+point_id = &"eye_03"
+
+[node name="Eye03PointB" parent="EyeTeleportPoints" unique_id=1383236772 instance=ExtResource("3_eye_point")]
+position = Vector2(470, 430)
+point_id = &"eye_03"
+
+[node name="Eye03PointC" parent="EyeTeleportPoints" unique_id=560640196 instance=ExtResource("3_eye_point")]
+position = Vector2(190, 610)
+point_id = &"eye_03"
+
+[node name="Eye04PointA" parent="EyeTeleportPoints" unique_id=204749804 instance=ExtResource("3_eye_point")]
+position = Vector2(220, 470)
+point_id = &"eye_04"
+
+[node name="Eye04PointB" parent="EyeTeleportPoints" unique_id=1491316697 instance=ExtResource("3_eye_point")]
+position = Vector2(640, 210)
+point_id = &"eye_04"
+
+[node name="Eye04PointC" parent="EyeTeleportPoints" unique_id=467999531 instance=ExtResource("3_eye_point")]
+position = Vector2(1010, 610)
+point_id = &"eye_04"
+
+[node name="Eye05PointA" parent="EyeTeleportPoints" unique_id=2010200040 instance=ExtResource("3_eye_point")]
+position = Vector2(640, 465)
+point_id = &"eye_05"
+
+[node name="Eye05PointB" parent="EyeTeleportPoints" unique_id=231295542 instance=ExtResource("3_eye_point")]
+position = Vector2(280, 235)
+point_id = &"eye_05"
+
+[node name="Eye05PointC" parent="EyeTeleportPoints" unique_id=1637696835 instance=ExtResource("3_eye_point")]
+position = Vector2(1000, 235)
+point_id = &"eye_05"
+
+[node name="Eye06PointA" parent="EyeTeleportPoints" unique_id=852079988 instance=ExtResource("3_eye_point")]
+position = Vector2(1060, 470)
+point_id = &"eye_06"
+
+[node name="Eye06PointB" parent="EyeTeleportPoints" unique_id=1506629267 instance=ExtResource("3_eye_point")]
+position = Vector2(640, 210)
+point_id = &"eye_06"
+
+[node name="Eye06PointC" parent="EyeTeleportPoints" unique_id=1644027363 instance=ExtResource("3_eye_point")]
+position = Vector2(270, 610)
+point_id = &"eye_06"
+
+[node name="Eye07PointA" parent="EyeTeleportPoints" unique_id=1560961048 instance=ExtResource("3_eye_point")]
+position = Vector2(470, 610)
+point_id = &"eye_07"
+
+[node name="Eye07PointB" parent="EyeTeleportPoints" unique_id=1143253823 instance=ExtResource("3_eye_point")]
+position = Vector2(810, 610)
+point_id = &"eye_07"
+
+[node name="Eye07PointC" parent="EyeTeleportPoints" unique_id=820053930 instance=ExtResource("3_eye_point")]
+position = Vector2(640, 260)
+point_id = &"eye_07"
+
+[node name="PolygonBoss" parent="." unique_id=1670588657 instance=ExtResource("4_sj4k2")]
+unique_name_in_owner = true
+position = Vector2(641, 260)
+is_activated = true
+projectile_scene = null
+laser_scene = null
+
+[node name="BossHud" type="CanvasLayer" parent="." unique_id=29606678]
+
+[node name="BossHealthBar" type="ProgressBar" parent="BossHud" unique_id=1752131896]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -280.0
+offset_top = 24.0
+offset_right = 280.0
+offset_bottom = 44.0
+theme_override_styles/background = SubResource("StyleBoxFlat_health_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_health_fill")
+max_value = 90.0
+value = 90.0
+show_percentage = false

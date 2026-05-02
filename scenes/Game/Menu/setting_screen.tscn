@@ -5,8 +5,8 @@
 [ext_resource type="PackedScene" path="res://scenes/Game/Menu/setting_ambient_vfx.tscn" id="3_ambient"]
 [ext_resource type="PackedScene" path="res://scenes/Game/Menu/setting_local_light_vfx.tscn" id="4_light"]
 [ext_resource type="PackedScene" path="res://scenes/Game/Menu/setting_diagnostic_typewriter.tscn" id="5_typewriter"]
-[ext_resource type="PackedScene" uid="uid://dssid7iw4aqb6" path="res://scenes/UIorgan/ShaderButton/shader_button.tscn" id="6_4xm8e"]
-[ext_resource type="Script" uid="uid://c6h0n425l6r8q" path="res://scenes/UIorgan/window_ui_scaler.gd" id="6_scaler"]
+[ext_resource type="PackedScene" uid="uid://dssid7iw4aqb6" path="res://scenes/UiOrgan/ShaderButton/shader_button.tscn" id="6_4xm8e"]
+[ext_resource type="Script" uid="uid://ckmeotoj8hj7t" path="res://scenes/UiOrgan/window_ui_scaler.gd" id="6_scaler"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_frame"]
 bg_color = Color(0, 0, 0, 0)

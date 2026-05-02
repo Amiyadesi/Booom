@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://tjy4yjttapd5"]
+
+[ext_resource type="Texture2D" uid="uid://ct5wpw4lr765h" path="res://assets/slash.png" id="1_pbnf4"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_22wnl"]
+blend_mode = 1
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_process"]
+particle_flag_disable_z = true
+spread = 86.0
+initial_velocity_min = 80.0
+initial_velocity_max = 260.0
+angular_velocity_min = -360.0
+angular_velocity_max = 360.0
+gravity = Vector3(0, 0, 0)
+scale_min = 0.06
+scale_max = 0.26
+color = Color(0.75, 1, 1, 0.95)
+
+[node name="LaserMuzzleFlashParticles" type="GPUParticles2D" unique_id=1433114300]
+material = SubResource("CanvasItemMaterial_22wnl")
+emitting = false
+amount = 34
+texture = ExtResource("1_pbnf4")
+lifetime = 0.18
+one_shot = true
+explosiveness = 0.94
+randomness = 0.58
+process_material = SubResource("ParticleProcessMaterial_process")

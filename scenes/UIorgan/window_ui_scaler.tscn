@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/UiOrgan/window_ui_scaler.gd" id="1_script"]
+
+[node name="WindowUIScaler" type="Node"]
+script = ExtResource("1_script")

@@ -1,15 +1,17 @@
 extends SceneTree
 
-const VISIBILITY_PATH := "res://scenes/GameOrgan/Visibility/main_viewport_visibility_2d.gd"
-const CHECKPOINT_PATH := "res://scenes/GameOrgan/Mechanism/stage_checkpoint_area.gd"
+const VISIBILITY_PATH := "res://scenes/CoreOrgan/Visibility/main_viewport_visibility_2d.gd"
+const POLYGON_VISIBILITY_PATH := "res://scenes/CoreOrgan/Visibility/main_viewport_polygon_visibility_2d.gd"
+const POLYGON_VISIBILITY_SCENE_PATH := "res://scenes/CoreOrgan/Visibility/main_viewport_polygon_visibility_2d.tscn"
+const CHECKPOINT_PATH := "res://scenes/StageOrgan/Interactables/stage_checkpoint_area.gd"
 const LEVEL_MODULE_PATH := "res://addons/enhance_save_system/Modules/level_module.gd"
 const BASE_STAGE_PATH := "res://scenes/Game/base_stage.gd"
 const GAME_PATH := "res://scenes/Game/game.gd"
 const STAGE1_SCRIPT_PATH := "res://scenes/Game/Stage/stage_1.gd"
 const STAGE1_PATH := "res://scenes/Game/Stage/stage1.tscn"
 const STAGE1_DIALOGUE_PATH := "res://addons/dialogue_manager/dialogue_file/stage1.dialogue"
-const VISUAL_SPIKE_PATH := "res://scenes/GameOrgan/Mechanism/visual_spike.gd"
-const PLAYER_SCENE_PATH := "res://scenes/GameOrgan/MoveMentPlayer/player_component.tscn"
+const VISUAL_SPIKE_PATH := "res://scenes/StageOrgan/Obstacles/visual_spike.gd"
+const PLAYER_SCENE_PATH := "res://scenes/EntityOrgan/Player/player_component.tscn"
 
 
 func _init() -> void:
@@ -35,9 +37,26 @@ func _init() -> void:
 func _test_visibility_tool_contract(failures: Array[String]) -> void:
 	var source := _read_text(VISIBILITY_PATH)
 	_expect(source.begins_with("@tool"), failures, "MainViewportVisibility2D should run as a tool script.")
-	_expect(source.contains("draw_rect(rect"), failures, "MainViewportVisibility2D should draw its debug rectangle from rect.")
+	_expect(load(VISIBILITY_PATH) != null, failures, "MainViewportVisibility2D script should load.")
+	_expect(source.contains("enum ShapeMode"), failures, "MainViewportVisibility2D should expose shape modes.")
+	_expect(source.contains("RECTANGLE"), failures, "MainViewportVisibility2D should keep rectangle detection.")
+	_expect(source.contains("CIRCLE"), failures, "MainViewportVisibility2D should support circle detection.")
+	_expect(source.contains("ELLIPSE"), failures, "MainViewportVisibility2D should support ellipse detection.")
+	_expect(source.contains("draw_circle"), failures, "MainViewportVisibility2D should draw circle debug outlines.")
+	_expect(source.contains("_draw_ellipse"), failures, "MainViewportVisibility2D should draw ellipse debug outlines.")
+	_expect(source.contains("_get_shape_points"), failures, "MainViewportVisibility2D should calculate detection bounds from the selected shape.")
 	_expect(source.contains("viewport_margin"), failures, "MainViewportVisibility2D should name the margin after viewport space.")
 	_expect(not source.contains("screen_margin"), failures, "MainViewportVisibility2D should not keep the old screen_margin name.")
+	_expect(ResourceLoader.exists(POLYGON_VISIBILITY_PATH), failures, "MainViewportPolygonVisibility2D script should exist for polygon-shaped bodies.")
+	_expect(ResourceLoader.exists(POLYGON_VISIBILITY_SCENE_PATH), failures, "MainViewportPolygonVisibility2D scene should exist for editor placement.")
+	_expect(load(POLYGON_VISIBILITY_PATH) != null, failures, "MainViewportPolygonVisibility2D script should load.")
+	_expect(load(POLYGON_VISIBILITY_SCENE_PATH) != null, failures, "MainViewportPolygonVisibility2D scene should load.")
+	var polygon_source := _read_text(POLYGON_VISIBILITY_PATH)
+	_expect(polygon_source.begins_with("@tool"), failures, "MainViewportPolygonVisibility2D should run as a tool script.")
+	_expect(polygon_source.contains("class_name MainViewportPolygonVisibility2D"), failures, "Polygon visibility should have its own class_name.")
+	_expect(polygon_source.contains("@export var polygon"), failures, "Polygon visibility should expose editable polygon points.")
+	_expect(polygon_source.contains("draw_polyline"), failures, "Polygon visibility should draw its debug polygon in the editor.")
+	_expect(polygon_source.contains("visibility_state_changed"), failures, "Polygon visibility should emit the same state change signal as MainViewportVisibility2D.")
 
 
 func _test_checkpoint_area_contract(failures: Array[String]) -> void:

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/ComponentOrgan/Movement/move_component.gd" id="1_script"]
+
+[node name="MoveComponent" type="Node"]
+script = ExtResource("1_script")

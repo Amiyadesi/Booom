@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://bf7p06ermore5"]
+
+[ext_resource type="Texture2D" uid="uid://c6pv4jdfyabns" path="res://assets/particle_dot.png" id="1_dot"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_process"]
+particle_flag_disable_z = true
+direction = Vector3(-1, 0, 0)
+spread = 46.0
+initial_velocity_min = 20.0
+initial_velocity_max = 90.0
+angular_velocity_min = -120.0
+angular_velocity_max = 120.0
+gravity = Vector3(0, 0, 0)
+scale_min = 0.35
+scale_max = 1.2
+color = Color(0.35, 0.95, 1, 0.55)
+
+[node name="LaserMuzzleStreamParticles" type="GPUParticles2D" unique_id=957151092]
+material = SubResource("CanvasItemMaterial_add")
+emitting = false
+amount = 20
+texture = ExtResource("1_dot")
+lifetime = 0.24
+randomness = 0.42
+process_material = SubResource("ParticleProcessMaterial_process")

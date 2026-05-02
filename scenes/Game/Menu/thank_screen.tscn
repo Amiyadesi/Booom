@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://bbq46x1emgrc3"]
 
 [ext_resource type="Script" uid="uid://dw35wdmcgr3qy" path="res://scenes/Game/Menu/thank_screen.gd" id="1_thanks"]
-[ext_resource type="PackedScene" uid="uid://dssid7iw4aqb6" path="res://scenes/UIorgan/ShaderButton/shader_button.tscn" id="2_ffro7"]
-[ext_resource type="Script" uid="uid://c6h0n425l6r8q" path="res://scenes/UIorgan/window_ui_scaler.gd" id="2_scaler"]
+[ext_resource type="PackedScene" uid="uid://dssid7iw4aqb6" path="res://scenes/UiOrgan/ShaderButton/shader_button.tscn" id="2_ffro7"]
+[ext_resource type="Script" uid="uid://ckmeotoj8hj7t" path="res://scenes/UiOrgan/window_ui_scaler.gd" id="2_scaler"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_frame"]
 bg_color = Color(0, 0, 0, 0)

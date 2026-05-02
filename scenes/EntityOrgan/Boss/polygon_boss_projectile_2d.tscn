@@ -1,0 +1,62 @@
+[gd_scene format=3 uid="uid://cg76g5k8s4yar"]
+
+[ext_resource type="Script" uid="uid://luu0r2vyyj4l" path="res://scenes/EntityOrgan/Boss/polygon_boss_projectile_2d.gd" id="1_projectile"]
+[ext_resource type="Script" uid="uid://b6awm08ocru6f" path="res://scenes/CoreOrgan/Visibility/main_viewport_polygon_visibility_2d.gd" id="2_visibility"]
+[ext_resource type="PackedScene" uid="uid://6u17qorbgncg" path="res://scenes/EntityOrgan/Boss/particles/polygon_projectile_pop_particles.tscn" id="3_pop"]
+[ext_resource type="Texture2D" uid="uid://ct5wpw4lr765h" path="res://assets/slash.png" id="4_5kw2t"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_projectile"]
+radius = 24.0
+
+[sub_resource type="Curve" id="Curve_7436t"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.5346154, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="CurveTexture_waesq"]
+curve = SubResource("Curve_7436t")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_p2gbq"]
+particle_flag_align_y = true
+particle_flag_disable_z = true
+particle_flag_damping_as_friction = true
+spread = 180.0
+initial_velocity_min = 55.0
+initial_velocity_max = 260.0
+angular_velocity_min = -720.0
+angular_velocity_max = 720.0
+gravity = Vector3(0, 0, 0)
+damping_min = 0.90000004
+damping_max = 0.90000004
+scale_min = 0.06
+scale_max = 0.19999999
+scale_curve = SubResource("CurveTexture_waesq")
+color = Color(0.55, 0.95, 1, 0.86)
+
+[node name="PolygonBossProjectile2D" type="Area2D" unique_id=191764858]
+collision_layer = 20
+collision_mask = 8
+script = ExtResource("1_projectile")
+
+[node name="Body" type="Polygon2D" parent="." unique_id=1223178182]
+material = SubResource("CanvasItemMaterial_add")
+color = Color(0.4, 0.95, 1, 0.9)
+polygon = PackedVector2Array(0, -20, 18, -8, 14, 16, -10, 18, -20, -4)
+
+[node name="Core" type="Polygon2D" parent="." unique_id=678868430]
+color = Color(0.05, 0.03, 0.09, 0.94)
+polygon = PackedVector2Array(0, -8, 8, -3, 6, 7, -5, 7, -8, -2)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1906810541]
+shape = SubResource("CircleShape2D_projectile")
+
+[node name="ProjectileVisibility" type="Node2D" parent="." unique_id=636607776]
+script = ExtResource("2_visibility")
+polygon = PackedVector2Array(0, -20, 18, -8, 14, 16, -10, 18, -20, -4)
+
+[node name="PopParticles" parent="." unique_id=702426527 instance=ExtResource("3_pop")]
+texture = ExtResource("4_5kw2t")
+lifetime = 0.6900000000000001
+process_material = SubResource("ParticleProcessMaterial_p2gbq")

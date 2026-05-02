@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://6u17qorbgncg"]
+
+[ext_resource type="Texture2D" uid="uid://c6pv4jdfyabns" path="res://assets/particle_dot.png" id="1_dot"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_process"]
+particle_flag_disable_z = true
+spread = 180.0
+initial_velocity_min = 55.0
+initial_velocity_max = 260.0
+angular_velocity_min = -720.0
+angular_velocity_max = 720.0
+gravity = Vector3(0, 0, 0)
+scale_min = 0.24
+scale_max = 1.35
+color = Color(0.55, 0.95, 1, 0.86)
+
+[node name="PolygonProjectilePopParticles" type="GPUParticles2D" unique_id=2078218701]
+material = SubResource("CanvasItemMaterial_add")
+emitting = false
+amount = 36
+texture = ExtResource("1_dot")
+lifetime = 0.26
+one_shot = true
+explosiveness = 0.9
+randomness = 0.72
+process_material = SubResource("ParticleProcessMaterial_process")

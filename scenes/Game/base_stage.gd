@@ -23,6 +23,15 @@ func enter(spawn_door_id:StringName = &"", restore_saved_position:bool = false) 
 		return
 	player.global_position = get_spawn_position(spawn_door_id)
 
+
+func snap_camera_to_player() -> void:
+	if player == null or camera == null:
+		return
+	await get_tree().process_frame
+	var host := camera.get_node_or_null("PhantomCameraHost") as PhantomCameraHost
+	if host != null:
+		host.force_snap_to_active_pcam()
+
 func exit() -> void:
 	SaveSystem.quick_save()
 	queue_free()

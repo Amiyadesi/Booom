@@ -14,8 +14,9 @@ import "res://addons/dialogue_manager/dialogue_file/global.dialogue" as global
 	澄息: 只要你不停止观测我...就行
 => END
 
-~ first_press_btn
-澄息: 我感觉你的视界好像拓宽了
+~ look_wall
+澄息: 前面有一个看上去好破的墙壁诶...
+澄息: 
 => END
 
 ~ walk_edge
@@ -24,6 +25,24 @@ import "res://addons/dialogue_manager/dialogue_file/global.dialogue" as global
 澄息: 看样子这些刺也是只有被观测才能存在呢...
 澄息: 可是...我害怕(；′⌒`)，我不想再回到那种生不如死的状态了...
 澄息: ...也行吧，就这样，我们就在这里聊聊天吧
+=> END
+
+~ obstacle_fail
+澄息: 哎呀！这堵墙好硬...
+澄息: 我的身体现在还是虚弱状态，好像打不破它...
+澄息: 要是能有什么锋利的东西帮帮我就好了...
+=> END
+
+~ find_knife
+澄息: 咦？这把小刀...虽然锈迹斑斑，但好像还能用。
+澄息: 感觉握着它，我就有力量把那些挡路的东西切开了！
+do PlayerModule.add_item("rusty_knife", 1)
+澄息: 嘿嘿，我们去试试那堵墙吧！
+=> END
+
+~ obstacle_success
+澄息: 呼...真的成功了！
+澄息: 看来只要有合适的工具，我比想象中要强呢。
 => END
 
 ~ talk1

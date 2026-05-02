@@ -11,6 +11,18 @@ signal quit_pressed
 
 func _ready() -> void:
 	super._ready()
-	continue_button.pressed.connect(close_modal)
+	continue_button.pressed.connect(func():
+		close_modal()
+		get_tree().paused = false)
 	setting_button.pressed.connect(setting_pressed.emit)
 	quit_button.pressed.connect(quit_pressed.emit)
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		if event.keycode == KEY_ESCAPE && event.pressed:
+			if visible:
+				close_modal()
+				get_tree().paused = false
+			else:
+				open_modal()
+				get_tree().paused = true

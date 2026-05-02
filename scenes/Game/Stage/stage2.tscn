@@ -1,23 +1,33 @@
-[gd_scene format=3 uid="uid://cmcyas3n5de1x"]
+[gd_scene format=4 uid="uid://cmcyas3n5de1x"]
 
 [ext_resource type="PackedScene" uid="uid://cjm0ubt3e76uo" path="res://scenes/Game/Stage/base_stage.tscn" id="1_xmjgk"]
 [ext_resource type="Script" uid="uid://dpu5ctd70tq1x" path="res://scenes/Game/Stage/stage_2.gd" id="2_y5kf2"]
 [ext_resource type="Script" uid="uid://bhexx6mj1xv3q" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="3_35sra"]
+[ext_resource type="Resource" uid="uid://bo0qv4pck42f4" path="res://addons/dialogue_manager/dialogue_file/stage2.dialogue" id="3_taran"]
 [ext_resource type="Script" uid="uid://8umksf8e80fw" path="res://addons/phantom_camera/scripts/resources/tween_resource.gd" id="4_taran"]
-[ext_resource type="PackedScene" uid="uid://ry8self3hw8v" path="res://scenes/Game/StageOrgan/Door.tscn" id="5_n5q28"]
+[ext_resource type="PackedScene" uid="uid://ry8self3hw8v" path="res://scenes/StageOrgan/Interactables/Door.tscn" id="5_n5q28"]
+[ext_resource type="PackedScene" uid="uid://bdjnv5qccogvw" path="res://scenes/Game/Stage/Stage2BossArena.tscn" id="6_boss_arena"]
 
 [sub_resource type="Resource" id="Resource_skwbd"]
 script = ExtResource("4_taran")
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_5lpxs"]
-size = Vector2(1286, 712)
+size = Vector2(5201, 712)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_boss_trigger"]
+size = Vector2(64, 720)
 
 [node name="Stage2" unique_id=1768956989 node_paths=PackedStringArray("doors") instance=ExtResource("1_xmjgk")]
 script = ExtResource("2_y5kf2")
 doors = [NodePath("Door")]
+dialogue_resource = ExtResource("3_taran")
+
+[node name="TileMapLayer" parent="." index="0" unique_id=820964559]
+tile_map_data = PackedByteArray("AAAAABIAAQACAAUAAAABABIAAQACAAUAAAACABIAAQACAAUAAAADABIAAQACAAUAAAAEABIAAQACAAUAAAAFABIAAQACAAUAAAAGABIAAQACAAUAAAAHABIAAQACAAUAAAAIABIAAQACAAUAAAAJABIAAQACAAUAAAAKABIAAQACAAUAAAALABIAAQACAAUAAAAMABIAAQACAAUAAAANABIAAQACAAUAAAAOABIAAQACAAUAAAAPABIAAQACAAUAAAAQABIAAQACAAUAAAARABIAAQACAAUAAAASABIAAQACAAUAAAATABIAAQACAAUAAAAUABIAAQACAAUAAAAVABIAAQACAAUAAAAWABIAAQACAAUAAAAXABIAAQACAAUAAAAYABIAAQACAAUAAAAZABIAAQACAAUAAAAaABIAAQACAAUAAAAbABIAAQACAAUAAAAcABIAAQACAAUAAAAdABIAAQACAAUAAAAeABIAAQACAAUAAAAfABIAAQACAAUAAAAgABIAAQACAAUAAAAhABIAAQACAAUAAAAiABIAAQACAAUAAAAjABIAAQACAAUAAAAkABIAAQACAAUAAAAlABIAAQACAAUAAAAmABIAAQACAAUAAAAnABIAAQACAAUAAAAoABIAAQACAAUAAAApABIAAQACAAUAAAAqABIAAQACAAUAAAArABIAAQACAAUAAAAsABIAAQACAAUAAAAtABIAAQACAAUAAAAvABIAAQACAAUAAAAwABIAAQACAAUAAAAxABIAAQACAAUAAAAyABIAAQACAAUAAAAzABIAAQACAAUAAAA0ABIAAQACAAUAAAAuABIAAQACAAUAAAA1ABIAAQACAAUAAAA2ABIAAQACAAUAAAA3ABIAAQACAAUAAAA4ABIAAQACAAUAAAA5ABIAAQACAAUAAAA6ABIAAQACAAUAAAA7ABIAAQACAAUAAAA8ABIAAQACAAUAAAA9ABIAAQACAAUAAAA+ABIAAQACAAUAAAA/ABIAAQACAAUAAABAABIAAQACAAUAAABBABIAAQACAAUAAABCABIAAQACAAUAAABDABIAAQACAAUAAABEABIAAQACAAUAAABFABIAAQACAAUAAABGABIAAQACAAUAAABHABIAAQACAAUAAABIABIAAQACAAUAAABJABIAAQACAAUAAABKABIAAQACAAUAAABLABIAAQACAAUAAABMABIAAQACAAUAAABNABIAAQACAAUAAABOABIAAQACAAUAAABPABIAAQACAAUAAABQABIAAQACAAUAAABRABIAAQACAAUAAABSABIAAQACAAUAAABTABIAAQACAAUAAABUABIAAQACAAUAAABVABIAAQACAAUAAABWABIAAQACAAUAAABXABIAAQACAAUAAABYABIAAQACAAUAAABZABIAAQACAAUAAABaABIAAQACAAUAAABbABIAAQACAAUAAABcABIAAQACAAUAAABdABIAAQACAAUAAABeABIAAQACAAUAAABfABIAAQACAAUAAABgABIAAQACAAUAAABhABIAAQACAAUAAABiABIAAQACAAUAAABjABIAAQACAAUAAABkABIAAQACAAUAAABlABIAAQACAAUAAABmABIAAQACAAUAAABnABIAAQACAAUAAABoABIAAQACAAUAAABpABIAAQACAAUAAABqABIAAQACAAUAAABrABIAAQACAAUAAABsABIAAQACAAUAAABtABIAAQACAAUAAABuABIAAQACAAUAAABvABIAAQACAAUAAABwABIAAQACAAUAAABxABIAAQACAAUAAAByABIAAQACAAUAAABzABIAAQACAAUAAAB0ABIAAQACAAUAAAB1ABIAAQACAAUAAAB2ABIAAQACAAUAAAB3ABIAAQACAAUAAAB4ABIAAQACAAUAAAB5ABIAAQACAAUAAAB6ABIAAQACAAUAAAB7ABIAAQACAAUAAAB8ABIAAQACAAUAAAB9ABIAAQACAAUAAAB+ABIAAQACAAUAAAB/ABIAAQACAAUAAACAABIAAQACAAUAAACBABIAAQACAAUAAACCABIAAQACAAUAAACDABIAAQACAAUAAACEABIAAQACAAUAAACFABIAAQACAAUAAACGABIAAQACAAUAAACHABIAAQACAAUAAACIABIAAQACAAUAAACJABIAAQACAAUAAACKABIAAQACAAUAAACLABIAAQACAAUAAACMABIAAQACAAUAAACNABIAAQACAAUAAACOABIAAQACAAUAAACPABIAAQACAAUAAACQABIAAQACAAUAAACRABIAAQACAAUAAACSABIAAQACAAUAAACTABIAAQACAAUAAACUABIAAQACAAUAAACVABIAAQACAAUAAACWABIAAQACAAUAAACXABIAAQACAAUAAACYABIAAQACAAUAAACZABIAAQACAAUAAACaABIAAQACAAUAAACbABIAAQACAAUAAACcABIAAQACAAUAAACdABIAAQACAAUAAACeABIAAQACAAUAAACfABIAAQACAAUAAACgABIAAQACAAUAAAChABIAAQACAAUAAAA=")
 
 [node name="PhantomCamera2D" type="Node2D" parent="CameraZone" parent_id_path=PackedInt32Array(1250612962) index="0" unique_id=968185717]
 top_level = true
+position = Vector2(310, 181)
 script = ExtResource("3_35sra")
 follow_mode = 2
 zoom = Vector2(2, 2)
@@ -34,13 +44,26 @@ metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
 [node name="Area2D" type="Area2D" parent="CameraZone" parent_id_path=PackedInt32Array(1250612962) index="1" unique_id=1296152750]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="CameraZone/Area2D" index="0" unique_id=642170599]
-position = Vector2(633, 357)
+position = Vector2(2590.5, 357)
 shape = SubResource("RectangleShape2D_5lpxs")
 debug_color = Color(0, 0.6, 0.69803923, 0)
 
-[node name="Door" parent="." index="4" instance=ExtResource("5_n5q28")]
+[node name="Stage2BossArena" parent="." index="4" unique_id=1302749417 instance=ExtResource("6_boss_arena")]
+open_walls_on_phase3 = true
+wall_open_seconds = 0.45
+wall_open_distance = 120.0
+disable_wall_collision_when_open = true
+
+[node name="Door" parent="." index="5" unique_id=1607411992 instance=ExtResource("5_n5q28")]
 position = Vector2(96, 583)
 door_id = &"stage2_entry"
-target_stage_id = 1
 target_door_id = &"stage1_exit"
 spawn_offset = Vector2(96, 0)
+
+[node name="BossArenaTrigger" type="Area2D" parent="." index="6" unique_id=987654321]
+position = Vector2(400, 360)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BossArenaTrigger" index="0" unique_id=377068034]
+shape = SubResource("RectangleShape2D_boss_trigger")

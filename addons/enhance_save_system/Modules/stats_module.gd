@@ -48,7 +48,7 @@ var custom: Dictionary = {}
 
 ## 是否正常退出（true = 正常退出，false = 崩溃/强杀/断电）
 ## 每次启动时读取，若为 false 则触发崩溃回归对话
-## 正常退出路径写 true，启动时读取后立即重置为 false
+## 正常退出路径写 true；进入游戏后由 Game 写 false，等待正常退出时再写回 true
 var clean_exit: bool = true
 var _previous_clean_exit: bool = true
 

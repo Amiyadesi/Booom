@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://c3t3iccjtcu0g"]
+
+[ext_resource type="Script" uid="uid://dphmr8t0t4dm7" path="res://scenes/StageOrgan/Obstacles/visual_spike.gd" id="1_jpj45"]
+[ext_resource type="Script" uid="uid://dp66ds17cm8so" path="res://scenes/CoreOrgan/Visibility/main_viewport_visibility_2d.gd" id="2_visibility"]
+[ext_resource type="Script" uid="uid://b0c6j465d5jce" path="res://scenes/ComponentOrgan/Combat/hitbox_2d.gd" id="3_hitbox"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ev3cf"]
+size = Vector2(32, 32)
+
+[node name="VisualSpike" type="Node2D" unique_id=1822540337]
+scale = Vector2(0.5, 0.5)
+script = ExtResource("1_jpj45")
+
+[node name="Sprite2D" type="Polygon2D" parent="." unique_id=52661902]
+polygon = PackedVector2Array(0, -16, -14, 15, 14, 15)
+
+[node name="Hitbox" type="Area2D" parent="." unique_id=641136038]
+collision_layer = 4
+collision_mask = 8
+script = ExtResource("3_hitbox")
+is_lethal = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox" unique_id=1704907817]
+shape = SubResource("RectangleShape2D_ev3cf")
+
+[node name="MainViewportVisibility2D" type="Node2D" parent="." unique_id=530165034]
+script = ExtResource("2_visibility")
+viewport_margin = 8.0

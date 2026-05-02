@@ -13,6 +13,7 @@ var is_stage_changing:bool
 var is_camera_pause_flag:bool
 var is_player_reviving:bool
 var _active_stage_dialogue_title:String
+var _game_entry_dialogue_checked: bool = false
 # Called when the node enters the scene tree for the first time.
 @onready var player: PlayerComponent = $PlayerComponent
 @onready var pause_screen: PauseScreen = $CanvasLayer/PauseScreen
@@ -20,17 +21,20 @@ var _active_stage_dialogue_title:String
 @onready var game_camera: Camera2D = $GameCamera
 @onready var modular_balloon: ModularBalloon = $ModularBalloon
 @onready var window_bounds_manager: WindowBoundsManager = $WindowBoundsManager
-@onready var vignette: ColorRect = %Vignette
+@onready var ctr: ColorRect = %CTR
 
 func _ready() -> void:
+	add_to_group("game")
 	get_tree().set_auto_accept_quit(false)
 	window_bounds_manager.animate_from_screen_cover_to_base_window(BASE_GAME_WINDOW_SIZE)
 	StatsModule.instance.is_in_game_flag = true
+	_mark_active_session_unclean()
 	connect_signals()
-	
 	lode_progress()
 	window_bounds_manager.set_level_id(current_stage_id)
 	change_stage(current_stage_id, &"", true)
+
+
 
 func connect_signals() -> void:
 	get_window().close_requested.connect(_on_close_requested)
@@ -64,14 +68,29 @@ func change_stage(next_stage_id:int, spawn_door_id:StringName = &"", restore_sav
 	current_stage.door_travel_requested.connect(_on_stage_door_travel_requested)
 	current_stage.dialogue_requested.connect(_on_stage_dialogue_requested)
 	current_stage.enter(spawn_door_id, restore_saved_position)
+	current_stage.snap_camera_to_player()
 	save_progress()
 	await SceneManager.transition_start(stage_entered_transition,true).finished
 	is_stage_changing = false
+	_play_game_entry_dialogue_once()
 
 
 func save_progress() -> void:
 	LevelModule.instance.current_level_id = current_stage_id
 	PlayerModule.instance.position = player.global_position
+
+
+func _mark_active_session_unclean() -> void:
+	StatsModule.instance.clean_exit = false
+	SaveSystem.save_global()
+
+
+func _play_game_entry_dialogue_once() -> void:
+	if _game_entry_dialogue_checked or not LevelModule.instance.has_seen_stage_intro(1):
+		return
+	_game_entry_dialogue_checked = true
+	var title := "error_quit" if StatsModule.instance.had_unclean_exit() else "open_game"
+	modular_balloon.start(GLOBAL_DIALOGUE_RESOURCE, title)
 
 
 func _on_stage_door_travel_requested(next_stage_id:int, target_door_id:StringName) -> void:
@@ -104,29 +123,36 @@ func _on_player_died() -> void:
 
 
 func _on_pause_pressed() -> void:
+	# 普通玩家输入只走这里；Boss 三阶段封印期间不允许切换相机暂停。
+	if player.can_use_camera_pause() == false:
+		force_camera_pause(false)
+		return
+	force_camera_pause(game_camera.process_mode == Node.PROCESS_MODE_INHERIT)
+
+
+func force_camera_pause(paused: bool) -> void:
 	var tween := create_tween()
-	if game_camera.process_mode == Node.PROCESS_MODE_INHERIT:
+	if paused:
 		game_camera.process_mode = Node.PROCESS_MODE_DISABLED
-		tween.tween_property(vignette.material, "shader_parameter/alpha", 0.3, 0.3)
+		tween.tween_property(ctr.material, "shader_parameter/alpha", 1, 0.3)
 	else:
 		game_camera.process_mode = Node.PROCESS_MODE_INHERIT
-		tween.tween_property(vignette.material, "shader_parameter/alpha", 0, 0.3)
-		
-	
+		tween.tween_property(ctr.material, "shader_parameter/alpha", 0.0, 0.3)
+
+
+func seal_camera_pause(seconds: float) -> void:
+	# Boss 冲击波调用：强制解除当前暂停，并在一段时间内禁止再次暂停相机。
+	force_camera_pause(false)
+	if player != null and player.has_method("seal_camera_pause"):
+		player.call("seal_camera_pause", seconds)
+
+
 
 func _on_close_requested() -> void:
 	save_progress()
 	modular_balloon.start(current_stage.dialogue_resource, "global/close_win")
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey:
-		if event.keycode == KEY_ESCAPE && event.pressed:
-			if setting_screen.visible:
-				setting_screen.close_modal()
-			elif pause_screen.visible:
-				pause_screen.close_modal()
-			else:
-				pause_screen.open_modal()
+
 
 
 func _on_pause_setting_pressed() -> void:
