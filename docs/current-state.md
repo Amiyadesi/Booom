@@ -13,13 +13,15 @@
 - **功能化 Organ 架构**：项目已完成全面的目录重构，分为 `CoreOrgan` (底层系统), `ComponentOrgan` (通用组件), `EntityOrgan` (成品实体), `StageOrgan` (关卡物件), `UiOrgan` 与 `VfxOrgan`。
 - **视口可见性统一系统**：创建了 `MainViewportVisibilityBase2D` 基类，统一了几何形状、多边形和启用器的观测逻辑。
 - **重构版战斗系统**：
-    - **观测值即生命值**：受击（弹幕、Boss 撞击）扣除观测值而非即死。
+    - **观测值即生命值**：受击（弹幕、Boss 撞击）扣除观测值而非即死。观测球 UI 会实时同步显示观测值水位。
     - **伤害分权**：伤害数值由 `Hitbox2D` 决定（1 点伤害 = 0.15 观测值）。
     - **受击反馈**：带有无敌时间、闪烁效果和变红反馈。
     - **秒杀机制**：`Hitbox2D` 支持 `is_lethal` 属性，用于地刺等即死陷阱。
+- **激光系统 Shader 化**：`LaserBeam2D` 现在直接驱动 Shader 的 `thickness`、`progress` 和 `color` 参数，支持更丰富的视觉表现。
 - **增强版眼睛平台**：
     - **循环轮询传送**：使用 Shuffle 池确保所有预设点都被选中一次，不再强制跳往视野外。
     - **Y 轴压扁动画**：支持平台及其携带物的同步 Y 轴缩放动画（从 base_scale 到 0 再恢复）。
+    - **视觉独立化**：`EyeVisual2D` 负责材质复制与睁闭眼动画，各平台视觉状态互不干扰。
     - **持续激光定格**：被激光照射后持续睁眼定格，直到退出视野后重置。
     - **物理阻挡**：眼睛平台可阻挡激光。
 - **玩家输入对话锁定**：对话期间玩家输入自动锁定，停止惯性并播放 Idle。支持 `# interactive` 标签实现“边走边说”。
@@ -90,3 +92,4 @@
 `& 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_player_combat_animation_runtime.gd`
 
 OK 标记：`PLAYER_COMBAT_ANIMATION_RUNTIME_OK`
+OK`

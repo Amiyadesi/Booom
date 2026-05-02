@@ -2,6 +2,7 @@ extends Area2D
 
 @export var item_id: String = "rusty_knife"
 @export var dialogue_title: String = "find_knife"
+@export var show_image:Sprite2D
 
 var _in_range: bool = false
 
@@ -16,10 +17,12 @@ func _input(event: InputEvent) -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player") or body is PlayerComponent:
 		_in_range = true
+		show_image.show()
 
 func _on_body_exited(body: Node2D) -> void:
 	if body.is_in_group("player") or body is PlayerComponent:
 		_in_range = false
+		show_image.hide()
 
 func _collect() -> void:
 	var tree := get_tree()

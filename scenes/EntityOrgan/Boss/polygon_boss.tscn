@@ -2,15 +2,14 @@
 
 [ext_resource type="Script" uid="uid://ba41i704rcudw" path="res://scenes/EntityOrgan/Boss/polygon_boss.gd" id="1_boss"]
 [ext_resource type="Script" uid="uid://luu0r2vyyj4l" path="res://scenes/EntityOrgan/Boss/polygon_boss_projectile_2d.gd" id="2_861cm"]
-[ext_resource type="Script" uid="uid://bknow4qd7inxk" path="res://scenes/ComponentOrgan/Combat/hurtbox_2d.gd" id="2_hurtbox"]
-[ext_resource type="Script" uid="uid://b0c6j465d5jce" path="res://scenes/ComponentOrgan/Combat/hitbox_2d.gd" id="3_hitbox"]
+[ext_resource type="Script" uid="uid://bknow4qd7inxk" path="res://scenes/ComponentOrgan/ComponentOrgan/Combat/hurtbox_2d.gd" id="2_hurtbox"]
+[ext_resource type="Script" uid="uid://b0c6j465d5jce" path="res://scenes/ComponentOrgan/ComponentOrgan/Combat/hitbox_2d.gd" id="3_hitbox"]
 [ext_resource type="Script" uid="uid://b6awm08ocru6f" path="res://scenes/CoreOrgan/Visibility/main_viewport_polygon_visibility_2d.gd" id="3_visibility"]
-[ext_resource type="PackedScene" uid="uid://dogsc4rbmfvjk" path="res://scenes/ComponentOrgan/Combat/laser_beam_2d.tscn" id="4_laser"]
+[ext_resource type="PackedScene" uid="uid://dogsc4rbmfvjk" path="res://scenes/ComponentOrgan/ComponentOrgan/Combat/laser_beam_2d.tscn" id="4_laser"]
 [ext_resource type="PackedScene" uid="uid://6u17qorbgncg" path="res://scenes/EntityOrgan/Boss/particles/polygon_projectile_pop_particles.tscn" id="4_uhtmh"]
 [ext_resource type="Texture2D" uid="uid://ct5wpw4lr765h" path="res://assets/slash.png" id="5_nrj7e"]
-[ext_resource type="Script" uid="uid://bi5e5dxi8qurq" path="res://scenes/ComponentOrgan/Combat/laser_beam_2d.gd" id="6_mhlec"]
-[ext_resource type="Material" path="res://scenes/EntityOrgan/Boss/boss_laser_shader.tres" id="10_boss_laser_mat"]
-[ext_resource type="PackedScene" path="res://scenes/EntityOrgan/Boss/boss_minion.tscn" id="7_3eg6o"]
+[ext_resource type="Script" uid="uid://bi5e5dxi8qurq" path="res://scenes/ComponentOrgan/ComponentOrgan/Combat/laser_beam_2d.gd" id="6_mhlec"]
+[ext_resource type="PackedScene" uid="uid://minionuid" path="res://scenes/EntityOrgan/Boss/boss_minion.tscn" id="7_3eg6o"]
 [ext_resource type="PackedScene" uid="uid://dmqphma4lb8lb" path="res://scenes/EntityOrgan/Boss/particles/boss_invulnerable_sparks_particles.tscn" id="7_invulnerable_particles"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
@@ -218,9 +217,6 @@ laser_open_seconds = 0.08
 laser_close_seconds = 0.14
 pulse_width_factor = 0.2
 glow_near_width_multiplier = 1.3
-
-[node name="Line2D" parent="BossLaserBeam" index="8"]
-material = ExtResource("10_boss_laser_mat")
 
 [node name="ContactHitbox" type="Area2D" parent="." unique_id=2069569010]
 unique_name_in_owner = true

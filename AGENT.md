@@ -34,6 +34,7 @@
 - 机关按钮：`scenes/StageOrgan/Interactables/mechanism_button_2d.gd`
 - 窗口机关按钮：`scenes/StageOrgan/Interactables/window_resize_button_2d.gd`
 - 眼睛观测组件：`scenes/StageOrgan/Interactables/eye_observed_state.gd`
+- 眼睛视觉组件：`scenes/StageOrgan/Interactables/eye_visual_2d.gd`
 - 关卡内存档点：`scenes/StageOrgan/Interactables/stage_checkpoint_area.gd`
 - 关卡状态保存：`addons/enhance_save_system/Modules/level_module.gd`
 - 玩家状态保存：`addons/enhance_save_system/Modules/player_module.gd`

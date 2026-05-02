@@ -29,6 +29,7 @@ This is a meta-narrative platformer developed in Godot 4.6 (Forward Plus). The c
     - Standard damage subtracts **Observation Value** instead of instant death.
     - Hitbox2D components carry `damage` and `is_lethal` (for instant-kill traps) flags.
     - Player has a brief invulnerability period and blink effect after being hit.
+    - **Laser System:** Controlled via shader parameters (`thickness`, `progress`, `color`) for smooth digital visuals and physics-aligned collisions.
 - **Save System:** Uses `addons/enhance_save_system` with custom modules:
     - `LevelModule`: Level-specific state storage (`levels[id].state`).
     - `PlayerModule`: Player position and stats.

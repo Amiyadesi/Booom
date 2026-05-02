@@ -5,11 +5,11 @@
 [resource]
 shader = ExtResource("1_58xpd")
 shader_parameter/beams = 10
-shader_parameter/energy = 1.0
+shader_parameter/energy = 2.0
 shader_parameter/roughness = 3
 shader_parameter/frequency = 10
 shader_parameter/speed = 1.0
-shader_parameter/thickness = 0.030000001425
+shader_parameter/thickness = 0.0310000014725
 shader_parameter/outline_thickness = 0.0230000010925
 shader_parameter/beam_difference = 0.0
 shader_parameter/glow = 0.0
