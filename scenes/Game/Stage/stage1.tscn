@@ -489,9 +489,9 @@ frame = 65
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/FragileObstacle2D" unique_id=123235817]
 
-[node name="Hurtbox2D" parent="Mechanism/FragileObstacle2D" unique_id=1314731609 instance=ExtResource("11_vtr2r")]
+[node name="Hurtbox" parent="Mechanism/FragileObstacle2D" unique_id=1314731609 instance=ExtResource("11_vtr2r")]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/FragileObstacle2D/Hurtbox2D" unique_id=937566308]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/FragileObstacle2D/Hurtbox" unique_id=937566308]
 
 [node name="ItemPickup" parent="Mechanism" unique_id=354883052 node_paths=PackedStringArray("show_image") instance=ExtResource("12_ysdxi")]
 position = Vector2(236, 161)
