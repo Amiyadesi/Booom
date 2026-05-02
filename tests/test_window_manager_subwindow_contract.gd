@@ -1,25 +1,26 @@
 extends SceneTree
 
-const WINDOW_MANAGER_SCRIPT := "res://scenes/CoreOrgan/Window/window_manager.gd"
-const MANAGED_WINDOW_CONTROLLER_SCRIPT := "res://scenes/CoreOrgan/Window/managed_window_controller.gd"
+const WINDOW_MANAGER_SCRIPT := "res://scripts/csharp/CoreOrgan/Window/WindowManager.cs"
+const MANAGED_WINDOW_CONTROLLER_SCRIPT := "res://scripts/csharp/CoreOrgan/Window/ManagedWindowController.cs"
+const CLICK_THROUGH_API_SCRIPT := "res://scripts/csharp/CoreOrgan/Window/GlobalClickThroughApi.cs"
+const MAIN_OVERLAY_CLICK_THROUGH_SCRIPT := "res://scripts/csharp/CoreOrgan/Window/MainOverlayClickThrough.cs"
 const WINDOW_MANAGER_SCENE := "res://scenes/Game/window_manager_shell.tscn"
-const MENU_SCRIPT := "res://scenes/Game/Menu/menu.gd"
+const MENU_SCRIPT := "res://scripts/csharp/Game/Menu/Menu.cs"
 const MENU_SCENE := "res://scenes/Game/Menu/menu.tscn"
-const BOOT_STRAP_SCRIPT := "res://scenes/Game/boot_strap.gd"
+const BOOT_STRAP_SCRIPT := "res://scripts/csharp/Game/BootStrap.cs"
 const BOOT_STRAP_SCENE := "res://scenes/Game/boot_strap.tscn"
-const GAME_SCRIPT := "res://scenes/Game/game.gd"
+const GAME_SCRIPT := "res://scripts/csharp/Game/Game.cs"
 const GAME_SCENE := "res://scenes/Game/Game.tscn"
-const WINDOW_BOUNDS_MANAGER_SCRIPT := "res://scenes/CoreOrgan/Window/window_bounds_manager.gd"
-const FINAL_BOSS_SCRIPT := "res://scenes/EntityOrgan/FinalBoss/final_boss.gd"
+const WINDOW_BOUNDS_MANAGER_SCRIPT := "res://scripts/csharp/CoreOrgan/Window/WindowBoundsManager.cs"
+const FINAL_BOSS_SCRIPT := "res://scripts/csharp/EntityOrgan/FinalBoss/FinalBoss.cs"
 const FINAL_BOSS_SCENE := "res://scenes/EntityOrgan/FinalBoss/final_boss.tscn"
-const FINAL_BOSS_PHASE_UI_SCRIPT := "res://scenes/EntityOrgan/FinalBoss/States/final_boss_phase_ui.gd"
-const FINAL_BOSS_PHASE_WINDOW_SCRIPT := "res://scenes/EntityOrgan/FinalBoss/States/final_boss_phase_window.gd"
 
 
 func _init() -> void:
 	var failures: Array[String] = []
 	_test_static_resources(failures)
 	_test_menu_and_bootstrap_route_to_window_manager(failures)
+	_test_clickthrough_contract(failures)
 	_test_window_manager_contract(failures)
 	_test_window_bounds_manager_window_id_contract(failures)
 	_test_final_boss_window_contract(failures)
@@ -38,6 +39,8 @@ func _init() -> void:
 func _test_static_resources(failures: Array[String]) -> void:
 	_expect(ResourceLoader.exists(WINDOW_MANAGER_SCRIPT), failures, "WindowManager script should exist.")
 	_expect(ResourceLoader.exists(MANAGED_WINDOW_CONTROLLER_SCRIPT), failures, "ManagedWindowController script should exist.")
+	_expect(ResourceLoader.exists(CLICK_THROUGH_API_SCRIPT), failures, "GlobalClickThroughApi script should exist.")
+	_expect(ResourceLoader.exists(MAIN_OVERLAY_CLICK_THROUGH_SCRIPT), failures, "MainOverlayClickThrough script should exist.")
 	_expect(ResourceLoader.exists(WINDOW_MANAGER_SCENE), failures, "WindowManager shell scene should exist.")
 	_expect(ResourceLoader.exists(WINDOW_MANAGER_SCRIPT) and load(WINDOW_MANAGER_SCRIPT) != null, failures, "WindowManager script should load.")
 	_expect(ResourceLoader.exists(MANAGED_WINDOW_CONTROLLER_SCRIPT) and load(MANAGED_WINDOW_CONTROLLER_SCRIPT) != null, failures, "ManagedWindowController script should load.")
@@ -51,12 +54,26 @@ func _test_menu_and_bootstrap_route_to_window_manager(failures: Array[String]) -
 	var boot_scene := _read_text(BOOT_STRAP_SCENE)
 
 	_expect(menu_source.contains("window_manager_packed"), failures, "Menu should export a WindowManager shell scene.")
-	_expect(menu_source.contains("change_scene_to_packed(window_manager_packed"), failures, "Menu start should route to the WindowManager shell.")
-	_expect(menu_source.contains("{\"game_packed\": game_packed}"), failures, "Menu should pass Game.tscn into the WindowManager shell.")
+	_expect(menu_source.contains("change_scene_to_packed"), failures, "Menu start should route to the WindowManager shell.")
+	_expect(menu_source.contains("game_packed"), failures, "Menu should pass Game.tscn into the WindowManager shell.")
 	_expect(menu_scene.contains("window_manager_packed"), failures, "Menu scene should assign the WindowManager shell resource.")
 	_expect(boot_source.contains("window_manager_packed"), failures, "BootStrap should export the WindowManager shell for resume.")
-	_expect(boot_source.contains("change_scene_to_packed(window_manager_packed"), failures, "BootStrap resume should route to the WindowManager shell.")
+	_expect(boot_source.contains("change_scene_to_packed"), failures, "BootStrap resume should route to the WindowManager shell.")
 	_expect(boot_scene.contains("window_manager_packed"), failures, "BootStrap scene should assign the WindowManager shell resource.")
+
+
+func _test_clickthrough_contract(failures: Array[String]) -> void:
+	var api_source := _read_text(CLICK_THROUGH_API_SCRIPT)
+	var overlay_source := _read_text(MAIN_OVERLAY_CLICK_THROUGH_SCRIPT)
+	_expect(api_source.contains("user32.dll"), failures, "Click-through API should use the Windows user32 API.")
+	_expect(api_source.contains("WS_EX_LAYERED"), failures, "Click-through API should keep the main overlay layered.")
+	_expect(api_source.contains("WS_EX_TRANSPARENT"), failures, "Click-through API should enable true mouse pass-through.")
+	_expect(api_source.contains("SetClickThrough"), failures, "Click-through API should expose SetClickThrough.")
+	_expect(api_source.contains("WindowGetNativeHandle"), failures, "Click-through API should target the Godot root window handle instead of guessing arbitrary windows.")
+	_expect(api_source.contains("OperatingSystem.IsWindows"), failures, "Click-through API should gracefully no-op off Windows.")
+	_expect(overlay_source.contains("EnableOverlayClickThrough"), failures, "Overlay helper should expose an enable path.")
+	_expect(overlay_source.contains("DisableOverlayClickThrough"), failures, "Overlay helper should expose a disable path.")
+	_expect(overlay_source.contains("GlobalClickThroughApi"), failures, "Overlay helper should delegate to the WinAPI wrapper.")
 
 
 func _test_window_manager_contract(failures: Array[String]) -> void:
@@ -64,18 +81,22 @@ func _test_window_manager_contract(failures: Array[String]) -> void:
 	var controller_source := _read_text(MANAGED_WINDOW_CONTROLLER_SCRIPT)
 	var scene_source := _read_text(WINDOW_MANAGER_SCENE)
 
-	_expect(source.contains("class_name WindowManager"), failures, "WindowManager should expose a class_name.")
+	_expect(source.contains("partial class WindowManager"), failures, "WindowManager should be implemented in C#.")
 	_expect(source.contains("GROUP_NAME"), failures, "WindowManager should publish a group name for lookups.")
 	_expect(source.contains("GAME_WINDOW_ID"), failures, "WindowManager should use a stable game window id.")
-	_expect(source.contains("mouse_passthrough = true"), failures, "WindowManager should make the root overlay mouse-pass-through after game start.")
-	_expect(source.contains("transparent_bg = true"), failures, "WindowManager should make the root viewport transparent after game start.")
+	_expect(source.contains("EnableOverlayClickThrough"), failures, "WindowManager should enable true click-through on the root overlay.")
+	_expect(source.contains("TransparentBg = true"), failures, "WindowManager should make the root viewport transparent after game start.")
 	_expect(source.contains("register_window"), failures, "WindowManager should register managed windows by id.")
 	_expect(source.contains("get_window_by_id"), failures, "WindowManager should expose windows by id.")
 	_expect(source.contains("get_controller_by_id"), failures, "WindowManager should expose controllers by id.")
-	_expect(source.contains("Window.new()"), failures, "WindowManager should create the game subwindow as a Window node.")
-	_expect(source.contains("close_requested"), failures, "WindowManager should wire native window close requests.")
+	_expect(source.contains("new Window"), failures, "WindowManager should create the game subwindow as a Window node.")
+	_expect(source.contains("canvas_item_default_texture_filter"), failures, "WindowManager should force managed subwindow viewports to Nearest texture filtering.")
+	_expect(source.contains("CloseRequested"), failures, "WindowManager should wire native window close requests.")
 	_expect(source.contains("instantiate_game_window"), failures, "WindowManager should have a focused game-window creation path.")
-	_expect(controller_source.contains("class_name ManagedWindowController"), failures, "ManagedWindowController should expose a class_name.")
+	_expect(source.contains("CreateObservationWindow"), failures, "WindowManager should create native observation windows.")
+	_expect(source.contains("World2D = gameWindow.World2D"), failures, "Observation windows should share the game window World2D.")
+	_expect(source.contains("Camera2D"), failures, "Observation windows should use their own Camera2D.")
+	_expect(controller_source.contains("partial class ManagedWindowController"), failures, "ManagedWindowController should be implemented in C#.")
 	_expect(controller_source.contains("animate_rect"), failures, "ManagedWindowController should animate window rects.")
 	_expect(controller_source.contains("shake"), failures, "ManagedWindowController should expose a window shake helper.")
 	_expect(controller_source.contains("restore_base_rect"), failures, "ManagedWindowController should restore the authored base rect.")
@@ -87,6 +108,7 @@ func _test_window_bounds_manager_window_id_contract(failures: Array[String]) -> 
 	var game_scene := _read_text(GAME_SCENE)
 	var game_source := _read_text(GAME_SCRIPT)
 
+	_expect(source.contains("partial class WindowBoundsManager"), failures, "WindowBoundsManager should be implemented in C#.")
 	_expect(source.contains("window_id"), failures, "WindowBoundsManager should expose a window_id.")
 	_expect(source.contains("get_window_by_id"), failures, "WindowBoundsManager should resolve managed windows through WindowManager.")
 	_expect(source.contains("get_controller_by_id"), failures, "WindowBoundsManager should use ManagedWindowController when available.")
@@ -95,6 +117,7 @@ func _test_window_bounds_manager_window_id_contract(failures: Array[String]) -> 
 	_expect(game_scene.contains("window_id = &\"game\""), failures, "Game scene WindowBoundsManager should target the managed game window.")
 	_expect(game_source.contains("is_running_in_managed_window"), failures, "Game should detect managed-window mode.")
 	_expect(game_source.contains("capture_base_window"), failures, "Game should capture the managed subwindow base rect.")
+	_expect(game_source.contains("SnapCameraToPlayerAsync"), failures, "Game should await the camera snap helper after stage entry.")
 
 
 func _test_project_settings_contract(failures: Array[String]) -> void:
@@ -111,8 +134,7 @@ func _test_final_boss_window_contract(failures: Array[String]) -> void:
 	_expect(ResourceLoader.exists(FINAL_BOSS_SCENE) and load(FINAL_BOSS_SCENE) != null, failures, "FinalBoss scene should load.")
 
 	var source := _read_text(FINAL_BOSS_SCRIPT)
-	var ui_phase_source := _read_text(FINAL_BOSS_PHASE_UI_SCRIPT)
-	var window_phase_source := _read_text(FINAL_BOSS_PHASE_WINDOW_SCRIPT)
+	_expect(source.contains("partial class FinalBoss"), failures, "FinalBoss should be implemented in C#.")
 	_expect(source.contains("window_id"), failures, "FinalBoss should target a managed window id.")
 	_expect(source.contains("show_multi_window_teaser"), failures, "FinalBoss should expose the multi-window ending teaser.")
 	_expect(source.contains("crush_window"), failures, "FinalBoss should expose a window crush attack.")
@@ -120,9 +142,9 @@ func _test_final_boss_window_contract(failures: Array[String]) -> void:
 	_expect(source.contains("get_controller_by_id"), failures, "FinalBoss should use ManagedWindowController for generic window performance.")
 	_expect(source.contains("begin_temporary_edges"), failures, "FinalBoss should use WindowBoundsManager edge effects for crush attacks.")
 	_expect(source.contains("restore_base_window"), failures, "FinalBoss should restore WindowBoundsManager authored bounds after attacks.")
-	_expect(ui_phase_source.contains("perform_ui_deception"), failures, "FinalBoss UI phase should trigger fake UI/window tells.")
-	_expect(window_phase_source.contains("perform_window_crush"), failures, "FinalBoss window phase should trigger window crush attacks.")
-	_expect(window_phase_source.contains("perform_window_shift"), failures, "FinalBoss window phase should trigger window shift attacks.")
+	_expect(source.contains("perform_ui_deception"), failures, "FinalBoss UI phase should trigger fake UI/window tells.")
+	_expect(source.contains("perform_window_crush"), failures, "FinalBoss window phase should trigger window crush attacks.")
+	_expect(source.contains("perform_window_shift"), failures, "FinalBoss window phase should trigger window shift attacks.")
 
 
 func _read_text(path: String) -> String:

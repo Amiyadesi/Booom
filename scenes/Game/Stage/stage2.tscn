@@ -1,7 +1,7 @@
 [gd_scene format=4 uid="uid://cmcyas3n5de1x"]
 
 [ext_resource type="PackedScene" uid="uid://cjm0ubt3e76uo" path="res://scenes/Game/Stage/base_stage.tscn" id="1_xmjgk"]
-[ext_resource type="Script" uid="uid://dpu5ctd70tq1x" path="res://scenes/Game/Stage/stage_2.gd" id="2_y5kf2"]
+[ext_resource type="Script" path="res://scripts/csharp/Game/Stage/Stage2.cs" id="2_y5kf2"]
 [ext_resource type="Script" uid="uid://bhexx6mj1xv3q" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="3_35sra"]
 [ext_resource type="Resource" uid="uid://bo0qv4pck42f4" path="res://addons/dialogue_manager/dialogue_file/stage2.dialogue" id="3_taran"]
 [ext_resource type="Script" uid="uid://8umksf8e80fw" path="res://addons/phantom_camera/scripts/resources/tween_resource.gd" id="4_taran"]

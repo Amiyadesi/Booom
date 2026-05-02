@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://c1mt60e7fr547"]
 
-[ext_resource type="Script" uid="uid://b38jpwv4djp5r" path="res://scenes/Game/boot_strap.gd" id="1_cf7v6"]
+[ext_resource type="Script" path="res://scripts/csharp/Game/BootStrap.cs" id="1_cf7v6"]
 [ext_resource type="PackedScene" uid="uid://dytj5nsptdlmh" path="res://scenes/Game/Menu/menu.tscn" id="2_yy1bp"]
 [ext_resource type="PackedScene" uid="uid://bhvg1a238b2oa" path="res://scenes/Game/Game.tscn" id="3_yvh08"]
 [ext_resource type="PackedScene" uid="uid://bwmshell20260502" path="res://scenes/Game/window_manager_shell.tscn" id="4_shell"]

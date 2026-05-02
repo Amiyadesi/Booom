@@ -1,6 +1,6 @@
 [gd_scene format=4 uid="uid://l0cfd51q1731"]
 
-[ext_resource type="Script" uid="uid://857j0sbkckp" path="res://scenes/Game/Stage/stage_1.gd" id="1_cs2wk"]
+[ext_resource type="Script" uid="uid://dsh7kk6ghaxn7" path="res://scripts/csharp/Game/Stage/Stage1.cs" id="1_cs2wk"]
 [ext_resource type="PackedScene" uid="uid://c3t3iccjtcu0g" path="res://scenes/StageOrgan/Obstacles/visual_spike.tscn" id="2_3t88q"]
 [ext_resource type="Texture2D" uid="uid://dhf1gu5akfv4y" path="res://assets/LaboratoryTileset.png" id="2_g107b"]
 [ext_resource type="Resource" uid="uid://tvhsei8inni4" path="res://addons/dialogue_manager/dialogue_file/stage1.dialogue" id="2_leugb"]
@@ -13,6 +13,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ComponentOrgan/Combat/hurtbox_2d.tscn" id="11_vtr2r"]
 [ext_resource type="PackedScene" path="res://scenes/StageOrgan/Interactables/item_pickup.tscn" id="12_ysdxi"]
 [ext_resource type="Texture2D" uid="uid://c4fpumx53dt1l" path="res://assets/gdb-keyboard-2.png" id="13_m2o42"]
+[ext_resource type="PackedScene" uid="uid://bir2e5p4a2s5l" path="res://scenes/StageOrgan/Interactables/eye_teleport_platform.tscn" id="14_aim7s"]
 
 [sub_resource type="TileMapPattern" id="TileMapPattern_3t88q"]
 tile_data = PackedInt32Array(0, 1, 0, 1, 65537, 0, 2, 131073, 0)
@@ -315,7 +316,7 @@ pattern_3 = SubResource("TileMapPattern_241lh")
 script = ExtResource("5_3t88q")
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_3okra"]
-size = Vector2(2008, 712)
+size = Vector2(2008, 1134)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_3t88q"]
 size = Vector2(73, 557)
@@ -419,7 +420,7 @@ _data = {
 
 [node name="Stage1" type="Node2D" unique_id=855611944 node_paths=PackedStringArray("doors")]
 script = ExtResource("1_cs2wk")
-doors = [NodePath("Door")]
+doors = [NodePath("")]
 dialogue_resource = ExtResource("2_leugb")
 
 [node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=1674299564]
@@ -453,7 +454,7 @@ metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
 [node name="Area2D" type="Area2D" parent="CameraZone" unique_id=277779375]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="CameraZone/Area2D" unique_id=962105281]
-position = Vector2(994, 357)
+position = Vector2(994, 146)
 shape = SubResource("RectangleShape2D_3okra")
 debug_color = Color(0, 0.6, 0.69803923, 0)
 
@@ -489,9 +490,9 @@ frame = 65
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/FragileObstacle2D" unique_id=123235817]
 
-[node name="Hurtbox" parent="Mechanism/FragileObstacle2D" unique_id=1314731609 instance=ExtResource("11_vtr2r")]
+[node name="Hurtbox2D" parent="Mechanism/FragileObstacle2D" unique_id=1314731609 instance=ExtResource("11_vtr2r")]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/FragileObstacle2D/Hurtbox" unique_id=937566308]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/FragileObstacle2D/Hurtbox2D" unique_id=937566308]
 
 [node name="ItemPickup" parent="Mechanism" unique_id=354883052 node_paths=PackedStringArray("show_image") instance=ExtResource("12_ysdxi")]
 position = Vector2(236, 161)
@@ -502,6 +503,7 @@ show_image = NodePath("ButtonSprite")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/ItemPickup" unique_id=89344889]
 
 [node name="ButtonSprite" type="Sprite2D" parent="Mechanism/ItemPickup" unique_id=1457784735]
+visible = false
 position = Vector2(0, -81)
 scale = Vector2(2, 2)
 texture = SubResource("AtlasTexture_aim7s")
@@ -513,3 +515,6 @@ texture = SubResource("AtlasTexture_jt5de")
 [node name="AnimationPlayer" type="AnimationPlayer" parent="Mechanism/ItemPickup/ButtonSprite" unique_id=2018119709]
 libraries/ = SubResource("AnimationLibrary_q3dqe")
 autoplay = &"loop"
+
+[node name="EyeTeleportPlatform" parent="Mechanism" unique_id=253743576 instance=ExtResource("14_aim7s")]
+position = Vector2(481, 428)

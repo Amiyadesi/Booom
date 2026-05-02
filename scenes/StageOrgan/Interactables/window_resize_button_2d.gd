@@ -75,7 +75,7 @@ func _resolve_effect_id() -> StringName:
 	return StringName(str(get_path()))
 
 
-func _resolve_manager() -> WindowBoundsManager:
+func _resolve_manager() -> Node:
 	if get_tree() == null:
 		return null
-	return get_tree().get_first_node_in_group(WindowBoundsManager.GROUP_NAME) as WindowBoundsManager
+	return get_tree().get_first_node_in_group(&"window_bounds_manager")

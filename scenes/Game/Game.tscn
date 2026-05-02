@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bhvg1a238b2oa"]
 
-[ext_resource type="Script" uid="uid://dlk3tbovccpdv" path="res://scenes/Game/game.gd" id="1_rdw05"]
+[ext_resource type="Script" uid="uid://ds37a7cito3g4" path="res://scripts/csharp/Game/Game.cs" id="1_rdw05"]
 [ext_resource type="Resource" uid="uid://frdhqw34p1hh" path="res://addons/scene_manager/test/change_scene/transition/conical_to_black.tres" id="2_1asa3"]
 [ext_resource type="PackedScene" uid="uid://ckfnqqkwsx7x3" path="res://scenes/EntityOrgan/Player/player_component.tscn" id="2_gwu2e"]
 [ext_resource type="Resource" uid="uid://bvmp0x7rklevr" path="res://addons/scene_manager/test/change_scene/transition/radial_to_black.tres" id="3_yqgss"]
@@ -8,7 +8,7 @@
 [ext_resource type="PackedScene" uid="uid://cdcqdvlloasul" path="res://addons/dialogue_manager/modify_test/modular_balloon.tscn" id="6_50swi"]
 [ext_resource type="PackedScene" uid="uid://dl7b3wmwdq67u" path="res://scenes/UiOrgan/PauseScreen/pause_screen.tscn" id="7_f8ls4"]
 [ext_resource type="PackedScene" uid="uid://b7hivg2dnaer8" path="res://scenes/Game/Menu/setting_screen.tscn" id="8_lfncv"]
-[ext_resource type="Script" uid="uid://ct3jmte2tp1mb" path="res://scenes/CoreOrgan/Window/window_bounds_manager.gd" id="9_window"]
+[ext_resource type="Script" uid="uid://bmwwmseig4yuf" path="res://scripts/csharp/CoreOrgan/Window/WindowBoundsManager.cs" id="9_window"]
 [ext_resource type="Shader" uid="uid://dky42rk1o6cup" path="res://reousrces/shader/ctr_and_vhs.gdshader" id="10_21r26"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_4i46p"]
@@ -50,6 +50,7 @@ window_id = &"game"
 
 [node name="GameCamera" type="Camera2D" parent="." unique_id=1679520245]
 top_level = true
+position = Vector2(310, 181)
 zoom = Vector2(2, 2)
 limit_enabled = false
 limit_left = -10

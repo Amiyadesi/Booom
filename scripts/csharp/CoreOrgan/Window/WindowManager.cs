@@ -1,0 +1,272 @@
+using System;
+using Godot;
+using Godot.Collections;
+
+[GlobalClass]
+public partial class WindowManager : Node
+{
+    [Signal]
+    public delegate void managed_window_close_requestedEventHandler(StringName windowId);
+
+    [Signal]
+    public delegate void managed_window_registeredEventHandler(StringName windowId, Window window);
+
+    public const string GROUP_NAME = "window_manager";
+    public static readonly StringName GAME_WINDOW_ID = new("game");
+    public static readonly Vector2I DEFAULT_GAME_WINDOW_SIZE = new(1280, 720);
+    private const int NearestCanvasItemTextureFilter = 0;
+
+    [Export]
+    public PackedScene? game_packed;
+
+    [Export]
+    public string game_window_title = "Boundary Window";
+
+    [Export]
+    public Vector2I game_window_size = DEFAULT_GAME_WINDOW_SIZE;
+
+    [Export]
+    public Vector2I min_game_window_size = new(640, 360);
+
+    private readonly System.Collections.Generic.Dictionary<string, Window> _windowsById = new();
+    private readonly System.Collections.Generic.Dictionary<string, ManagedWindowController> _controllersById = new();
+    private MainOverlayClickThrough? _overlayClickThrough;
+    private Node? _gameInstance;
+
+    public override void _Ready()
+    {
+        AddToGroup(GROUP_NAME);
+        GetTree().AutoAcceptQuit = false;
+        _configure_root_overlay();
+        if (game_packed != null)
+        {
+            CallDeferred(MethodName.instantiate_game_window);
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        if (_overlayClickThrough != null)
+        {
+            _overlayClickThrough.DisableOverlayClickThrough(GetWindow());
+        }
+    }
+
+    public Window instantiate_game_window()
+    {
+        var gameWindow = new Window
+        {
+            Name = "GameWindow",
+            Title = game_window_title,
+            Size = game_window_size,
+            MinSize = min_game_window_size,
+            Position = _center_position_for_size(game_window_size),
+            Mode = Window.ModeEnum.Windowed,
+            Borderless = false,
+            AlwaysOnTop = true,
+            Unresizable = false,
+            MaximizeDisabled = true,
+            MinimizeDisabled = false,
+            TransparentBg = false,
+            Visible = false,
+        };
+        ConfigureManagedWindowViewport(gameWindow);
+        AddChild(gameWindow);
+        register_window(GAME_WINDOW_ID, gameWindow);
+
+        if (game_packed != null)
+        {
+            _gameInstance = game_packed.Instantiate();
+            gameWindow.AddChild(_gameInstance);
+        }
+
+        gameWindow.Visible = true;
+        return gameWindow;
+    }
+
+    public ManagedWindowController? register_window(StringName windowId, Window window)
+    {
+        if (window == null || windowId.IsEmpty)
+        {
+            return null;
+        }
+
+        var key = windowId.ToString();
+        _windowsById[key] = window;
+
+        var controller = window.GetNodeOrNull<ManagedWindowController>("ManagedWindowController");
+        if (controller == null)
+        {
+            controller = new ManagedWindowController { Name = "ManagedWindowController" };
+            window.AddChild(controller);
+        }
+
+        controller.configure(windowId, window);
+        _controllersById[key] = controller;
+
+        window.CloseRequested += () => _on_managed_window_close_requested(windowId);
+
+        GameEvents.EmitWindowRegistered(windowId, window);
+        EmitSignal(SignalName.managed_window_registered, windowId, window);
+        return controller;
+    }
+
+    public Window? get_window_by_id(StringName windowId)
+    {
+        return _windowsById.TryGetValue(windowId.ToString(), out var window) ? window : null;
+    }
+
+    public ManagedWindowController? get_controller_by_id(StringName windowId)
+    {
+        return _controllersById.TryGetValue(windowId.ToString(), out var controller) ? controller : null;
+    }
+
+    public Node? get_game_instance() => _gameInstance;
+
+    public Window? CreateObservationWindow(StringName windowId, Vector2? cameraPosition = null, float zoom = 1.0f, Vector2I? size = null, Vector2I? position = null)
+    {
+        var gameWindow = get_window_by_id(GAME_WINDOW_ID);
+        if (gameWindow == null)
+        {
+            return null;
+        }
+
+        var resolvedSize = size ?? new Vector2I(320, 180);
+        var observationWindow = new Window
+        {
+            Name = $"ObservationWindow_{windowId}",
+            Title = windowId.ToString().ToUpperInvariant(),
+            Size = resolvedSize,
+            MinSize = new Vector2I(180, 120),
+            Position = position ?? _default_observation_position(resolvedSize, _windowsById.Count),
+            Borderless = false,
+            AlwaysOnTop = true,
+            Unresizable = false,
+            Unfocusable = true,
+            TransparentBg = false,
+            World2D = gameWindow.World2D,
+        };
+        ConfigureManagedWindowViewport(observationWindow);
+
+        var camera = new Camera2D
+        {
+            Name = "ObservationCamera2D",
+            Position = cameraPosition ?? ResolveGameCameraPosition(),
+            Zoom = new Vector2(zoom, zoom),
+            Enabled = true,
+        };
+        observationWindow.AddChild(camera);
+
+        var label = new Label
+        {
+            Name = "ObservationLabel",
+            Text = "OBS",
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Position = new Vector2(8, 6),
+        };
+        observationWindow.AddChild(label);
+
+        AddChild(observationWindow);
+        register_window(windowId, observationWindow);
+        observationWindow.Visible = true;
+        return observationWindow;
+    }
+
+    public Array<Window> spawn_observation_teaser_windows(int count = 3, Vector2I? baseSize = null)
+    {
+        var spawned = new Array<Window>();
+        var resolvedSize = baseSize ?? new Vector2I(260, 140);
+        var gamePosition = ResolveGameCameraPosition();
+        for (var index = 0; index < Math.Max(count, 0); index++)
+        {
+            var offset = new Vector2((index - 1) * 180.0f, -80.0f + index * 42.0f);
+            var window = CreateObservationWindow(new StringName($"observer_{index + 1}"), gamePosition + offset, 1.35f, resolvedSize);
+            if (window != null)
+            {
+                spawned.Add(window);
+            }
+        }
+
+        return spawned;
+    }
+
+    public Vector2 ResolveGameCameraPosition()
+    {
+        var gameCamera = _gameInstance?.GetNodeOrNull<Camera2D>("GameCamera");
+        if (gameCamera != null)
+        {
+            return gameCamera.GlobalPosition;
+        }
+
+        var player = _gameInstance?.GetNodeOrNull<Node2D>("PlayerComponent");
+        return player?.GlobalPosition ?? Vector2.Zero;
+    }
+
+    private void _configure_root_overlay()
+    {
+        GetWindow().TransparentBg = true;
+        _overlayClickThrough = new MainOverlayClickThrough { Name = "MainOverlayClickThrough" };
+        AddChild(_overlayClickThrough);
+        _overlayClickThrough.EnableOverlayClickThrough(GetWindow());
+        GetWindow().CloseRequested += _on_root_close_requested;
+    }
+
+    private void _on_root_close_requested()
+    {
+        if (_gameInstance != null && _gameInstance.HasMethod("_on_close_requested"))
+        {
+            _gameInstance.Call("_on_close_requested");
+            return;
+        }
+
+        GetTree().Quit();
+    }
+
+    private void _on_managed_window_close_requested(StringName windowId)
+    {
+        GameEvents.EmitWindowCloseRequested(windowId);
+        EmitSignal(SignalName.managed_window_close_requested, windowId);
+        if (windowId == GAME_WINDOW_ID && _gameInstance != null && _gameInstance.HasMethod("_on_close_requested"))
+        {
+            _gameInstance.Call("_on_close_requested");
+            return;
+        }
+
+        var window = get_window_by_id(windowId);
+        unregister_window(windowId);
+        window?.QueueFree();
+    }
+
+    private void unregister_window(StringName windowId)
+    {
+        _windowsById.Remove(windowId.ToString());
+        _controllersById.Remove(windowId.ToString());
+    }
+
+    private Vector2I _center_position_for_size(Vector2I size)
+    {
+        var screenRect = _resolve_screen_rect();
+        return screenRect.Position + new Vector2I(
+            (int)((screenRect.Size.X - size.X) * 0.5f),
+            (int)((screenRect.Size.Y - size.Y) * 0.5f));
+    }
+
+    private Vector2I _default_observation_position(Vector2I size, int index)
+    {
+        var screenRect = _resolve_screen_rect();
+        return screenRect.Position + new Vector2I(
+            80 + index * 46,
+            Math.Max(80, screenRect.Size.Y - size.Y - 96 - index * 18));
+    }
+
+    private static Rect2I _resolve_screen_rect()
+    {
+        var screenIndex = DisplayServer.WindowGetCurrentScreen();
+        return new Rect2I(DisplayServer.ScreenGetPosition(screenIndex), DisplayServer.ScreenGetSize(screenIndex));
+    }
+
+    private static void ConfigureManagedWindowViewport(Window window)
+    {
+        window.Set("canvas_item_default_texture_filter", NearestCanvasItemTextureFilter);
+    }
+}

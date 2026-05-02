@@ -23,13 +23,13 @@
 
 ## 当前架构入口
 
-- 启动 / 菜单 / 读档：`scenes/Game/boot_strap.gd`、`scenes/Game/Menu/menu.gd`
-- 游戏总控：`scenes/Game/game.gd`
-- 关卡基类：`scenes/Game/base_stage.gd`
+- 启动 / 菜单 / 读档：`scripts/csharp/Game/BootStrap.cs`、`scripts/csharp/Game/Menu/Menu.cs`
+- 游戏总控：`scripts/csharp/Game/Game.cs`
+- 关卡基类与当前关卡脚本：`scripts/csharp/Game/BaseStage.cs`、`scripts/csharp/Game/Stage/Stage1.cs`、`scripts/csharp/Game/Stage/Stage2.cs`
 - 门传送：`scenes/StageOrgan/Interactables/door.gd`
 - 玩家组件：`scenes/EntityOrgan/Player/player_component.gd`
 - 玩家状态协调：`scenes/ComponentOrgan/State/state_coordinator.gd`
-- 窗口边界管理：`scenes/CoreOrgan/Window/window_bounds_manager.gd`
+- 子窗口管理 / 鼠标穿透 / 窗口边界管理：`scripts/csharp/CoreOrgan/Window/WindowManager.cs`、`scripts/csharp/CoreOrgan/Window/GlobalClickThroughApi.cs`、`scripts/csharp/CoreOrgan/Window/WindowBoundsManager.cs`
 - 视口可见性基类：`scenes/CoreOrgan/Visibility/main_viewport_visibility_base_2d.gd`
 - 机关按钮：`scenes/StageOrgan/Interactables/mechanism_button_2d.gd`
 - 窗口机关按钮：`scenes/StageOrgan/Interactables/window_resize_button_2d.gd`

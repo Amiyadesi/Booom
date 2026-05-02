@@ -1,7 +1,7 @@
 extends SceneTree
 
 const STAGE2_SCENE := "res://scenes/Game/Stage/stage2.tscn"
-const STAGE2_SCRIPT := "res://scenes/Game/Stage/stage_2.gd"
+const STAGE2_SCRIPT := "res://scripts/csharp/Game/Stage/Stage2.cs"
 const ARENA_SCENE := "res://scenes/Game/Stage/Stage2BossArena.tscn"
 const ARENA_SCRIPT := "res://scenes/Game/Stage/stage2_boss_arena.gd"
 const EYE_PLATFORM_SCENE := "res://scenes/StageOrgan/Interactables/eye_teleport_platform.tscn"
@@ -36,6 +36,7 @@ func _init() -> void:
 func _test_static_contract(failures: Array[String]) -> void:
 	_expect(ResourceLoader.exists(ARENA_SCENE), failures, "Stage2BossArena scene should exist.")
 	_expect(ResourceLoader.exists(ARENA_SCRIPT), failures, "Stage2BossArena script should exist.")
+	_expect(load(STAGE2_SCRIPT) != null, failures, "Stage2 script should load while extending the C# BaseStage.")
 	_expect(ResourceLoader.exists(EYE_PLATFORM_SCENE), failures, "EyeTeleportPlatform scene should exist.")
 	_expect(ResourceLoader.exists(LASER_SCENE), failures, "LaserBeam2D scene should exist.")
 	_expect(ResourceLoader.exists(BOSS_SCENE), failures, "PolygonBoss scene should exist.")
@@ -50,7 +51,7 @@ func _test_static_contract(failures: Array[String]) -> void:
 	var player_source := _read_text(PLAYER_SCRIPT)
 
 	_expect(stage2_source.contains("Stage2BossArena.tscn"), failures, "Stage2 should instance the authored boss arena.")
-	_expect(stage2_script.contains("boss_arena.setup(player, phantom_camera_2d)"), failures, "Stage2 should pass player and camera to the boss arena.")
+	_expect(stage2_script.contains("Call(\"setup\", player, _phantomCamera2D)"), failures, "Stage2 should pass player and camera to the boss arena.")
 	_expect(eye_source.contains("_pending_teleport"), failures, "EyeObservedState should wait when every preset point is visible.")
 	_expect(eye_source.contains("_find_unobserved_teleport_point"), failures, "EyeObservedState should choose invisible teleport candidates.")
 	_expect(laser_source.contains("_clip_ray_to_viewport"), failures, "LaserBeam2D should clip beams to the main viewport.")

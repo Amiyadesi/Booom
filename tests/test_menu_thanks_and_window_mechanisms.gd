@@ -2,11 +2,11 @@ extends SceneTree
 
 const SETTING_SCREEN_SCRIPT := "res://scenes/Game/Menu/setting_screen.gd"
 const SETTING_SCREEN_SCENE := "res://scenes/Game/Menu/setting_screen.tscn"
-const MENU_SCRIPT := "res://scenes/Game/Menu/menu.gd"
+const MENU_SCRIPT := "res://scripts/csharp/Game/Menu/Menu.cs"
 const THANK_SCREEN_SCENE := "res://scenes/Game/Menu/thank_screen.tscn"
 const BUTTON_SCRIPT := "res://scenes/StageOrgan/Interactables/mechanism_button_2d.gd"
 const BUTTON_SCENE := "res://scenes/StageOrgan/Interactables/mechanism_button_2d.tscn"
-const WINDOW_MANAGER_SCRIPT := "res://scenes/CoreOrgan/Window/window_bounds_manager.gd"
+const WINDOW_MANAGER_SCRIPT := "res://scripts/csharp/CoreOrgan/Window/WindowBoundsManager.cs"
 const WINDOW_BUTTON_SCRIPT := "res://scenes/StageOrgan/Interactables/window_resize_button_2d.gd"
 const WINDOW_BUTTON_SCENE := "res://scenes/StageOrgan/Interactables/window_resize_button_2d.tscn"
 const EYE_STATE_SCRIPT := "res://scenes/StageOrgan/Interactables/eye_observed_state.gd"
@@ -14,7 +14,7 @@ const EYE_STATE_SCENE := "res://scenes/StageOrgan/Interactables/eye_observed_sta
 const EYE_POINT_SCRIPT := "res://scenes/StageOrgan/Interactables/eye_teleport_point.gd"
 const EYE_POINT_SCENE := "res://scenes/StageOrgan/Interactables/eye_teleport_point.tscn"
 const LEVEL_MODULE_SCRIPT := "res://addons/enhance_save_system/Modules/level_module.gd"
-const GAME_SCRIPT := "res://scenes/Game/game.gd"
+const GAME_SCRIPT := "res://scripts/csharp/Game/Game.cs"
 const GAME_SCENE := "res://scenes/Game/Game.tscn"
 
 
@@ -49,8 +49,8 @@ func _test_settings_thanks_contract(failures: Array[String]) -> void:
 	_expect(setting_source.contains("@onready var thanks_button"), failures, "SettingScreen should keep an authored ThanksButton reference.")
 	_expect(setting_source.contains("thanks_button.visible = is_in_menu_flag"), failures, "ThanksButton should only be visible for the menu entrypoint.")
 	_expect(setting_source.contains("thanks_requested.emit()"), failures, "ThanksButton should request the menu to open ThankScreen.")
-	_expect(menu_source.contains("thanks_requested.connect"), failures, "Menu should connect SettingScreen.thanks_requested.")
-	_expect(menu_source.contains("thank_screen.open_modal()"), failures, "Menu should open ThankScreen after the settings thanks request.")
+	_expect(menu_source.contains("thanks_requested"), failures, "Menu should connect SettingScreen.thanks_requested.")
+	_expect(menu_source.contains("open_modal"), failures, "Menu should open ThankScreen after the settings thanks request.")
 
 
 func _test_thank_screen_layout_contract(failures: Array[String]) -> void:

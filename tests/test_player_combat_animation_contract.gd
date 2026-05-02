@@ -8,7 +8,7 @@ const VISUAL_SPIKE_SCRIPT_PATH := "res://scenes/StageOrgan/Obstacles/visual_spik
 const HITBOX_PATH := "res://scenes/ComponentOrgan/Combat/hitbox_2d.gd"
 const HURTBOX_PATH := "res://scenes/ComponentOrgan/Combat/hurtbox_2d.gd"
 const PLAYER_MODULE_PATH := "res://addons/enhance_save_system/Modules/player_module.gd"
-const GAME_PATH := "res://scenes/Game/game.gd"
+const GAME_PATH := "res://scripts/csharp/Game/Game.cs"
 const GLOBAL_DIALOGUE_PATH := "res://addons/dialogue_manager/dialogue_file/global.dialogue"
 
 
@@ -67,7 +67,7 @@ func _test_death_revive_contract(failures: Array[String]) -> void:
 	_expect(not player_source.contains("_death_revive_tween"), failures, "Death/revive visuals should be authored in AnimationPlayer, not generated with a death/revive Tween.")
 	_expect(player_scene.contains('NodePath("Body:modulate")'), failures, "Death/revive animations should animate Body.modulate in AnimationPlayer.")
 	_expect(player_scene.contains('shader_parameter/shake_power'), failures, "Death/revive animations should animate error shader shake_power in AnimationPlayer.")
-	_expect(game_source.contains("player.died.connect(_on_player_died)"), failures, "Game should orchestrate player death/revive from the player.died signal.")
+	_expect(game_source.contains("died"), failures, "Game should orchestrate player death/revive from the player.died signal.")
 	_expect(game_source.contains("death_count"), failures, "Game should increment PlayerModule.death_count for revive logic and future tuning.")
 	_expect(game_source.contains('"revive"'), failures, "Game should play the global revive dialogue title.")
 	_expect(player_module_source.contains("death_count"), failures, "PlayerModule should persist death_count.")

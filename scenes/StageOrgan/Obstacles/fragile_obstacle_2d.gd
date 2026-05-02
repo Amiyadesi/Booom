@@ -12,11 +12,18 @@ signal destroyed
 ## 破坏时的音效名（SoundManager）。
 @export var destroy_sound: String = ""
 
-@onready var hurtbox: Area2D = $Hurtbox
+@onready var hurtbox: Area2D = _resolve_hurtbox()
 
 func _ready() -> void:
 	if hurtbox:
 		hurtbox.area_entered.connect(_on_area_entered)
+
+
+func _resolve_hurtbox() -> Area2D:
+	var authored_hurtbox := get_node_or_null("Hurtbox") as Area2D
+	if authored_hurtbox != null:
+		return authored_hurtbox
+	return get_node_or_null("Hurtbox2D") as Area2D
 
 
 func _on_area_entered(area: Area2D) -> void:

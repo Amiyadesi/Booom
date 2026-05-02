@@ -10,6 +10,11 @@
 
 ## 已完成的主要系统
 
+- **C# 子窗口架构（2026-05-02 分支）**：
+    - 菜单仍在主窗口；开始/读档进入 `WindowManager` shell 后，主窗口作为透明 overlay，游戏运行在原生 `game` 子窗口。
+    - 主 overlay 的鼠标穿透走 Windows `user32.dll` / `SetWindowLong`，只作用于主窗口；子窗口和观察窗保持正常输入。
+    - `Game`、`BaseStage`、`Stage1`、`Stage2`、`Menu`、`BootStrap`、`WindowBoundsManager`、`WindowManager`、`ManagedWindowController`、`FinalBoss` 已迁到 `scripts/csharp/**`。
+    - 观察窗采用新原生 `Window` 共享 `game` 窗口的 `World2D`，每个观察窗只挂自己的 `Camera2D` 和轻量 overlay，不复制 `Game.tscn`。
 - **功能化 Organ 架构**：项目已完成全面的目录重构，职责清晰：
     - `CoreOrgan`: 窗口边界管理、视口观测基类、启用器。
     - `ComponentOrgan`: 移动（跳跃/冲刺/重力）、战斗（血量/Hitbox）、状态机基础。

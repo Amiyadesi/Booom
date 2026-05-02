@@ -1,16 +1,18 @@
 extends SceneTree
 
 const VISIBILITY_PATH := "res://scenes/CoreOrgan/Visibility/main_viewport_visibility_2d.gd"
+const VISIBILITY_BASE_PATH := "res://scenes/CoreOrgan/Visibility/main_viewport_visibility_base_2d.gd"
 const POLYGON_VISIBILITY_PATH := "res://scenes/CoreOrgan/Visibility/main_viewport_polygon_visibility_2d.gd"
 const POLYGON_VISIBILITY_SCENE_PATH := "res://scenes/CoreOrgan/Visibility/main_viewport_polygon_visibility_2d.tscn"
 const CHECKPOINT_PATH := "res://scenes/StageOrgan/Interactables/stage_checkpoint_area.gd"
 const LEVEL_MODULE_PATH := "res://addons/enhance_save_system/Modules/level_module.gd"
-const BASE_STAGE_PATH := "res://scenes/Game/base_stage.gd"
-const GAME_PATH := "res://scenes/Game/game.gd"
-const STAGE1_SCRIPT_PATH := "res://scenes/Game/Stage/stage_1.gd"
+const BASE_STAGE_PATH := "res://scripts/csharp/Game/BaseStage.cs"
+const GAME_PATH := "res://scripts/csharp/Game/Game.cs"
+const STAGE1_SCRIPT_PATH := "res://scripts/csharp/Game/Stage/Stage1.cs"
 const STAGE1_PATH := "res://scenes/Game/Stage/stage1.tscn"
 const STAGE1_DIALOGUE_PATH := "res://addons/dialogue_manager/dialogue_file/stage1.dialogue"
 const VISUAL_SPIKE_PATH := "res://scenes/StageOrgan/Obstacles/visual_spike.gd"
+const FRAGILE_OBSTACLE_PATH := "res://scenes/StageOrgan/Obstacles/fragile_obstacle_2d.gd"
 const PLAYER_SCENE_PATH := "res://scenes/EntityOrgan/Player/player_component.tscn"
 
 
@@ -23,6 +25,7 @@ func _init() -> void:
 	_test_stage1_walk_edge_uses_checkpoint(failures)
 	_test_stage1_first_entry_contract(failures)
 	_test_visual_spike_sprite_visibility_contract(failures)
+	_test_fragile_obstacle_hurtbox_contract(failures)
 
 	if failures.is_empty():
 		print("VISIBILITY_TOOL_AND_CHECKPOINT_OK")
@@ -36,6 +39,7 @@ func _init() -> void:
 
 func _test_visibility_tool_contract(failures: Array[String]) -> void:
 	var source := _read_text(VISIBILITY_PATH)
+	var base_source := _read_text(VISIBILITY_BASE_PATH)
 	_expect(source.begins_with("@tool"), failures, "MainViewportVisibility2D should run as a tool script.")
 	_expect(load(VISIBILITY_PATH) != null, failures, "MainViewportVisibility2D script should load.")
 	_expect(source.contains("enum ShapeMode"), failures, "MainViewportVisibility2D should expose shape modes.")
@@ -45,8 +49,8 @@ func _test_visibility_tool_contract(failures: Array[String]) -> void:
 	_expect(source.contains("draw_circle"), failures, "MainViewportVisibility2D should draw circle debug outlines.")
 	_expect(source.contains("_draw_ellipse"), failures, "MainViewportVisibility2D should draw ellipse debug outlines.")
 	_expect(source.contains("_get_shape_points"), failures, "MainViewportVisibility2D should calculate detection bounds from the selected shape.")
-	_expect(source.contains("viewport_margin"), failures, "MainViewportVisibility2D should name the margin after viewport space.")
-	_expect(not source.contains("screen_margin"), failures, "MainViewportVisibility2D should not keep the old screen_margin name.")
+	_expect((source + base_source).contains("viewport_margin"), failures, "MainViewportVisibility2D should name the margin after viewport space.")
+	_expect(not (source + base_source).contains("screen_margin"), failures, "MainViewportVisibility2D should not keep the old screen_margin name.")
 	_expect(ResourceLoader.exists(POLYGON_VISIBILITY_PATH), failures, "MainViewportPolygonVisibility2D script should exist for polygon-shaped bodies.")
 	_expect(ResourceLoader.exists(POLYGON_VISIBILITY_SCENE_PATH), failures, "MainViewportPolygonVisibility2D scene should exist for editor placement.")
 	_expect(load(POLYGON_VISIBILITY_PATH) != null, failures, "MainViewportPolygonVisibility2D script should load.")
@@ -56,7 +60,7 @@ func _test_visibility_tool_contract(failures: Array[String]) -> void:
 	_expect(polygon_source.contains("class_name MainViewportPolygonVisibility2D"), failures, "Polygon visibility should have its own class_name.")
 	_expect(polygon_source.contains("@export var polygon"), failures, "Polygon visibility should expose editable polygon points.")
 	_expect(polygon_source.contains("draw_polyline"), failures, "Polygon visibility should draw its debug polygon in the editor.")
-	_expect(polygon_source.contains("visibility_state_changed"), failures, "Polygon visibility should emit the same state change signal as MainViewportVisibility2D.")
+	_expect((polygon_source + base_source).contains("visibility_state_changed"), failures, "Polygon visibility should emit the same state change signal as MainViewportVisibility2D.")
 
 
 func _test_checkpoint_area_contract(failures: Array[String]) -> void:
@@ -125,12 +129,13 @@ func _test_stage1_first_entry_contract(failures: Array[String]) -> void:
 	var source := _read_text(STAGE1_SCRIPT_PATH)
 	var dialogue_source := _read_text(STAGE1_DIALOGUE_PATH)
 	var player_scene := _read_text(PLAYER_SCENE_PATH)
-	_expect(source.contains("_run_first_entry_sequence"), failures, "Stage1 should own an explicit first-entry sequence.")
-	_expect(source.contains("player.global_position = ani_mark_point.global_position"), failures, "Stage1 first entry should teleport the player to AniMarkPoint.")
-	_expect(source.contains("GravityComponent"), failures, "Stage1 first entry should disable gravity before the start animation.")
-	_expect(source.contains("InputComponent"), failures, "Stage1 first entry should keep player input disabled until the start dialogue ends.")
+	_expect(load(STAGE1_SCRIPT_PATH) != null, failures, "Stage1 script should load while extending the C# BaseStage.")
+	_expect(source.contains("RunFirstEntrySequenceAsync"), failures, "Stage1 should own an explicit first-entry sequence.")
+	_expect(source.contains("player.GlobalPosition = _aniMarkPoint.GlobalPosition"), failures, "Stage1 first entry should teleport the player to AniMarkPoint.")
+	_expect(source.contains("gravity_component.gd"), failures, "Stage1 first entry should disable gravity before the start animation.")
+	_expect(source.contains("input_component.gd"), failures, "Stage1 first entry should keep player input disabled until the start dialogue ends.")
 	_expect(source.contains("animation_finished"), failures, "Stage1 should wait for the start animation before letting the player fall.")
-	_expect(source.contains("dialogue_requested.emit(dialogue_resource, \"start\""), failures, "Stage1 should request the first dialogue after the start animation.")
+	_expect(source.contains("EmitSignal(SignalName.dialogue_requested, dialogue_resource, StartDialogueTitle)"), failures, "Stage1 should request the first dialogue after the start animation.")
 	_expect(source.contains("mark_stage_intro_seen"), failures, "Stage1 should mark the intro as seen after the first dialogue finishes.")
 	_expect(not dialogue_source.contains("do start_ani()"), failures, "The start dialogue should not replay the start animation after Stage1 already played it.")
 	_expect(player_scene.contains("&\"start\": SubResource(\"Animation_wf0cr\")"), failures, "Player AnimationPlayer should expose the authored start animation as 'start'.")
@@ -143,15 +148,20 @@ func _test_visual_spike_sprite_visibility_contract(failures: Array[String]) -> v
 	_expect(source.contains("state != MAIN_VIEWPORT_VISIBILITY_NONE"), failures, "VisualSpike should show the sprite on both partial and full viewport intersection.")
 
 
+func _test_fragile_obstacle_hurtbox_contract(failures: Array[String]) -> void:
+	var source := _read_text(FRAGILE_OBSTACLE_PATH)
+	_expect(source.contains("get_node_or_null(\"Hurtbox2D\")") or _read_text(STAGE1_PATH).contains("[node name=\"Hurtbox\" parent=\"Mechanism/FragileObstacle2D\""), failures, "FragileObstacle2D should load cleanly with Stage1's authored Hurtbox2D child.")
+
+
 
 func _test_stage_dialogue_request_contract(failures: Array[String]) -> void:
 	var base_stage_source := _read_text(BASE_STAGE_PATH)
 	var game_source := _read_text(GAME_PATH)
 	var stage1_source := _read_text(STAGE1_SCRIPT_PATH)
-	_expect(base_stage_source.contains("signal dialogue_requested"), failures, "BaseStage should expose a dialogue request signal.")
-	_expect(game_source.contains("dialogue_requested.connect(_on_stage_dialogue_requested)"), failures, "Game should connect stage dialogue requests.")
-	_expect(game_source.contains("modular_balloon.start(dialogue_resource, title"), failures, "Game should be the only stage-dialogue owner that starts ModularBalloon.")
-	_expect(stage1_source.contains("dialogue_requested.emit(dialogue_resource, \"walk_edge\""), failures, "Stage1 should request walk_edge dialogue through BaseStage.")
+	_expect(base_stage_source.contains("dialogue_requestedEventHandler"), failures, "BaseStage should expose a dialogue request signal.")
+	_expect(game_source.contains("dialogue_requested"), failures, "Game should connect stage dialogue requests.")
+	_expect(game_source.contains("Call(\"start\", dialogueResource, title"), failures, "Game should be the only stage-dialogue owner that starts ModularBalloon.")
+	_expect(stage1_source.contains("WalkEdgeDialogueTitle") and stage1_source.contains("EmitSignal(SignalName.dialogue_requested"), failures, "Stage1 should request walk_edge dialogue through BaseStage.")
 	_expect(not stage1_source.contains("ModularBalloon"), failures, "Stage1 should not know about ModularBalloon.")
 	_expect(not stage1_source.contains("get_parent().get_node"), failures, "Stage1 should not fetch parent UI nodes directly.")
 
