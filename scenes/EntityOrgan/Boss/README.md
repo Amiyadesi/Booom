@@ -78,3 +78,14 @@ res://scenes/EntityOrgan/Boss/particles/particle_dot.png
 4. **凸分解失败修复**：视觉多边形仍可抖动、塌缩、变流线型，但物理碰撞不再直接使用这些可能自交的点，而是使用稳定的凸多边形近似；死亡时也不再刷新碰撞多边形。
 5. **护卫不再挡 Boss 激光**：`boss_minion.gd` 的 `receive_hit()` 会检查攻击源阵营，非玩家阵营返回 `false`，因此 Boss 自己的激光/弹幕不会被护卫消耗。
 6. **护卫外观优化**：护卫现在是缩小版 Boss 风格：外层变色多边形 + 内核多边形；外层/内核颜色会跟随 Boss 当前颜色，护卫小激光继承 Boss 激光颜色并调淡。
+
+## 2026-05-04 Stage2 追逐战修订
+
+本版保留原 HSM 结构，只改各阶段行为参数与房间信号协作：
+
+1. **Phase1 教学阶段**：Boss 更慢地沿主视口边缘游荡，主要发慢速弹幕；仍只有 `PARTIAL` 可见时能受伤，75% 血量进入二阶段。
+2. **Phase2 穿窗冲刺**：Boss 保持视口边缘走位，每轮预警后连续两次穿窗冲刺；冲刺后硬直 1.5 秒，40% 血量进入三阶段。
+3. **Phase3 向上追逐**：Boss 改为向上飞行并由房间触发追逐区域；相机跟随 Boss，Q 键冷却由 `Game.set_camera_pause_cooldown_seconds(3.0)` 控制。
+4. **护卫保留但改位**：三阶段仍召唤护卫；`BossMinion` 新增 `BELOW_BOSS` 布阵，护卫排在 Boss 下方横排/微弧，避免直接堵住玩家和 Boss 之间的输出线。
+5. **房间负责场地**：`stage2_boss_arena.gd` 监听 Boss 信号，启动 `Phase3ChasePlatformSpawner`、提供三阶段死亡复活点、播放 Boss 坠落并开启出口。Boss 脚本不直接操作场地节点。
+6. **死亡滑道**：Boss 塌缩后保留实体下坠，房间生成 `BossFallTrail` 作为彩色安全滑道提示，最终启用 `ExitDoor` 通往 Stage3 占位。

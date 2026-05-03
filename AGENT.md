@@ -1,6 +1,6 @@
 # AGENT.md - Boundary Window 项目 AI 协作规则
 
-最后更新：2026-05-02
+最后更新：2026-05-04
 
 ## 协作原则
 
@@ -17,7 +17,7 @@
 - Godot 项目名：`Boundary Window`
 - 主入口：`scenes/Game/boot_strap.tscn`
 - 游戏主场景：`scenes/Game/Game.tscn`
-- 当前已有关卡：`scenes/Game/Stage/stage1.tscn`、`scenes/Game/Stage/stage2.tscn`
+- 当前已有关卡：`scenes/Game/Stage/stage1.tscn`、`scenes/Game/Stage/stage2.tscn`、最小出口占位 `scenes/Game/Stage/stage3.tscn`
 - 设计设定笔记：`D:\tools\obsidian\notes\littel-story\小故事的笔记\其他项目\Booom Jam\Boundary Window_设定_2026-04-28.md`
 - 项目内交接文档：`docs/current-state.md`
 
@@ -26,16 +26,19 @@
 - 启动 / 菜单 / 读档：`scripts/csharp/Game/BootStrap.cs`、`scripts/csharp/Game/Menu/Menu.cs`
 - 游戏总控：`scripts/csharp/Game/Game.cs`
 - 关卡基类与当前关卡脚本：`scripts/csharp/Game/BaseStage.cs`、`scripts/csharp/Game/Stage/Stage1.cs`、`scripts/csharp/Game/Stage/Stage2.cs`
-- 门传送：`scenes/StageOrgan/Interactables/door.gd`
-- 玩家组件：`scenes/EntityOrgan/Player/player_component.gd`
+- 门传送：`scripts/csharp/StageOrgan/Interactables/GameDoor.cs`
+- 玩家组件：`scripts/csharp/EntityOrgan/Player/PlayerComponent.cs`
 - 玩家状态协调：`scenes/ComponentOrgan/State/state_coordinator.gd`
 - 子窗口管理 / 鼠标穿透 / 窗口边界管理：`scripts/csharp/CoreOrgan/Window/WindowManager.cs`、`scripts/csharp/CoreOrgan/Window/GlobalClickThroughApi.cs`、`scripts/csharp/CoreOrgan/Window/WindowBoundsManager.cs`
 - 视口可见性基类：`scenes/CoreOrgan/Visibility/main_viewport_visibility_base_2d.gd`
-- 机关按钮：`scenes/StageOrgan/Interactables/mechanism_button_2d.gd`
-- 窗口机关按钮：`scenes/StageOrgan/Interactables/window_resize_button_2d.gd`
-- 眼睛观测组件：`scenes/StageOrgan/Interactables/eye_observed_state.gd`
+- 机关按钮：`scripts/csharp/StageOrgan/Interactables/MechanismButton2D.cs`
+- 窗口机关按钮：`scripts/csharp/StageOrgan/Interactables/WindowResizeButton2D.cs`
+- 眼睛观测组件：`scripts/csharp/StageOrgan/Interactables/EyeObservedState.cs`
 - 眼睛视觉组件：`scenes/StageOrgan/Interactables/eye_visual_2d.gd`
-- 关卡内存档点：`scenes/StageOrgan/Interactables/stage_checkpoint_area.gd`
+- 关卡内存档点：`scripts/csharp/StageOrgan/Interactables/StageCheckpointArea.cs`
+- Stage2 激光解锁物：`scenes/StageOrgan/Interactables/laser_unlock_pickup.tscn`
+- Stage2 多边形晶体：`scenes/StageOrgan/Obstacles/polygon_crystal.tscn`
+- Stage2 Boss 追逐平台：`scenes/StageOrgan/Interactables/boss_chase_eye_platform.tscn`、`scenes/Game/Stage/phase3_chase_platform_spawner.tscn`
 - 关卡状态保存：`addons/enhance_save_system/Modules/level_module.gd`
 - 玩家状态保存：`addons/enhance_save_system/Modules/player_module.gd`
 - 正常 / 异常退出状态：`addons/enhance_save_system/Modules/stats_module.gd`
@@ -53,6 +56,9 @@
 - 永久窗口变化保存在 `LevelModule` 当前关卡状态中，不做全局跨关卡永久效果。
 - PhantomCamera2D 使用插件自身 damping / lookahead，不叠加 Godot 原生相机平滑。
 - 空中冲刺结束要保留滞空手感，但必须释放跳跃曲线的 `NO_GRAVITY` 覆盖，让 `GravityComponent` 回到 `NORMAL`。不要强制塞一个立即下落速度。
+- Stage2 激光能力默认锁定，拾取 `LaserUnlockPickup` 后写入 `PlayerModule.custom["laser_unlocked"]`；右键激光逻辑由 `PlayerComponent.can_laser` 门槛控制。
+- Stage2 普通眼睛平台谜题仍使用 `EyeTeleportPoint`；Boss 三阶段追逐专用平台独立于点位系统，由 `Phase3ChasePlatformSpawner` 回收生成。
+- Polygon Boss 受击规则继续只认 `MainViewportPolygonVisibility2D.VisibilityState.PARTIAL`，不要改 `MainViewportVisibility` 判定本身。
 
 ## 视觉和 UI 约定
 
@@ -69,6 +75,9 @@
 & 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_player_combat_animation_contract.gd
 & 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_visibility_tool_and_checkpoint.gd
 & 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_menu_thanks_and_window_mechanisms.gd
+& 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_stage2_flow_contract.gd
+& 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_stage2_boss_arena_contract.gd
+& 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_laser_unlock_pickup_runtime.gd
 ```
 
 已知噪声：
@@ -84,4 +93,4 @@
 2. `docs/current-state.md`
 3. Obsidian 设定文档中的“当前实现状态（2026-04-29）”
 
-如果要继续做功能，优先推进 Stage1 的最小可玩闭环，而不是先扩第二关或 Boss 完整内容。
+如果要继续做功能，优先做 Stage2 实机走查与调参：检查浮空间距、激光解锁提示、晶体 PARTIAL 破坏窗口、Boss Phase3 追逐平台密度和坠落滑道手感。

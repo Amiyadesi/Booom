@@ -32,6 +32,12 @@ This is a meta-narrative platformer developed in Godot 4.6 (Forward Plus). The c
     - Hitbox2D components carry `damage` and `is_lethal` (for instant-kill traps) flags.
     - Player has a brief invulnerability period and blink effect after being hit.
     - **Laser System:** Controlled via shader parameters (`thickness`, `progress`, `color`) for smooth digital visuals and physics-aligned collisions.
+    - Stage2 laser starts locked; `LaserUnlockPickup` sets `PlayerModule.custom["laser_unlocked"]` and `PlayerComponent.can_laser`.
+- **Stage2 Systems (2026-05-04):**
+    - `stage2.tscn` is an authored floating-platform greybox with a visible bottom `LaserDeathZone`, laser unlock pickup, two checkpoints, eye-platform sections, polygon crystals, and a Boss arena entrance.
+    - `PolygonCrystal` only accepts melee or sustained player laser damage while `MainViewportVisibility2D` is `PARTIAL`.
+    - Boss Phase3 uses `Phase3ChasePlatformSpawner` and `BossChaseEyePlatform`; these chase platforms do not use `EyeTeleportPoint`.
+    - Boss defeat is handled by `Stage2BossArena`: the Boss collapses, falls, leaves `BossFallTrail`, returns camera control to the player, and enables an exit to minimal `stage3.tscn`.
 - **Save System:** Uses `addons/enhance_save_system` with custom modules:
     - `LevelModule`: Level-specific state storage (`levels[id].state`).
     - `PlayerModule`: Player position and stats.
@@ -60,4 +66,5 @@ Tests are run using the Godot console executable in headless mode.
 - `docs/current-state.md`: Detailed technical handoff and current objectives.
 - `project.godot`: Global project settings and autoloads.
 - `scripts/csharp/Game/Game.cs`: Main game logic controller.
-- `scenes/EntityOrgan/Player/player_component.gd`: Main player controller.
+- `scripts/csharp/EntityOrgan/Player/PlayerComponent.cs`: Main player controller.
+- `scripts/csharp/Game/Stage/Stage2.cs`: Stage2 setup, laser pickup wiring, and Phase3 respawn provider registration.

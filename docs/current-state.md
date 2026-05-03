@@ -1,10 +1,10 @@
 # Boundary Window 当前交接状态
 
-最后更新：2026-05-02
+最后更新：2026-05-04
 
 ## 当前目标
 
-完成 Stage1 的最小可玩教学闭环，完善 Stage2 的 Boss 战逻辑与眼睛平台交互，并探索最终 Boss 机制。
+Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段追逐、Boss 坠落滑道和 Stage3 占位出口已接入。下一步优先做 Stage2 实机走查、调参和演出打磨，再继续扩展 Stage3。
 
 ---
 
@@ -42,10 +42,22 @@
 ### 6. Boss 设计进化
 - **Boss 1 (Polygon Boss)**：
     - **HSM 架构**：逻辑完全解耦至独立状态脚本。
-    - **二阶段**：视口轨道环绕移动，蓄力时速度逐渐降低并变为流线型。
-    - **三阶段**：召唤 3 个激光护卫（只挡玩家激光），辅助攻击。
-    - **电影化死亡**：相机锁定、高频颤抖、向内塌缩消失。
+    - **Phase1**：视口边缘慢速游荡，只发慢速基础弹幕，用于教学“半进半出才能打”。
+    - **Phase2**：视口边缘游荡，4-6 秒一轮预警，连续两次穿窗冲刺，每次后 1.5 秒硬直。
+    - **Phase3**：向上追逐，相机跟随 Boss；Boss 向下/朝玩家方向发弹幕，三阶段 Q 键冷却按 3 秒处理。
+    - **护卫保留**：三阶段继续召唤护卫，但 `BossMinion` 改为 Boss 下方横排/微弧布阵，不再挡在 Boss 与玩家中间。
+    - **死亡演出**：Boss 先塌缩，再由 BossArena 接管实体下坠，留下彩色 `BossFallTrail`，出口门随后开启。
 - **Final Boss**：已搭建 HSM 骨架，预留“UI 欺骗”与“窗口挤压”接口。
+
+### 7. Stage2 质感雏形（2026-05-04）
+- `scenes/Game/Stage/stage2.tscn` 已扩为固定节点关卡：入口平台、眼睛平台+危险点、激光解锁、浮空隧道、晶体谜题、Boss 入口、Boss 房间、坠落滑道出口。
+- 底部新增可见 `LaserDeathZone`，用发光线和火花表达“跳空隙失败即死”，不再靠隐形坑。
+- 新增 `LaserUnlockPickup`：收集后调用 `PlayerComponent.unlock_laser()`，写入 `PlayerModule.custom["laser_unlocked"]`，播放 `laser_unlock` 音效，并请求 `stage2.dialogue` 的 `laser_unlock` 占位对白。
+- `PlayerComponent` 新增 `can_laser` 门槛；未解锁时右键不会出光束。
+- 新增 `PolygonCrystal`：挂 `MainViewportVisibility2D`，只有 `PARTIAL` 时接受伤害；近战立即破坏，玩家激光持续照射 1.5 秒破坏，`FULL/NONE` 只给无效反馈。
+- Stage2 普通谜题眼睛平台继续使用 `EyeTeleportPoint`；Boss Phase3 专用 `BossChaseEyePlatform` 不依赖点位，由 `Phase3ChasePlatformSpawner` 在 Boss 房间 x 范围内回收生成。
+- `Stage2BossArena` 负责三阶段场地扩展、追逐平台启动、三阶段临时复活点、Boss 坠落滑道、出口门开启；Boss 脚本只发信号，不直接操作场地。
+- 新增最小 `stage3.tscn` / `Stage3.cs`，用于 Stage2 出口可加载。
 
 ---
 
@@ -60,13 +72,16 @@
 | 观测光线 | 鼠标右键 | 消耗观测值；定格眼睛平台；远程攻击 | 第二关解锁 |
 | 扩展窗口 | F | 窗口扩展至 150%，消耗观测值 | 第三关解锁 |
 
+实现备注：观测光线默认锁定，Stage2 的 `LaserUnlockPickup` 写入 `PlayerModule.custom["laser_unlocked"]` 后由 `PlayerComponent.can_laser` 放行。
+
 ---
 
 ## 需要继续完成
 
-1. **Stage1 情感曲线串联**：按照“成长→恐惧→勇气→信任”的弧线摆放谜题与对话。
-2. **窗口状态保存**：完善 `LevelModule` 对子窗口位置/尺寸的永久记忆。
-3. **最终 Boss 机制开发**：实现“逻辑崩溃（假报错窗）”与“视窗重力”的具体逻辑。
+1. **Stage2 实机调参**：走完整段，重点看浮空平台间距、底部激光危险层可读性、激光解锁提示、晶体 PARTIAL 输出窗口、Boss Phase3 平台密度和坠落滑道速度。
+2. **Stage1 情感曲线串联**：继续把“成长→恐惧→勇气→信任”的弧线和正式谜题/对话摆放完整。
+3. **窗口状态保存**：继续完善 `LevelModule` 对子窗口位置/尺寸的永久记忆。
+4. **最终 Boss 机制开发**：实现“逻辑崩溃（假报错窗）”与“视窗重力”的具体逻辑。
 
 ---
 
@@ -80,6 +95,12 @@
 
 ## 验证记录
 
-2026-05-02 验证命令：
-`& 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_player_combat_animation_runtime.gd`
-OK 标记：`PLAYER_COMBAT_ANIMATION_RUNTIME_OK`
+2026-05-04：
+- `dotnet build Human.csproj`：通过，仍有项目既有 nullable warning。
+- `test_laser_unlock_pickup_runtime.gd`：输出 `LASER_UNLOCK_PICKUP_RUNTIME_OK`。
+- `test_stage2_flow_contract.gd`：输出 `STAGE2_FLOW_CONTRACT_OK`；单独实例化 Stage2 时会打印 PhantomCameraManager 单例缺失，这是脱离完整 Game 启动路径的测试噪声。
+- `test_stage2_boss_arena_contract.gd`：输出 `STAGE2_BOSS_ARENA_CONTRACT_OK`。
+- `test_polygon_crystal_runtime.gd`：输出 `POLYGON_CRYSTAL_RUNTIME_OK`。
+- `test_phase3_chase_platform_runtime.gd`：输出 `PHASE3_CHASE_PLATFORM_RUNTIME_OK`。
+- 回归验证：`test_player_combat_animation_runtime.gd` 输出 `PLAYER_COMBAT_ANIMATION_RUNTIME_OK`；`test_visibility_tool_and_checkpoint.gd` 输出 `VISIBILITY_TOOL_AND_CHECKPOINT_OK`；`test_audio_cues_contract.gd` 输出 `AUDIO_CUES_CONTRACT_OK`。
+- Godot 测试仍会输出 SoundManager bus warning / ObjectDB leak warning；部分测试会在 OK 标记后因清理警告返回非零，需要同时看 OK 标记和具体断言错误。
