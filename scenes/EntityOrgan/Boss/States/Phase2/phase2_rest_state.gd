@@ -8,7 +8,10 @@ func enter() -> void:
 	# 初次进入二阶段时外层会给一个很短的 0.25s 起手延迟；
 	# 从一套连冲结束进入休息时，recover_state 会设置完整休息时间。
 	if float(boss.get("_dash_rest_timer")) <= 0.0:
-		boss.set("_dash_rest_timer", boss.get("phase_2_dash_rest_seconds"))
+		if boss.has_method("_next_phase_2_dash_rest_seconds"):
+			boss.set("_dash_rest_timer", boss.call("_next_phase_2_dash_rest_seconds"))
+		else:
+			boss.set("_dash_rest_timer", boss.get("phase_2_dash_rest_seconds"))
 
 func physics_update(delta: float) -> void:
 	# 休息期间保留二阶段原本左右走位逻辑。

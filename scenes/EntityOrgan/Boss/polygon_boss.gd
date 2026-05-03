@@ -27,7 +27,7 @@ signal camera_pause_seal_requested(duration: float)
 @export var contact_damage: int = 1
 @export var contact_hit_interval: float = 0.5
 @export var arena_rect: Rect2 = Rect2(64.0, 64.0, 1152.0, 592.0)
-@export_range(40.0, 900.0, 5.0) var phase_1_speed: float = 120.0
+@export_range(40.0, 900.0, 5.0) var phase_1_speed: float = 96.0
 @export_range(40.0, 900.0, 5.0) var phase_2_speed: float = 300.0
 @export_range(40.0, 900.0, 5.0) var phase_3_speed: float = 185.0
 @export_range(0.0, 0.6, 0.01) var phase_speed_growth_per_phase: float = 0.12
@@ -100,13 +100,14 @@ func set_activated(active: bool) -> void:
 @export_group("Phase 2 Dash")
 @export_range(0.05, 1.5, 0.01, "suffix:s") var dash_pre_aim_seconds: float = 0.95
 @export_range(0.2, 4.0, 0.01, "suffix:s") var dash_seconds: float = 2.20
-@export_range(0.05, 2.0, 0.01, "suffix:s") var dash_recover_seconds: float = 0.70
+@export_range(0.05, 2.0, 0.01, "suffix:s") var dash_recover_seconds: float = 1.50
 @export_range(100.0, 1800.0, 10.0) var dash_speed: float = 640.0
 @export_range(0.0, 1.0, 0.01, "suffix:s") var dash_min_seconds: float = 0.22
 @export_range(0.0, 512.0, 1.0) var dash_outside_viewport_margin: float = 96.0
 
-@export_range(1, 5, 1) var phase_2_dash_combo_count: int = 3
-@export_range(0.1, 6.0, 0.05, "suffix:s") var phase_2_dash_rest_seconds: float = 1.60
+@export_range(1, 5, 1) var phase_2_dash_combo_count: int = 2
+@export_range(0.1, 6.0, 0.05, "suffix:s") var phase_2_dash_rest_seconds: float = 4.00
+@export_range(0.0, 4.0, 0.05, "suffix:s") var phase_2_dash_rest_variance_seconds: float = 2.00
 @export_range(0.03, 1.0, 0.01, "suffix:s") var phase_2_prepare_shot_interval: float = 0.34
 @export_range(0.0, 1.0, 0.01, "suffix:s") var phase_2_dash_commit_silence_seconds: float = 0.38
 
@@ -119,9 +120,9 @@ func set_activated(active: bool) -> void:
 @export_group("Attacks")
 @export var projectile_scene: PackedScene
 @export var laser_scene: PackedScene
-@export_range(0.15, 8.0, 0.05, "suffix:s") var attack_cooldown_phase_1: float = 1.25
-@export_range(0.15, 8.0, 0.05, "suffix:s") var attack_cooldown_phase_2: float = 0.78
-@export_range(0.15, 8.0, 0.05, "suffix:s") var attack_cooldown_phase_3: float = 0.55
+@export_range(0.15, 8.0, 0.05, "suffix:s") var attack_cooldown_phase_1: float = 2.50
+@export_range(0.15, 8.0, 0.05, "suffix:s") var attack_cooldown_phase_2: float = 1.80
+@export_range(0.15, 8.0, 0.05, "suffix:s") var attack_cooldown_phase_3: float = 0.95
 
 @export_group("Aimed Laser")
 @export_range(0.05, 4.0, 0.01, "suffix:s") var laser_warning_seconds: float = 0.72
@@ -155,8 +156,9 @@ func set_activated(active: bool) -> void:
 @export_group("Phase 3 Camera Hijack")
 @export var phase3_hijack_camera_permanently: bool = true
 @export_range(0.0, 4000.0, 10.0) var phase3_escape_right_limit: float = 2400.0
+@export_range(-4000.0, 1000.0, 10.0) var phase3_escape_top_limit: float = -1180.0
 @export_range(0.0, 512.0, 1.0) var phase3_camera_pause_lock_margin: float = 0.0
-@export var phase3_camera_anchor_offset: Vector2 = Vector2(-220.0, 0.0)
+@export var phase3_camera_anchor_offset: Vector2 = Vector2(0.0, 210.0)
 @export_range(0.0, 3.0, 0.05, "suffix:s") var phase3_stuck_grace_seconds: float = 0.8
 @export_range(0.2, 10.0, 0.05, "suffix:s") var phase3_camera_lock_break_seconds: float = 2.4
 @export_range(0.2, 10.0, 0.05, "suffix:s") var camera_pause_seal_seconds: float = 3.0
@@ -409,9 +411,9 @@ func _apply_damage(amount: int) -> void:
 		return
 
 	var next_phase := 1
-	if current_health <= int(max_health * 0.34):
+	if current_health <= int(max_health * 0.40):
 		next_phase = 3
-	elif current_health <= int(max_health * 0.67):
+	elif current_health <= int(max_health * 0.75):
 		next_phase = 2
 	if next_phase != phase:
 		phase = next_phase
@@ -484,8 +486,8 @@ func _defeat() -> void:
 	_death_tween.tween_property(self, "_death_jitter_power", 1.35, death_jitter_seconds * 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_death_tween.tween_interval(death_jitter_seconds * 0.65)
 	_death_tween.tween_property(self, "_death_jitter_power", 0.0, death_collapse_seconds * 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_death_tween.parallel().tween_property(self, "_death_collapse_ratio", 0.0, death_collapse_seconds).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	_death_tween.parallel().tween_property(self, "modulate:a", 0.0, death_collapse_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_death_tween.parallel().tween_property(self, "_death_collapse_ratio", 0.38, death_collapse_seconds).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	_death_tween.parallel().tween_property(self, "modulate:a", 0.72, death_collapse_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_death_tween.tween_callback(_finish_death_sequence)
 
 func _focus_camera_on_boss() -> void:
@@ -520,12 +522,11 @@ func _update_death_animation(delta: float) -> void:
 
 func _finish_death_sequence() -> void:
 	_death_animating = false
-	if return_camera_to_player_after_death and _camera != null and _player != null:
-		if _camera.has_method("set_follow_target"):
-			_camera.call("set_follow_target", _player)
-		else:
-			_set_camera_follow_target(_player)
 	boss_defeated.emit()
+	# The arena owns the physical fall and final camera handoff.
+
+
+func finish_fall_cleanup() -> void:
 	queue_free()
 #endregion
 
@@ -552,11 +553,13 @@ func _update_phase_motion(delta: float) -> void:
 			_update_phase_3_escape_motion(delta, _get_laser_attack_move_scale())
 
 func _get_phase_1_target() -> Vector2:
+	var viewport_rect := _get_current_viewport_world_rect()
+	var outside_offset := body_radius * 0.72
 	var targets := [
-		arena_rect.position + Vector2(arena_rect.size.x - 120.0, 96.0),
-		arena_rect.position + Vector2(120.0, 96.0),
-		arena_rect.position + Vector2(120.0, arena_rect.size.y - 96.0),
-		arena_rect.position + Vector2(arena_rect.size.x - 120.0, arena_rect.size.y - 96.0),
+		Vector2(viewport_rect.end.x + outside_offset, viewport_rect.position.y + viewport_rect.size.y * 0.28),
+		Vector2(viewport_rect.position.x + viewport_rect.size.x * 0.72, viewport_rect.position.y - outside_offset),
+		Vector2(viewport_rect.position.x - outside_offset, viewport_rect.position.y + viewport_rect.size.y * 0.66),
+		Vector2(viewport_rect.position.x + viewport_rect.size.x * 0.32, viewport_rect.end.y + outside_offset),
 	]
 	var target: Vector2 = targets[_edge_target_index]
 	if global_position.distance_to(target) < 12.0:
@@ -616,6 +619,9 @@ func _get_laser_attack_move_scale() -> float:
 	return 1.0
 #endregion
 
+func _next_phase_2_dash_rest_seconds() -> float:
+	return phase_2_dash_rest_seconds + randf_range(0.0, maxf(phase_2_dash_rest_variance_seconds, 0.0))
+
 #region 二阶段冲刺：弹幕准备 -> 连续冲刺两次 -> 休息
 func _update_dash(delta: float) -> void:
 	if phase != 2:
@@ -664,7 +670,7 @@ func _update_dash(delta: float) -> void:
 				else:
 					_dash_state = DASH_NONE
 					_shape_mode = SHAPE_NORMAL
-					_dash_rest_timer = phase_2_dash_rest_seconds
+					_dash_rest_timer = _next_phase_2_dash_rest_seconds()
 
 func _finish_dash_move() -> void:
 	_hide_dash_warning_line()
@@ -748,42 +754,26 @@ func _update_phase_3_escape_motion(delta: float, move_scale: float = 1.0) -> voi
 		_begin_phase3_escape()
 	_phase3_elapsed += delta
 
-	var lock_x := _get_phase3_camera_pause_lock_x()
 	var camera_paused := _is_camera_process_paused()
-
-	if (camera_paused
-			and _phase3_elapsed >= phase3_stuck_grace_seconds
-			and global_position.x >= lock_x
-			and _phase3_pause_break_cooldown <= 0.0):
-		global_position.x = lock_x
-		_phase3_stuck = true
+	if camera_paused and _phase3_elapsed >= phase3_stuck_grace_seconds and _phase3_pause_break_cooldown <= 0.0:
 		_phase3_stuck_timer += delta
-		if not _phase3_stuck_signal_sent:
-			_phase3_stuck_signal_sent = true
-			phase3_boss_stuck_at_camera_border.emit(global_position)
-
-		_stop_laser_now()
-		_attack_mode = ATTACK_NONE
-		_attack_cooldown = minf(_attack_cooldown, 0.2)
-
 		if _phase3_stuck_timer >= phase3_camera_lock_break_seconds:
 			_break_camera_pause_lock_with_shockwave()
 		return
 
-	if _phase3_stuck:
-		_phase3_stuck = false
-		_phase3_stuck_timer = 0.0
-		_phase3_stuck_signal_sent = false
-		phase3_boss_unstuck.emit()
+	_phase3_stuck = false
+	_phase3_stuck_timer = 0.0
+	_phase3_stuck_signal_sent = false
 
 	if move_scale <= 0.0:
 		return
-	var target_y := global_position.y
+	var target_x := arena_rect.get_center().x
 	if _player != null:
-		target_y = clampf(_player.global_position.y - 90.0, arena_rect.position.y + 72.0, arena_rect.end.y - 72.0)
+		target_x = clampf(_player.global_position.x, arena_rect.position.x + body_radius, arena_rect.end.x - body_radius)
 	var speed := phase_3_speed * _get_phase_speed_multiplier()
-	global_position.x += speed * move_scale * delta
-	global_position.y = move_toward(global_position.y, target_y, speed * 0.72 * move_scale * delta)
+	var vertical_target := maxf(global_position.y - 96.0, phase3_escape_top_limit)
+	global_position.y = move_toward(global_position.y, vertical_target, speed * move_scale * delta)
+	global_position.x = move_toward(global_position.x, target_x, speed * 0.42 * move_scale * delta)
 
 func _get_phase3_camera_pause_lock_x() -> float:
 	var viewport := get_viewport()
@@ -794,6 +784,8 @@ func _get_phase3_camera_pause_lock_x() -> float:
 	return arena_rect.end.x - phase3_camera_pause_lock_margin
 
 func _is_camera_process_paused() -> bool:
+	if _camera != null and _camera.process_mode == Node.PROCESS_MODE_DISABLED:
+		return true
 	var game_camera := _get_game_camera_node()
 	return game_camera != null and game_camera.process_mode == Node.PROCESS_MODE_DISABLED
 
@@ -880,10 +872,7 @@ func _start_next_attack() -> void:
 	_attack_sequence_index += 1
 
 	if phase == 1:
-		if _attack_sequence_index % 3 == 0:
-			_begin_laser_attack()
-		else:
-			_begin_projectile_warning()
+		_begin_projectile_warning()
 	elif phase == 2:
 		_attack_mode = ATTACK_NONE
 		_set_next_attack_cooldown()
@@ -964,7 +953,7 @@ func _fire_polygon_barrage() -> void:
 	var speed := _get_projectile_speed()
 	match phase:
 		1:
-			_fire_aimed_projectile_fan(5, speed, deg_to_rad(projectile_fan_spread_degrees), true)
+			_fire_aimed_projectile_fan(3, speed, deg_to_rad(32.0), true)
 		2:
 			_fire_aimed_projectile_fan(3, speed, deg_to_rad(24.0), true)
 		_:

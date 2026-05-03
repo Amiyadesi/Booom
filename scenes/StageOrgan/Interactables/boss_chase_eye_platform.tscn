@@ -1,0 +1,38 @@
+[gd_scene format=3 uid="uid://b246t4nhukqmk"]
+
+[ext_resource type="Script" path="res://scenes/StageOrgan/Interactables/boss_chase_eye_platform.gd" id="1_script"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_platform"]
+size = Vector2(132, 24)
+
+[node name="BossChaseEyePlatform" type="StaticBody2D"]
+collision_layer = 64
+collision_mask = 2
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_platform")
+
+[node name="VisualRoot" type="Node2D" parent="."]
+
+[node name="Body" type="Polygon2D" parent="VisualRoot"]
+color = Color(0.09, 0.13, 0.18, 0.96)
+polygon = PackedVector2Array(-72, -14, 72, -14, 88, 0, 72, 14, -72, 14, -88, 0)
+
+[node name="Eye" type="Polygon2D" parent="VisualRoot"]
+material = SubResource("CanvasItemMaterial_add")
+color = Color(0.25, 0.95, 1, 0.82)
+polygon = PackedVector2Array(-32, 0, -16, -11, 0, -14, 16, -11, 32, 0, 16, 11, 0, 14, -16, 11)
+
+[node name="Pupil" type="Polygon2D" parent="VisualRoot"]
+color = Color(0.02, 0.03, 0.05, 0.95)
+polygon = PackedVector2Array(0, -8, 7, 0, 0, 8, -7, 0)
+
+[node name="GlowLine" type="Line2D" parent="VisualRoot"]
+material = SubResource("CanvasItemMaterial_add")
+points = PackedVector2Array(-82, 0, 82, 0)
+width = 3.0
+default_color = Color(0.35, 1, 1, 0.28)

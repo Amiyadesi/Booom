@@ -1,0 +1,45 @@
+[gd_scene format=3 uid="uid://dssfsyh7wxs6a"]
+
+[ext_resource type="Script" path="res://scenes/StageOrgan/Interactables/laser_unlock_pickup.gd" id="1_script"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_glow"]
+blend_mode = 1
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_pickup"]
+radius = 42.0
+
+[node name="LaserUnlockPickup" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_pickup")
+
+[node name="VisualRoot" type="Node2D" parent="."]
+
+[node name="Halo" type="Polygon2D" parent="VisualRoot"]
+material = SubResource("CanvasItemMaterial_glow")
+color = Color(0.18, 0.9, 1, 0.22)
+polygon = PackedVector2Array(0, -38, 22, -22, 38, 0, 22, 22, 0, 38, -22, 22, -38, 0, -22, -22)
+
+[node name="Shell" type="Polygon2D" parent="VisualRoot"]
+color = Color(0.12, 0.22, 0.32, 0.9)
+polygon = PackedVector2Array(0, -28, 24, -10, 18, 22, -18, 22, -24, -10)
+
+[node name="Core" type="Polygon2D" parent="VisualRoot"]
+material = SubResource("CanvasItemMaterial_glow")
+color = Color(0.45, 1, 1, 0.94)
+polygon = PackedVector2Array(0, -16, 13, 0, 0, 16, -13, 0)
+
+[node name="BeamHint" type="Line2D" parent="VisualRoot"]
+material = SubResource("CanvasItemMaterial_glow")
+points = PackedVector2Array(-34, 0, 34, 0)
+width = 3.0
+default_color = Color(0.65, 1, 1, 0.62)
+
+[node name="Prompt" type="Label" parent="."]
+position = Vector2(-13, -76)
+theme_override_colors/font_color = Color(0.78, 1, 1, 0.9)
+text = "E"
+horizontal_alignment = 1

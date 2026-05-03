@@ -28,10 +28,15 @@ signal camera_pause_sealed(duration: float)
 @onready var boss_health_bar: ProgressBar = %BossHealthBar
 @onready var bounds: Node2D = get_node_or_null("Bounds") as Node2D
 @onready var boss_hud: CanvasLayer = $BossHud
+@onready var phase3_chase_platform_spawner: Node = get_node_or_null("Phase3ChasePlatformSpawner")
+@onready var boss_fall_trail: Node = get_node_or_null("BossFallTrail")
+@onready var exit_door: Area2D = get_node_or_null("ExitDoor") as Area2D
 
 var _player: Node2D
 var _camera: Node
 var _walls_opened := false
+var _phase3_active := false
+var _defeat_sequence_started := false
 
 
 
@@ -53,6 +58,12 @@ func _ready() -> void:
 		modulate.a = 0.0
 		boss_hud.hide()
 		process_mode = PROCESS_MODE_DISABLED
+
+	if phase3_chase_platform_spawner != null and phase3_chase_platform_spawner.has_method("deactivate"):
+		phase3_chase_platform_spawner.call("deactivate")
+	if boss_fall_trail != null and boss_fall_trail.has_method("activate"):
+		boss_fall_trail.call("activate", false)
+	_set_exit_door_enabled(false)
 
 
 func setup(player: Node2D, camera: Node) -> void:
@@ -97,10 +108,14 @@ func _on_boss_phase_changed(phase: int) -> void:
 			boss_health_bar.modulate = Color(1.0, 0.82, 0.55, 1.0)
 		_:
 			boss_health_bar.modulate = Color(0.82, 0.7, 1.0, 1.0)
+			_begin_phase3_chase()
 
 
 func _on_boss_defeated() -> void:
-	boss_defeated.emit()
+	if _defeat_sequence_started:
+		return
+	_defeat_sequence_started = true
+	_play_boss_fall_sequence()
 #endregion
 
 
@@ -119,13 +134,8 @@ func _on_phase3_arena_open_requested() -> void:
 
 
 func _open_arena_walls() -> void:
-	# 如果你想只开右墙，就只保留 RightWall 那一条。
-	# 现在是“四周墙壁打开”：上下左右都往外移动，并可选关闭碰撞。
 	var wall_offsets := {
-		"Bounds/Ceiling": Vector2(0.0, -wall_open_distance),
-		"Bounds/Floor": Vector2(0.0, wall_open_distance),
-		"Bounds/LeftWall": Vector2(-wall_open_distance, 0.0),
-		"Bounds/RightWall": Vector2(wall_open_distance, 0.0),
+		"Bounds/Ceiling": Vector2(0.0, -wall_open_distance * 3.0),
 	}
 	var tween := create_tween()
 	for path in wall_offsets.keys():
@@ -134,7 +144,7 @@ func _open_arena_walls() -> void:
 			continue
 		if disable_wall_collision_when_open:
 			_set_collision_enabled_recursive(wall, false)
-		tween.parallel().tween_property(wall, "position", wall.global_position + wall_offsets[path], wall_open_seconds).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		tween.parallel().tween_property(wall, "position", wall.position + wall_offsets[path], wall_open_seconds).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 		# 视觉淡一点，让玩家知道这里已经开了。
 		var visual := wall.get_node_or_null("Visual") as CanvasItem
 		if visual != null:
@@ -144,7 +154,7 @@ func _open_arena_walls() -> void:
 func _set_collision_enabled_recursive(root: Node, enabled: bool) -> void:
 	for child in root.get_children():
 		if child is CollisionShape2D:
-			child.set_deferred("disabled", true)
+			child.set_deferred("disabled", not enabled)
 		_set_collision_enabled_recursive(child, enabled)
 #endregion
 
@@ -179,4 +189,110 @@ func _on_boss_shockwave_fired(_position: Vector2, _radius: float) -> void:
 	pass
 
 
+#endregion
+
+
+# =============================================================================
+#region Phase3 chase / defeat slide
+# =============================================================================
+func _begin_phase3_chase() -> void:
+	if _phase3_active:
+		return
+	_phase3_active = true
+	if phase3_chase_platform_spawner != null and phase3_chase_platform_spawner.has_method("activate"):
+		phase3_chase_platform_spawner.call("activate")
+	var game := get_tree().get_first_node_in_group("game")
+	if game != null and game.has_method("set_camera_pause_cooldown_seconds"):
+		game.call("set_camera_pause_cooldown_seconds", 3.0)
+
+
+func get_phase3_respawn_position(player_node: Node = null) -> Vector2:
+	if not _phase3_active or phase3_chase_platform_spawner == null:
+		return Vector2.ZERO
+	var target_position := Vector2.ZERO
+	if boss != null and is_instance_valid(boss):
+		target_position = boss.global_position
+	elif player_node is Node2D:
+		target_position = (player_node as Node2D).global_position
+	else:
+		target_position = global_position + Vector2(640.0, 240.0)
+
+	var nearest: Node2D = null
+	if phase3_chase_platform_spawner.has_method("get_nearest_platform_to"):
+		nearest = phase3_chase_platform_spawner.call("get_nearest_platform_to", target_position) as Node2D
+	if nearest != null:
+		return nearest.global_position + Vector2(0.0, -58.0)
+	return target_position + Vector2(0.0, 138.0)
+
+
+func _play_boss_fall_sequence() -> void:
+	_phase3_active = false
+	if phase3_chase_platform_spawner != null and phase3_chase_platform_spawner.has_method("deactivate"):
+		phase3_chase_platform_spawner.call("deactivate")
+
+	var fall_start := global_position + Vector2(640.0, 180.0)
+	if boss != null and is_instance_valid(boss):
+		fall_start = boss.global_position
+	var fall_end := global_position + Vector2(720.0, 770.0)
+
+	if boss_fall_trail != null:
+		if boss_fall_trail.has_method("set_trail"):
+			boss_fall_trail.call("set_trail", fall_start, fall_end)
+		if boss_fall_trail.has_method("activate"):
+			boss_fall_trail.call("activate", true)
+
+	if boss != null and is_instance_valid(boss):
+		_set_camera_follow_target(boss)
+		var fall_tween := create_tween()
+		fall_tween.set_parallel()
+		fall_tween.tween_property(boss, "global_position", fall_end, 1.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		fall_tween.tween_property(boss, "rotation", boss.rotation + TAU * 1.5, 1.2).set_trans(Tween.TRANS_SINE)
+		await fall_tween.finished
+		if boss != null and is_instance_valid(boss) and boss.has_method("finish_fall_cleanup"):
+			boss.call("finish_fall_cleanup")
+		elif boss != null and is_instance_valid(boss):
+			boss.queue_free()
+	else:
+		await get_tree().create_timer(0.4).timeout
+
+	if _player != null:
+		_set_camera_follow_target(_player)
+
+	var game := get_tree().get_first_node_in_group("game")
+	if game != null and game.has_method("set_camera_pause_cooldown_seconds"):
+		game.call("set_camera_pause_cooldown_seconds", 0.0)
+
+	_set_exit_door_enabled(true)
+	boss_defeated.emit()
+
+
+func _set_exit_door_enabled(enabled: bool) -> void:
+	if exit_door == null:
+		return
+	exit_door.visible = enabled
+	exit_door.monitoring = enabled
+	exit_door.monitorable = enabled
+	exit_door.process_mode = PROCESS_MODE_INHERIT if enabled else PROCESS_MODE_DISABLED
+	var shape := exit_door.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if shape != null:
+		shape.disabled = not enabled
+
+
+func _set_camera_follow_target(target: Node) -> void:
+	if _camera == null or target == null:
+		return
+	if _camera.has_method("set_follow_target"):
+		_camera.call("set_follow_target", target)
+		return
+	if _object_has_property(_camera, "follow_target"):
+		_camera.set("follow_target", target)
+
+
+func _object_has_property(object: Object, property_name: String) -> bool:
+	if object == null:
+		return false
+	for info in object.get_property_list():
+		if String(info.get("name", "")) == property_name:
+			return true
+	return false
 #endregion

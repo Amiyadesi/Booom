@@ -1,12 +1,18 @@
 [gd_scene format=4 uid="uid://cmcyas3n5de1x"]
 
 [ext_resource type="PackedScene" uid="uid://cjm0ubt3e76uo" path="res://scenes/Game/Stage/base_stage.tscn" id="1_xmjgk"]
-[ext_resource type="Script" path="res://scripts/csharp/Game/Stage/Stage2.cs" id="2_y5kf2"]
+[ext_resource type="Script" uid="uid://cvaxllkeuk8i2" path="res://scripts/csharp/Game/Stage/Stage2.cs" id="2_y5kf2"]
 [ext_resource type="Script" uid="uid://bhexx6mj1xv3q" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="3_35sra"]
 [ext_resource type="Resource" uid="uid://bo0qv4pck42f4" path="res://addons/dialogue_manager/dialogue_file/stage2.dialogue" id="3_taran"]
 [ext_resource type="Script" uid="uid://8umksf8e80fw" path="res://addons/phantom_camera/scripts/resources/tween_resource.gd" id="4_taran"]
 [ext_resource type="PackedScene" uid="uid://ry8self3hw8v" path="res://scenes/StageOrgan/Interactables/Door.tscn" id="5_n5q28"]
 [ext_resource type="PackedScene" uid="uid://bdjnv5qccogvw" path="res://scenes/Game/Stage/Stage2BossArena.tscn" id="6_boss_arena"]
+[ext_resource type="PackedScene" path="res://scenes/StageOrgan/Obstacles/laser_death_zone.tscn" id="7_death_zone"]
+[ext_resource type="PackedScene" path="res://scenes/StageOrgan/Interactables/laser_unlock_pickup.tscn" id="8_laser_pickup"]
+[ext_resource type="PackedScene" uid="uid://bir2e5p4a2s5l" path="res://scenes/StageOrgan/Interactables/eye_teleport_platform.tscn" id="9_eye_platform"]
+[ext_resource type="PackedScene" uid="uid://bcwp4v00admoy" path="res://scenes/StageOrgan/Interactables/eye_teleport_point.tscn" id="10_eye_point"]
+[ext_resource type="PackedScene" path="res://scenes/StageOrgan/Obstacles/polygon_crystal.tscn" id="11_crystal"]
+[ext_resource type="Script" uid="uid://cby5fgvwmnnbb" path="res://scripts/csharp/StageOrgan/Interactables/StageCheckpointArea.cs" id="12_checkpoint"]
 
 [sub_resource type="Resource" id="Resource_skwbd"]
 script = ExtResource("4_taran")
@@ -15,7 +21,13 @@ script = ExtResource("4_taran")
 size = Vector2(5201, 712)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_boss_trigger"]
-size = Vector2(64, 720)
+size = Vector2(96, 720)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_float_platform"]
+size = Vector2(192, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_checkpoint"]
+size = Vector2(120, 180)
 
 [node name="Stage2" unique_id=1768956989 node_paths=PackedStringArray("doors") instance=ExtResource("1_xmjgk")]
 script = ExtResource("2_y5kf2")
@@ -48,20 +60,230 @@ position = Vector2(2590.5, 357)
 shape = SubResource("RectangleShape2D_5lpxs")
 debug_color = Color(0, 0.6, 0.69803923, 0)
 
+[node name="FloatingPlatforms" type="Node2D" parent="."]
+
+[node name="EntryLedge" type="StaticBody2D" parent="FloatingPlatforms"]
+position = Vector2(242, 584)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/EntryLedge"]
+shape = SubResource("RectangleShape2D_float_platform")
+
+[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/EntryLedge"]
+color = Color(0.1, 0.14, 0.18, 1)
+polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
+
+[node name="EyeSpikeLedgeA" type="StaticBody2D" parent="FloatingPlatforms"]
+position = Vector2(536, 482)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/EyeSpikeLedgeA"]
+shape = SubResource("RectangleShape2D_float_platform")
+
+[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/EyeSpikeLedgeA"]
+color = Color(0.1, 0.14, 0.18, 1)
+polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
+
+[node name="UnlockLedge" type="StaticBody2D" parent="FloatingPlatforms"]
+position = Vector2(942, 540)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/UnlockLedge"]
+shape = SubResource("RectangleShape2D_float_platform")
+
+[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/UnlockLedge"]
+color = Color(0.12, 0.16, 0.21, 1)
+polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
+
+[node name="TunnelStepA" type="StaticBody2D" parent="FloatingPlatforms"]
+position = Vector2(1330, 430)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/TunnelStepA"]
+shape = SubResource("RectangleShape2D_float_platform")
+
+[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/TunnelStepA"]
+color = Color(0.08, 0.13, 0.17, 1)
+polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
+
+[node name="TunnelStepB" type="StaticBody2D" parent="FloatingPlatforms"]
+position = Vector2(1750, 356)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/TunnelStepB"]
+shape = SubResource("RectangleShape2D_float_platform")
+
+[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/TunnelStepB"]
+color = Color(0.08, 0.13, 0.17, 1)
+polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
+
+[node name="TunnelStepC" type="StaticBody2D" parent="FloatingPlatforms"]
+position = Vector2(2170, 470)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/TunnelStepC"]
+shape = SubResource("RectangleShape2D_float_platform")
+
+[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/TunnelStepC"]
+color = Color(0.08, 0.13, 0.17, 1)
+polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
+
+[node name="CrystalApproach" type="StaticBody2D" parent="FloatingPlatforms"]
+position = Vector2(2530, 388)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/CrystalApproach"]
+shape = SubResource("RectangleShape2D_float_platform")
+
+[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/CrystalApproach"]
+color = Color(0.12, 0.12, 0.19, 1)
+polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
+
+[node name="BossEntryLedge" type="StaticBody2D" parent="FloatingPlatforms"]
+position = Vector2(3240, 544)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/BossEntryLedge"]
+shape = SubResource("RectangleShape2D_float_platform")
+
+[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/BossEntryLedge"]
+color = Color(0.14, 0.13, 0.18, 1)
+polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
+
+[node name="Hazards" type="Node2D" parent="."]
+
+[node name="LaserDeathZone" parent="Hazards" instance=ExtResource("7_death_zone")]
+position = Vector2(2500, 776)
+
+[node name="LaserUnlockPickup" parent="Mechanism" index="0" instance=ExtResource("8_laser_pickup")]
+position = Vector2(942, 480)
+dialogue_title = "laser_unlock"
+
+[node name="CheckpointAfterEyeSpikes" type="Area2D" parent="Mechanism" index="1"]
+position = Vector2(840, 488)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("12_checkpoint")
+checkpoint_id = &"stage2_after_eye_spikes"
+level_id = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/CheckpointAfterEyeSpikes"]
+shape = SubResource("RectangleShape2D_checkpoint")
+
+[node name="CheckpointAfterCrystalPuzzle" type="Area2D" parent="Mechanism" index="2"]
+position = Vector2(2960, 390)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("12_checkpoint")
+checkpoint_id = &"stage2_after_crystal_puzzle"
+level_id = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/CheckpointAfterCrystalPuzzle"]
+shape = SubResource("RectangleShape2D_checkpoint")
+
+[node name="PolygonCrystal01" parent="Mechanism" index="3" instance=ExtResource("11_crystal")]
+position = Vector2(2440, 312)
+
+[node name="PolygonCrystal02" parent="Mechanism" index="4" instance=ExtResource("11_crystal")]
+position = Vector2(2760, 248)
+rotation = 0.32
+
+[node name="Stage2EyePlatforms" type="Node2D" parent="Mechanism" index="5"]
+
+[node name="EyePlatformPre01" parent="Mechanism/Stage2EyePlatforms" instance=ExtResource("9_eye_platform")]
+position = Vector2(482, 398)
+teleport_point_id = &"stage2_pre_01"
+
+[node name="EyePlatformPre02" parent="Mechanism/Stage2EyePlatforms" instance=ExtResource("9_eye_platform")]
+position = Vector2(690, 336)
+teleport_point_id = &"stage2_pre_02"
+
+[node name="EyePlatformTunnel01" parent="Mechanism/Stage2EyePlatforms" instance=ExtResource("9_eye_platform")]
+position = Vector2(1420, 336)
+teleport_point_id = &"stage2_tunnel_01"
+
+[node name="EyePlatformTunnel02" parent="Mechanism/Stage2EyePlatforms" instance=ExtResource("9_eye_platform")]
+position = Vector2(1780, 272)
+teleport_point_id = &"stage2_tunnel_02"
+
+[node name="EyePlatformTunnel03" parent="Mechanism/Stage2EyePlatforms" instance=ExtResource("9_eye_platform")]
+position = Vector2(2130, 378)
+teleport_point_id = &"stage2_tunnel_03"
+
+[node name="EyePlatformCrystal" parent="Mechanism/Stage2EyePlatforms" instance=ExtResource("9_eye_platform")]
+position = Vector2(2680, 340)
+teleport_point_id = &"stage2_crystal_01"
+
+[node name="Stage2EyeTeleportPoints" type="Node2D" parent="Mechanism" index="6"]
+
+[node name="Pre01Safe" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+position = Vector2(482, 398)
+point_id = &"stage2_pre_01"
+
+[node name="Pre01DangerA" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+position = Vector2(548, 642)
+point_id = &"stage2_pre_01"
+
+[node name="Pre01DangerB" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+position = Vector2(708, 642)
+point_id = &"stage2_pre_01"
+
+[node name="Pre02Safe" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+position = Vector2(690, 336)
+point_id = &"stage2_pre_02"
+
+[node name="Pre02DangerA" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+position = Vector2(820, 656)
+point_id = &"stage2_pre_02"
+
+[node name="Pre02DangerB" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+position = Vector2(612, 650)
+point_id = &"stage2_pre_02"
+
+[node name="Tunnel01Middle" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+position = Vector2(1420, 336)
+point_id = &"stage2_tunnel_01"
+
+[node name="Tunnel01DangerTop" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+position = Vector2(1510, 118)
+point_id = &"stage2_tunnel_01"
+
+[node name="Tunnel01DangerBottom" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+position = Vector2(1510, 648)
+point_id = &"stage2_tunnel_01"
+
+[node name="Tunnel02Middle" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+position = Vector2(1780, 272)
+point_id = &"stage2_tunnel_02"
+
+[node name="Tunnel02DangerTop" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+position = Vector2(1890, 112)
+point_id = &"stage2_tunnel_02"
+
+[node name="Tunnel02DangerBottom" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+position = Vector2(1890, 652)
+point_id = &"stage2_tunnel_02"
+
+[node name="Tunnel03Middle" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+position = Vector2(2130, 378)
+point_id = &"stage2_tunnel_03"
+
+[node name="Tunnel03DangerTop" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+position = Vector2(2240, 116)
+point_id = &"stage2_tunnel_03"
+
+[node name="Tunnel03DangerBottom" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+position = Vector2(2240, 646)
+point_id = &"stage2_tunnel_03"
+
+[node name="CrystalSafeAfterBreak" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+position = Vector2(2680, 340)
+point_id = &"stage2_crystal_01"
+
+[node name="CrystalBlockedByCrystal" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+position = Vector2(2440, 312)
+point_id = &"stage2_crystal_01"
+
 [node name="Stage2BossArena" parent="." index="4" unique_id=1302749417 instance=ExtResource("6_boss_arena")]
-open_walls_on_phase3 = true
-wall_open_seconds = 0.45
-wall_open_distance = 120.0
-disable_wall_collision_when_open = true
+position = Vector2(3568, -21)
 
 [node name="Door" parent="." index="5" unique_id=1607411992 instance=ExtResource("5_n5q28")]
 position = Vector2(96, 583)
-door_id = &"stage2_entry"
-target_door_id = &"stage1_exit"
-spawn_offset = Vector2(96, 0)
 
 [node name="BossArenaTrigger" type="Area2D" parent="." index="6" unique_id=987654321]
-position = Vector2(400, 360)
+position = Vector2(3424, 360)
 collision_layer = 0
 collision_mask = 2
 

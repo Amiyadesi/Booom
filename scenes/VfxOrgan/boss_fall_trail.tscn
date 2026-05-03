@@ -1,0 +1,56 @@
+[gd_scene format=3 uid="uid://cqm1qghgsxwlf"]
+
+[ext_resource type="Script" path="res://scenes/VfxOrgan/boss_fall_trail.gd" id="1_script"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_trail"]
+size = Vector2(80, 720)
+
+[sub_resource type="Curve" id="Curve_particles"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_particles"]
+curve = SubResource("Curve_particles")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_trail"]
+particle_flag_disable_z = true
+spread = 70.0
+initial_velocity_min = 20.0
+initial_velocity_max = 120.0
+gravity = Vector3(0, 0, 0)
+scale_min = 0.05
+scale_max = 0.2
+scale_curve = SubResource("CurveTexture_particles")
+color = Color(0.45, 0.95, 1, 0.72)
+
+[node name="BossFallTrail" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_trail")
+
+[node name="GlowLine" type="Line2D" parent="."]
+material = SubResource("CanvasItemMaterial_add")
+points = PackedVector2Array(0, 0, 0, 720)
+width = 72.0
+default_color = Color(0.32, 0.85, 1, 0.18)
+begin_cap_mode = 2
+end_cap_mode = 2
+
+[node name="CoreLine" type="Line2D" parent="."]
+material = SubResource("CanvasItemMaterial_add")
+points = PackedVector2Array(0, 0, 0, 720)
+width = 18.0
+default_color = Color(1, 0.28, 0.88, 0.65)
+begin_cap_mode = 2
+end_cap_mode = 2
+
+[node name="TrailParticles" type="GPUParticles2D" parent="."]
+amount = 80
+lifetime = 0.8
+process_material = SubResource("ParticleProcessMaterial_trail")

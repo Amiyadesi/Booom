@@ -171,8 +171,8 @@ load_path = "res://.godot/imported/particle_dot.png-5081c82a2eb5aa3283d8df9ab658
 script = ExtResource("1_boss")
 projectile_scene = SubResource("PackedScene_i4jkd")
 laser_scene = SubResource("PackedScene_38ty5")
-attack_cooldown_phase_1 = 2.0
-attack_cooldown_phase_2 = 1.5
+attack_cooldown_phase_1 = 2.5
+attack_cooldown_phase_2 = 1.8
 attack_cooldown_phase_3 = 1.0
 phase3_minion_scene = ExtResource("7_3eg6o")
 

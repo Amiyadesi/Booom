@@ -1,0 +1,55 @@
+[gd_scene format=3 uid="uid://dv82p24dwavbs"]
+
+[ext_resource type="Script" path="res://scenes/StageOrgan/Obstacles/laser_death_zone.gd" id="1_script"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_zone"]
+size = Vector2(5600, 56)
+
+[sub_resource type="Curve" id="Curve_particles"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_particles"]
+curve = SubResource("Curve_particles")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_sparks"]
+particle_flag_disable_z = true
+direction = Vector3(0, -1, 0)
+spread = 22.0
+initial_velocity_min = 40.0
+initial_velocity_max = 180.0
+gravity = Vector3(0, 0, 0)
+scale_min = 0.035
+scale_max = 0.1
+scale_curve = SubResource("CurveTexture_particles")
+color = Color(1, 0.42, 0.24, 0.85)
+
+[node name="LaserDeathZone" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_zone")
+
+[node name="GlowLine" type="Line2D" parent="."]
+material = SubResource("CanvasItemMaterial_add")
+points = PackedVector2Array(-2800, 0, 2800, 0)
+width = 24.0
+default_color = Color(1, 0.05, 0.18, 0.28)
+
+[node name="CoreLine" type="Line2D" parent="."]
+material = SubResource("CanvasItemMaterial_add")
+points = PackedVector2Array(-2800, 0, 2800, 0)
+width = 6.0
+default_color = Color(1, 0.82, 0.3, 0.9)
+
+[node name="SparkParticles" type="GPUParticles2D" parent="."]
+position = Vector2(0, -10)
+emitting = true
+amount = 96
+lifetime = 0.55
+process_material = SubResource("ParticleProcessMaterial_sparks")

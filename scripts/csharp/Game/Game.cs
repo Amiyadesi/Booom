@@ -495,7 +495,9 @@ public partial class Game : Node2D
             && GodotObject.IsInstanceValid(_phase3RespawnProvider)
             && _phase3RespawnProvider.HasMethod("get_phase3_respawn_position"))
         {
-            var respawn = _phase3RespawnProvider.Call("get_phase3_respawn_position", _player).AsVector2();
+            var respawn = _player != null
+                ? _phase3RespawnProvider.Call("get_phase3_respawn_position", _player).AsVector2()
+                : _phase3RespawnProvider.Call("get_phase3_respawn_position").AsVector2();
             if (!respawn.IsZeroApprox())
             {
                 return respawn;

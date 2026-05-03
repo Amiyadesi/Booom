@@ -17,6 +17,14 @@ const DEFAULT_LASER_SCENE := preload("res://scenes/ComponentOrgan/Combat/laser_b
 @export_range(64.0, 360.0, 4.0) var guard_distance_from_boss: float = 175.0
 @export_range(24.0, 180.0, 4.0) var guard_slot_spacing: float = 82.0
 @export_range(1.0, 20.0, 0.5) var guard_follow_lerp_speed: float = 8.0
+@export_range(0.0, 80.0, 2.0) var guard_below_arc_height: float = 24.0
+
+enum GuardLayout {
+	TOWARD_PLAYER,
+	BELOW_BOSS,
+}
+
+@export var guard_layout: GuardLayout = GuardLayout.TOWARD_PLAYER
 
 @export_group("Shape")
 @export_range(3, 12, 1) var vertex_count: int = 7
@@ -75,6 +83,10 @@ func set_guard_slot(slot_index: int, slot_count: int) -> void:
 	_slot_count = maxi(slot_count, 1)
 
 
+func set_guard_layout_below_boss(enabled: bool) -> void:
+	guard_layout = GuardLayout.BELOW_BOSS if enabled else GuardLayout.TOWARD_PLAYER
+
+
 func _process(delta: float) -> void:
 	if _destroying:
 		return
@@ -130,6 +142,9 @@ func _update_guard_position(delta: float) -> void:
 	var tangent := Vector2(-direction_to_player.y, direction_to_player.x)
 	var centered_slot := float(_slot_index) - (float(_slot_count) - 1.0) * 0.5
 	var target_position := _boss.global_position + direction_to_player * guard_distance_from_boss + tangent * centered_slot * guard_slot_spacing
+	if guard_layout == GuardLayout.BELOW_BOSS:
+		var arc_drop := guard_below_arc_height * (1.0 - clampf(absf(centered_slot), 0.0, 1.0))
+		target_position = _boss.global_position + Vector2(centered_slot * guard_slot_spacing, guard_distance_from_boss + arc_drop)
 	var weight := 1.0 if delta >= 0.99 else clampf(delta * guard_follow_lerp_speed, 0.0, 1.0)
 	global_position = global_position.lerp(target_position, weight)
 

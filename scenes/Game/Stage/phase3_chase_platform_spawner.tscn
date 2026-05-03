@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://drs6n2u3i0mxm"]
+
+[ext_resource type="Script" path="res://scenes/Game/Stage/phase3_chase_platform_spawner.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/StageOrgan/Interactables/boss_chase_eye_platform.tscn" id="2_platform"]
+
+[node name="Phase3ChasePlatformSpawner" type="Node2D"]
+process_mode = 4
+script = ExtResource("1_script")
+platform_scene = ExtResource("2_platform")

@@ -4,6 +4,9 @@
 [ext_resource type="PackedScene" uid="uid://bir2e5p4a2s5l" path="res://scenes/StageOrgan/Interactables/eye_teleport_platform.tscn" id="2_eye_platform"]
 [ext_resource type="PackedScene" uid="uid://bcwp4v00admoy" path="res://scenes/StageOrgan/Interactables/eye_teleport_point.tscn" id="3_eye_point"]
 [ext_resource type="PackedScene" uid="uid://p3lemvo4fdsy" path="res://scenes/EntityOrgan/Boss/polygon_boss.tscn" id="4_sj4k2"]
+[ext_resource type="PackedScene" path="res://scenes/Game/Stage/phase3_chase_platform_spawner.tscn" id="5_phase3_spawner"]
+[ext_resource type="PackedScene" path="res://scenes/VfxOrgan/boss_fall_trail.tscn" id="6_fall_trail"]
+[ext_resource type="PackedScene" uid="uid://ry8self3hw8v" path="res://scenes/StageOrgan/Interactables/Door.tscn" id="7_exit_door"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_horizontal"]
 size = Vector2(1280, 32)
@@ -259,12 +262,23 @@ point_id = &"eye_07"
 position = Vector2(640, 260)
 point_id = &"eye_07"
 
+[node name="Phase3ChasePlatformSpawner" parent="." instance=ExtResource("5_phase3_spawner")]
+arena_x_min = 80.0
+arena_x_max = 1200.0
+spawn_top_y = -420.0
+spawn_step_y = 112.0
+recycle_below_y = 780.0
+pool_size = 7
+
 [node name="PolygonBoss" parent="." unique_id=1670588657 instance=ExtResource("4_sj4k2")]
 unique_name_in_owner = true
 position = Vector2(641, 260)
 is_activated = true
 projectile_scene = null
 laser_scene = null
+
+[node name="BossFallTrail" parent="." instance=ExtResource("6_fall_trail")]
+visible = false
 
 [node name="BossHud" type="CanvasLayer" parent="." unique_id=29606678]
 
@@ -282,3 +296,15 @@ theme_override_styles/fill = SubResource("StyleBoxFlat_health_fill")
 max_value = 90.0
 value = 90.0
 show_percentage = false
+
+[node name="ExitDoor" parent="." instance=ExtResource("7_exit_door")]
+visible = false
+process_mode = 4
+position = Vector2(720, 664)
+door_id = &"stage2_exit"
+target_stage_id = 3
+target_door_id = &"stage3_entry"
+spawn_offset = Vector2(0, -76)
+
+[node name="CollisionShape2D" parent="ExitDoor" index="1"]
+disabled = true

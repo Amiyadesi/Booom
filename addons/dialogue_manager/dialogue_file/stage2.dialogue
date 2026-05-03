@@ -1,2 +1,5 @@
 import "res://addons/dialogue_manager/dialogue_file/global.dialogue" as global
 
+~ laser_unlock
+澄息: [占位] 这束光终于回应我了。
+=> END

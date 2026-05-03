@@ -1,0 +1,62 @@
+[gd_scene format=3 uid="uid://beesfkpgfsl1d"]
+
+[ext_resource type="Script" path="res://scenes/StageOrgan/Obstacles/polygon_crystal.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dp66ds17cm8so" path="res://scenes/CoreOrgan/Visibility/main_viewport_visibility_2d.gd" id="2_visibility"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_crystal"]
+radius = 40.0
+
+[sub_resource type="Curve" id="Curve_particles"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_particles"]
+curve = SubResource("Curve_particles")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_break"]
+particle_flag_disable_z = true
+spread = 180.0
+initial_velocity_min = 90.0
+initial_velocity_max = 280.0
+gravity = Vector3(0, 40, 0)
+scale_min = 0.06
+scale_max = 0.18
+scale_curve = SubResource("CurveTexture_particles")
+color = Color(1, 0.28, 0.9, 0.95)
+
+[node name="PolygonCrystal" type="Area2D"]
+collision_layer = 16
+collision_mask = 4
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_crystal")
+
+[node name="Shell" type="Polygon2D" parent="."]
+color = Color(0.38, 0.16, 0.8, 0.9)
+polygon = PackedVector2Array(0, -42, 28, -24, 42, 7, 19, 38, -19, 38, -42, 7, -28, -24)
+
+[node name="Core" type="Polygon2D" parent="."]
+material = SubResource("CanvasItemMaterial_add")
+color = Color(1, 0.18, 0.72, 0.95)
+polygon = PackedVector2Array(0, -21, 18, -4, 11, 19, -11, 19, -18, -4)
+
+[node name="Glint" type="Line2D" parent="."]
+material = SubResource("CanvasItemMaterial_add")
+points = PackedVector2Array(-26, -8, 26, 8)
+width = 3.0
+default_color = Color(1, 1, 1, 0.55)
+
+[node name="MainViewportVisibility2D" type="Node2D" parent="."]
+script = ExtResource("2_visibility")
+rect = Rect2(-44, -44, 88, 88)
+
+[node name="BreakParticles" type="GPUParticles2D" parent="."]
+emitting = false
+amount = 28
+lifetime = 0.55
+one_shot = true
+process_material = SubResource("ParticleProcessMaterial_break")

@@ -1,8 +1,8 @@
 extends BossPhaseState
 class_name Phase3State
 
-# 三阶段总控：逃跑 / 相机抢夺仍交给子状态机，额外负责召唤护卫多边形。
-# 护卫最多 3 个，会持续站在 Boss 与玩家之间，替 Boss 挡线并用小激光攻击玩家。
+# 三阶段总控：追逐 / 相机抢夺仍交给子状态机，额外负责召唤护卫多边形。
+# 护卫最多 3 个，会排在 Boss 下方，给上追路线施压但不直接堵住玩家输出窗口。
 var _minions: Array[Node2D] = []
 var _summon_timer: float = 0.0
 
@@ -72,14 +72,15 @@ func _summon_minion() -> void:
 	boss.get_parent().add_child(minion)
 
 	var player := boss.get("_player") as Node2D
-	var direction_to_player := Vector2.LEFT
+	var direction_to_player := Vector2.DOWN
 	if player != null:
 		var delta_to_player := player.global_position - boss.global_position
 		if not delta_to_player.is_zero_approx():
 			direction_to_player = delta_to_player.normalized()
 
-	# 初始就生成在 Boss 身前，之后由 BossMinion 自己持续跟随护卫位置。
-	minion.global_position = boss.global_position + direction_to_player * 175.0
+	minion.global_position = boss.global_position + Vector2(0.0, 175.0)
+	if minion.has_method("set_guard_layout_below_boss"):
+		minion.call("set_guard_layout_below_boss", true)
 	if minion.has_method("setup_guard"):
 		minion.call("setup_guard", boss, player, _minions.size(), maxi(1, _minions.size() + 1))
 	if minion.has_signal("minion_destroyed"):
