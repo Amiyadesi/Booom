@@ -1,0 +1,114 @@
+extends SceneTree
+
+const MENU_SCRIPT := "res://scripts/csharp/Game/Menu/Menu.cs"
+const MENU_SCENE := "res://scenes/Game/Menu/menu.tscn"
+const BOOT_STRAP_SCRIPT := "res://scripts/csharp/Game/BootStrap.cs"
+const BOOT_STRAP_SCENE := "res://scenes/Game/boot_strap.tscn"
+const WINDOW_MANAGER_SCRIPT := "res://scripts/csharp/CoreOrgan/Window/WindowManager.cs"
+const WINDOW_MANAGER_SCENE := "res://scenes/Game/window_manager_shell.tscn"
+const GAME_SCRIPT := "res://scripts/csharp/Game/Game.cs"
+const GAME_SCENE := "res://scenes/Game/Game.tscn"
+const STAGE1_SCRIPT := "res://scripts/csharp/Game/Stage/Stage1.cs"
+const STAGE1_SCENE := "res://scenes/Game/Stage/stage1.tscn"
+const STAGE1_DIALOGUE := "res://addons/dialogue_manager/dialogue_file/stage1.dialogue"
+
+
+func _init() -> void:
+	var failures: Array[String] = []
+	_test_menu_is_game_owned_monitor_hud(failures)
+	_test_bootstrap_and_window_manager_menu_flag(failures)
+	_test_game_menu_mode_contract(failures)
+	_test_stage1_monitor_intro_contract(failures)
+
+	if failures.is_empty():
+		print("MONITOR_MENU_STAGE1_CONTRACT_OK")
+		quit(0)
+		return
+
+	for failure in failures:
+		push_error(failure)
+	quit(1)
+
+
+func _test_menu_is_game_owned_monitor_hud(failures: Array[String]) -> void:
+	var menu_source := _read_text(MENU_SCRIPT)
+	var menu_scene := _read_text(MENU_SCENE)
+	_expect(ResourceLoader.exists(MENU_SCRIPT), failures, "Menu C# script should exist.")
+	_expect(ResourceLoader.exists(MENU_SCENE), failures, "Menu scene should exist.")
+	_expect(load(MENU_SCRIPT) != null, failures, "Menu C# script should load.")
+	_expect(load(MENU_SCENE) != null, failures, "Menu scene should load.")
+	_expect(menu_source.contains("start_requestedEventHandler"), failures, "Menu should expose a typed start_requested signal.")
+	_expect(menu_source.contains("EmitSignal(SignalName.start_requested)"), failures, "Menu start button should emit start_requested.")
+	_expect(menu_source.contains("play_start_fade"), failures, "Menu should expose play_start_fade.")
+	_expect(not menu_source.contains("SceneManager"), failures, "Menu should not use SceneManager.")
+	_expect(not menu_source.contains("transition_start"), failures, "Menu should not use SceneManager transitions.")
+	_expect(not menu_source.contains("change_scene_to_packed"), failures, "Menu should not change scenes.")
+	_expect(menu_scene.contains("MonitorOverlay"), failures, "Menu scene should include fixed screen-space monitor overlay nodes.")
+	_expect(menu_scene.contains("BootFlash"), failures, "Menu scene should include an adjustable boot flash layer.")
+	_expect(menu_scene.contains("ScanlineLayer"), failures, "Menu scene should include an adjustable scanline layer.")
+
+
+func _test_bootstrap_and_window_manager_menu_flag(failures: Array[String]) -> void:
+	var boot_source := _read_text(BOOT_STRAP_SCRIPT)
+	var boot_scene := _read_text(BOOT_STRAP_SCENE)
+	var window_source := _read_text(WINDOW_MANAGER_SCRIPT)
+	var window_scene := _read_text(WINDOW_MANAGER_SCENE)
+	_expect(boot_source.contains("start_with_menu"), failures, "BootStrap should pass a start_with_menu property.")
+	_expect(boot_source.contains("!inGame") or boot_source.contains("not inGame"), failures, "BootStrap should start with menu only when not resuming.")
+	_expect(boot_source.contains("RouteToWindowManager"), failures, "BootStrap should use one WindowManager routing helper for menu and resume.")
+	_expect(ResourceLoader.exists(BOOT_STRAP_SCENE), failures, "BootStrap scene should exist.")
+	_expect(ResourceLoader.exists(WINDOW_MANAGER_SCENE), failures, "WindowManager shell scene should exist.")
+	_expect(boot_scene.contains("window_manager_shell.tscn"), failures, "BootStrap scene should route to the WindowManagerShell scene.")
+	_expect(boot_scene.contains("uid://dgrdkgn7pwoiv"), failures, "BootStrap scene should reference the real WindowManagerShell UID.")
+	_expect(not boot_scene.contains("uid://bwmshell20260502"), failures, "BootStrap scene should not keep the stale placeholder WindowManagerShell UID.")
+	_expect(window_scene.contains("uid://dgrdkgn7pwoiv"), failures, "WindowManagerShell should keep the UID referenced by BootStrap.")
+	_expect(window_source.contains("public bool start_with_menu"), failures, "WindowManager should export start_with_menu.")
+	_expect(window_source.contains("_gameInstance.Set(\"start_with_menu\", start_with_menu)"), failures, "WindowManager should pass start_with_menu into Game before adding it.")
+	_expect(window_source.contains("Mode = Window.ModeEnum.Windowed"), failures, "WindowManager should keep the menu-backed game window as a native windowed child.")
+	_expect(window_source.contains("Borderless = start_with_menu"), failures, "WindowManager should make the menu-backed child window borderless while it covers the screen.")
+	_expect(window_source.contains("start_with_menu ?"), failures, "WindowManager should size/position the game window differently for menu preview and resumed play.")
+
+
+func _test_game_menu_mode_contract(failures: Array[String]) -> void:
+	var game_source := _read_text(GAME_SCRIPT)
+	var game_scene := _read_text(GAME_SCENE)
+	_expect(game_source.contains("public bool start_with_menu"), failures, "Game should export start_with_menu.")
+	_expect(game_source.contains("begin_menu_start_sequence"), failures, "Game should expose begin_menu_start_sequence.")
+	_expect(game_source.contains("enter_monitor_preview"), failures, "Game should ask Stage1 for monitor preview in menu mode.")
+	_expect(game_source.contains("begin_menu_intro_sequence"), failures, "Game should ask Stage1 to begin the menu intro after UI fade.")
+	_expect(game_source.contains("start_requested"), failures, "Game should connect Menu.start_requested.")
+	_expect(game_source.contains("play_start_fade"), failures, "Game should await the menu HUD fade before starting the intro.")
+	_expect(game_source.contains("animate_from_screen_cover_to_base_window(BaseGameWindowSize)"), failures, "Game should shrink/window the fullscreen menu only after start is requested.")
+	_expect(game_source.contains("if (!start_with_menu)") or game_source.contains("if (start_with_menu)"), failures, "Game should keep the initial menu preview out of the window-shrink path.")
+	_expect(game_scene.contains("MonitorMenuLayer"), failures, "Game scene should contain a screen-space monitor menu CanvasLayer.")
+	_expect(game_scene.contains("menu.tscn"), failures, "Game scene should instance the authored Menu scene.")
+	_expect(game_scene.contains("visible = false"), failures, "Game scene should keep the monitor menu hidden unless start_with_menu is true.")
+
+
+func _test_stage1_monitor_intro_contract(failures: Array[String]) -> void:
+	var stage_source := _read_text(STAGE1_SCRIPT)
+	var stage_scene := _read_text(STAGE1_SCENE)
+	var dialogue_source := _read_text(STAGE1_DIALOGUE)
+	_expect(stage_source.contains("enter_monitor_preview"), failures, "Stage1 should expose enter_monitor_preview.")
+	_expect(stage_source.contains("begin_menu_intro_sequence"), failures, "Stage1 should expose begin_menu_intro_sequence.")
+	_expect(stage_source.contains("HelpDialogueTitle"), failures, "Stage1 should name the help dialogue used during the slow sweep.")
+	_expect(stage_source.contains("SlowIntroSweepSeconds"), failures, "Stage1 should separate the slow monitor sweep duration.")
+	_expect(stage_source.contains("FastIntroSweepSeconds"), failures, "Stage1 should separate the fast push-in duration.")
+	_expect(stage_source.contains("EmitSignal(SignalName.dialogue_requested, dialogue_resource, HelpDialogueTitle)"), failures, "Stage1 should emit help dialogue while the camera moves.")
+	_expect(stage_scene.contains("IntroHelpMarker"), failures, "Stage1 should expose an authored marker for the help trigger.")
+	_expect(stage_scene.contains("ForegroundDust"), failures, "Stage1 should contain fixed foreground dust particles.")
+	_expect(stage_scene.contains("stage_foreground_dust_particles.tscn"), failures, "Stage1 should instance the adjustable foreground dust scene.")
+	_expect(dialogue_source.contains("~ help"), failures, "Stage1 dialogue should keep help.")
+	_expect(dialogue_source.contains("~ start"), failures, "Stage1 dialogue should keep start.")
+
+
+func _read_text(path: String) -> String:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return ""
+	return file.get_as_text()
+
+
+func _expect(condition: bool, failures: Array[String], message: String) -> void:
+	if not condition:
+		failures.append(message)

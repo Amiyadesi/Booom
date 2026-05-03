@@ -21,6 +21,12 @@ public partial class FragileObstacle2D : StaticBody2D
     [Export]
     public AudioStream? destroy_sound;
 
+    [Export]
+    public PackedScene? pixel_slice_burst_scene;
+
+    [Export]
+    public NodePath pixel_slice_source_path = new("Sprite2D");
+
     private Area2D? hurtbox;
     private bool _destroyed;
 
@@ -108,9 +114,40 @@ public partial class FragileObstacle2D : StaticBody2D
             }
         }
 
+        EmitPixelSliceBurst();
         _trigger_success_dialogue();
         EmitSignal(SignalName.destroyed);
         QueueFree();
+    }
+
+    private void EmitPixelSliceBurst()
+    {
+        if (pixel_slice_burst_scene == null)
+        {
+            return;
+        }
+
+        var source = GetNodeOrNull<Sprite2D>(pixel_slice_source_path);
+        if (source == null)
+        {
+            return;
+        }
+
+        var burst = pixel_slice_burst_scene.Instantiate();
+        GetParent()?.AddChild(burst);
+        if (burst is Node2D node2D)
+        {
+            node2D.GlobalPosition = source.GlobalPosition;
+        }
+
+        if (burst is PixelSliceBurst2D typedBurst)
+        {
+            typedBurst.emit_from_sprite(source);
+        }
+        else if (burst.HasMethod("emit_from_sprite"))
+        {
+            burst.Call("emit_from_sprite", source);
+        }
     }
 
     private void RequestStageDialogue(string title)

@@ -14,8 +14,15 @@
 [ext_resource type="PackedScene" path="res://scenes/StageOrgan/Interactables/item_pickup.tscn" id="12_ysdxi"]
 [ext_resource type="Texture2D" uid="uid://c4fpumx53dt1l" path="res://assets/gdb-keyboard-2.png" id="13_m2o42"]
 [ext_resource type="PackedScene" uid="uid://bir2e5p4a2s5l" path="res://scenes/StageOrgan/Interactables/eye_teleport_platform.tscn" id="14_aim7s"]
+[ext_resource type="Script" uid="uid://bec7un6g5h2au" path="res://scripts/csharp/StageOrgan/Interactables/EyeTeleportPoint.cs" id="15_mvgvq"]
 [ext_resource type="Texture2D" uid="uid://uqysjqhxv8de" path="res://assets/light/ChatGPT Image 2026年5月3日 14_48_22 (2).png" id="15_q3dqe"]
 [ext_resource type="Texture2D" uid="uid://or7nxy0xdqub" path="res://assets/light/ChatGPT Image 2026年5月3日 14_48_22 (1).png" id="16_slt63"]
+[ext_resource type="PackedScene" uid="uid://djsvymqungm63" path="res://scenes/VfxOrgan/pixel_slice_burst_2d.tscn" id="17_pixel"]
+[ext_resource type="Script" uid="uid://dt45ysaslfo8i" path="res://scripts/csharp/VfxOrgan/Electric/ElectricFlicker2D.cs" id="18_flicker"]
+[ext_resource type="PackedScene" uid="uid://bjn4fnqlyrdu0" path="res://scenes/VfxOrgan/Electric/electric_burst_particles.tscn" id="19_electric"]
+[ext_resource type="PackedScene" uid="uid://bi3y88skgxsgu" path="res://scenes/VfxOrgan/Electric/observation_burst_particles.tscn" id="20_observe"]
+[ext_resource type="PackedScene" uid="uid://bcwp4v00admoy" path="res://scenes/StageOrgan/Interactables/eye_teleport_point.tscn" id="21_eye_point"]
+[ext_resource type="PackedScene" uid="uid://chcys16si64cc" path="res://scenes/VfxOrgan/stage_foreground_dust_particles.tscn" id="22_dust"]
 
 [sub_resource type="TileMapPattern" id="TileMapPattern_3t88q"]
 tile_data = PackedInt32Array(0, 1, 0, 1, 65537, 0, 2, 131073, 0)
@@ -352,6 +359,9 @@ point_count = 3
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_3t88q"]
 size = Vector2(73, 557)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_after_spike"]
+size = Vector2(260, 220)
+
 [sub_resource type="AtlasTexture" id="AtlasTexture_aim7s"]
 atlas = ExtResource("13_m2o42")
 region = Rect2(92.735, 494.875, 16, 16)
@@ -449,6 +459,21 @@ _data = {
 &"loop": SubResource("Animation_i4rm1")
 }
 
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_g4ej6"]
+particle_flag_disable_z = true
+emission_shape = 3
+emission_box_extents = Vector3(1152, 260, 1)
+direction = Vector3(0.18, -0.04, 0)
+spread = 180.0
+initial_velocity_min = 2.0
+initial_velocity_max = 18.0
+gravity = Vector3(0, -2, 0)
+damping_min = 0.2
+damping_max = 2.0
+scale_min = 0.18
+scale_max = 0.62
+color = Color(0.66, 0.68, 0.76, 0.22)
+
 [node name="Stage1" type="Node2D" unique_id=855611944 node_paths=PackedStringArray("doors")]
 script = ExtResource("1_cs2wk")
 doors = [null]
@@ -482,7 +507,7 @@ position = Vector2(324, 434)
 
 [node name="PhantomCamera2D" type="Node2D" parent="CameraZone" unique_id=1969492595]
 top_level = true
-position = Vector2(310, 181)
+position = Vector2(310, 387)
 script = ExtResource("4_ry3jk")
 follow_mode = 2
 zoom = Vector2(2, 2)
@@ -505,14 +530,27 @@ debug_color = Color(0, 0.6, 0.69803923, 0)
 
 [node name="PhantomCamera2D2" type="Node2D" parent="CameraZone" unique_id=1632728173 node_paths=PackedStringArray("follow_path")]
 top_level = true
+position = Vector2(630, 387)
 script = ExtResource("4_ry3jk")
 follow_mode = 4
 follow_path = NodePath("../Path2D")
+zoom = Vector2(2, 2)
 tween_resource = SubResource("Resource_ra8mw")
+limit_target = NodePath("../Area2D/CollisionShape2D")
 metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
 
 [node name="Path2D" type="Path2D" parent="CameraZone" unique_id=134961459]
 curve = SubResource("Curve2D_1qpfr")
+
+[node name="IntroCameraPathFollow" type="PathFollow2D" parent="CameraZone/Path2D" unique_id=1241567731]
+position = Vector2(1936, 497)
+rotates = false
+loop = false
+
+[node name="IntroCameraTarget" type="Marker2D" parent="CameraZone/Path2D/IntroCameraPathFollow" unique_id=1847496206]
+
+[node name="IntroHelpMarker" type="Marker2D" parent="CameraZone/Path2D" unique_id=1553821926]
+position = Vector2(1232, 465)
 
 [node name="Mechanism" type="Node2D" parent="." unique_id=384752032]
 
@@ -527,9 +565,18 @@ checkpoint_id = &"walk_edge"
 position = Vector2(60, 0)
 shape = SubResource("RectangleShape2D_3t88q")
 
+[node name="AfterSpikeArea" type="Area2D" parent="Mechanism"]
+position = Vector2(1648, 430)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/AfterSpikeArea"]
+shape = SubResource("RectangleShape2D_after_spike")
+
 [node name="FragileObstacle2D" parent="Mechanism" unique_id=102491086 instance=ExtResource("9_241lh")]
 position = Vector2(943, 422)
 required_item_id = &"rusty_knife"
+pixel_slice_burst_scene = ExtResource("17_pixel")
 
 [node name="Sprite2D" type="Sprite2D" parent="Mechanism/FragileObstacle2D" unique_id=101098925]
 position = Vector2(-137, 4)
@@ -545,7 +592,7 @@ frame = 65
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/FragileObstacle2D/Hurtbox2D" unique_id=937566308]
 
 [node name="ItemPickup" parent="Mechanism" unique_id=354883052 node_paths=PackedStringArray("show_image") instance=ExtResource("12_ysdxi")]
-position = Vector2(236, 161)
+position = Vector2(1090, 474)
 show_image = NodePath("ButtonSprite")
 
 [node name="Sprite2D" type="Sprite2D" parent="Mechanism/ItemPickup" unique_id=858904206]
@@ -566,8 +613,27 @@ texture = SubResource("AtlasTexture_jt5de")
 libraries/ = SubResource("AnimationLibrary_q3dqe")
 autoplay = &"loop"
 
-[node name="EyeTeleportPlatform" parent="Mechanism" unique_id=253743576 instance=ExtResource("14_aim7s")]
+[node name="EyeTeleportPoints" type="Node2D" parent="Mechanism" unique_id=164005134]
+
+[node name="WeaponPointInside" parent="Mechanism/EyeTeleportPoints" unique_id=1929485708 instance=ExtResource("21_eye_point")]
+position = Vector2(635, 155)
+script = ExtResource("15_mvgvq")
+point_id = &"stage1"
+
+[node name="WeaponPointMiddle" parent="Mechanism/EyeTeleportPoints" unique_id=143043113 instance=ExtResource("21_eye_point")]
 position = Vector2(481, 428)
+script = ExtResource("15_mvgvq")
+point_id = &"stage1"
+
+[node name="WeaponPointOutside" parent="Mechanism/EyeTeleportPoints" unique_id=1859291028 instance=ExtResource("21_eye_point")]
+position = Vector2(1087, 502)
+script = ExtResource("15_mvgvq")
+point_id = &"stage1"
+
+[node name="EyeTeleportPlatform" parent="Mechanism" unique_id=253743576 node_paths=PackedStringArray("carried_node_paths") instance=ExtResource("14_aim7s")]
+position = Vector2(1088, 505)
+teleport_point_id = &"stage1"
+carried_node_paths = [NodePath("../ItemPickup")]
 
 [node name="Door" parent="Mechanism" unique_id=2110682673 instance=ExtResource("6_ry3jk")]
 position = Vector2(1935, 580)
@@ -591,3 +657,13 @@ position = Vector2(604, 430.99997)
 scale = Vector2(0.32, 0.36)
 color = Color(1, 0, 0, 1)
 texture = ExtResource("16_slt63")
+
+[node name="ElectricFlicker2D" type="Node2D" parent="LightLayer" unique_id=568188411]
+script = ExtResource("18_flicker")
+light_paths = [NodePath("../PointLight2D"), NodePath("../PointLight2D2")]
+burst_particles_scene = ExtResource("19_electric")
+observation_burst_scene = ExtResource("20_observe")
+
+[node name="ForegroundDust" parent="." unique_id=1122553224 instance=ExtResource("22_dust")]
+position = Vector2(877, 309)
+process_material = SubResource("ParticleProcessMaterial_g4ej6")

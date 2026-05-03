@@ -1,0 +1,257 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" uid="uid://vagwvfhqoxir" path="res://scripts/csharp/UiOrgan/InputHints/KeyPromptHud.cs" id="1_prompt"]
+[ext_resource type="Texture2D" uid="uid://c4fpumx53dt1l" path="res://assets/gdb-keyboard-2.png" id="2_keyboard"]
+
+[node name="KeyPromptHud" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_prompt")
+keyboard_atlas = ExtResource("2_keyboard")
+
+[node name="IntroBasics" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="LeftPrompt" type="PanelContainer" parent="IntroBasics"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 26.0
+offset_top = -128.0
+offset_right = 238.0
+offset_bottom = 128.0
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="IntroBasics/LeftPrompt"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 12
+
+[node name="VBoxContainer" type="VBoxContainer" parent="IntroBasics/LeftPrompt/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "MOVE"
+horizontal_alignment = 1
+
+[node name="Grid" type="VBoxContainer" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Up" type="HBoxContainer" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="KeyIcon" type="TextureRect" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Up"]
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="KeyLabel" type="Label" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Up"]
+custom_minimum_size = Vector2(62, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "W"
+
+[node name="ActionLabel" type="Label" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Up"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "上"
+
+[node name="Left" type="HBoxContainer" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="KeyIcon" type="TextureRect" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Left"]
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="KeyLabel" type="Label" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Left"]
+custom_minimum_size = Vector2(62, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "A"
+
+[node name="ActionLabel" type="Label" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Left"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "左"
+
+[node name="Down" type="HBoxContainer" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="KeyIcon" type="TextureRect" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Down"]
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="KeyLabel" type="Label" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Down"]
+custom_minimum_size = Vector2(62, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "S"
+
+[node name="ActionLabel" type="Label" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Down"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "下"
+
+[node name="Right" type="HBoxContainer" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="KeyIcon" type="TextureRect" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Right"]
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="KeyLabel" type="Label" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Right"]
+custom_minimum_size = Vector2(62, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "D"
+
+[node name="ActionLabel" type="Label" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Right"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "右"
+
+[node name="RightPrompt" type="PanelContainer" parent="IntroBasics"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -266.0
+offset_top = -72.0
+offset_right = -26.0
+offset_bottom = 72.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="IntroBasics/RightPrompt"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 12
+
+[node name="VBoxContainer" type="VBoxContainer" parent="IntroBasics/RightPrompt/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="IntroBasics/RightPrompt/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "ACTION"
+horizontal_alignment = 1
+
+[node name="Jump" type="HBoxContainer" parent="IntroBasics/RightPrompt/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="KeyIcon" type="TextureRect" parent="IntroBasics/RightPrompt/MarginContainer/VBoxContainer/Jump"]
+custom_minimum_size = Vector2(58, 34)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="KeyLabel" type="Label" parent="IntroBasics/RightPrompt/MarginContainer/VBoxContainer/Jump"]
+custom_minimum_size = Vector2(78, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "SPACE"
+
+[node name="ActionLabel" type="Label" parent="IntroBasics/RightPrompt/MarginContainer/VBoxContainer/Jump"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "跳跃"
+
+[node name="Dash" type="HBoxContainer" parent="IntroBasics/RightPrompt/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="KeyIcon" type="TextureRect" parent="IntroBasics/RightPrompt/MarginContainer/VBoxContainer/Dash"]
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="KeyLabel" type="Label" parent="IntroBasics/RightPrompt/MarginContainer/VBoxContainer/Dash"]
+custom_minimum_size = Vector2(78, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "LMB"
+
+[node name="ActionLabel" type="Label" parent="IntroBasics/RightPrompt/MarginContainer/VBoxContainer/Dash"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "冲刺"
+
+[node name="PausePrompt" type="PanelContainer" parent="."]
+visible = false
+modulate = Color(1, 1, 1, 0)
+offset_right = 228.0
+offset_bottom = 54.0
+mouse_filter = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="PausePrompt"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="HBoxContainer" type="HBoxContainer" parent="PausePrompt/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Pause" type="HBoxContainer" parent="PausePrompt/MarginContainer/HBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="KeyIcon" type="TextureRect" parent="PausePrompt/MarginContainer/HBoxContainer/Pause"]
+custom_minimum_size = Vector2(34, 34)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="KeyLabel" type="Label" parent="PausePrompt/MarginContainer/HBoxContainer/Pause"]
+custom_minimum_size = Vector2(54, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Q"
+
+[node name="ActionLabel" type="Label" parent="PausePrompt/MarginContainer/HBoxContainer/Pause"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "暂停相机"

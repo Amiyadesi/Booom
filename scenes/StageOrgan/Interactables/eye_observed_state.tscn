@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://co27jpei2e6cn"]
 
-[ext_resource type="Script" path="res://scenes/StageOrgan/Interactables/eye_observed_state.gd" id="1_eye_state"]
+[ext_resource type="Script" uid="uid://w8d8sd8yydco" path="res://scripts/csharp/StageOrgan/Interactables/EyeObservedState.cs" id="1_eye_state"]
 [ext_resource type="Script" path="res://scenes/CoreOrgan/Visibility/main_viewport_visibility_2d.gd" id="2_visibility"]
 
 [node name="EyeObservedState" type="Node2D"]

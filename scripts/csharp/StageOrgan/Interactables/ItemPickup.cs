@@ -76,7 +76,7 @@ public partial class ItemPickup : Area2D
 
     private static bool IsPlayer(Node2D body)
     {
-        return body is PlayerComponent || body.IsInGroup("player");
+        return body.IsInGroup("player") || body is CharacterBody2D;
     }
 
     private void RequestStageDialogue(string title)

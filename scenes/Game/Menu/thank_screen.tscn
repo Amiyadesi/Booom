@@ -3,6 +3,12 @@
 [ext_resource type="Script" uid="uid://dw35wdmcgr3qy" path="res://scenes/Game/Menu/thank_screen.gd" id="1_thanks"]
 [ext_resource type="PackedScene" uid="uid://dssid7iw4aqb6" path="res://scenes/UiOrgan/ShaderButton/shader_button.tscn" id="2_ffro7"]
 [ext_resource type="Script" uid="uid://ckmeotoj8hj7t" path="res://scenes/UiOrgan/window_ui_scaler.gd" id="2_scaler"]
+[ext_resource type="Shader" uid="uid://dtcjm8c7boghc" path="res://reousrces/shader/blur.gdshader" id="2_siaed"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vu0kd"]
+shader = ExtResource("2_siaed")
+shader_parameter/strength = 3.3
+shader_parameter/mix_percentage = 0.3
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_frame"]
 bg_color = Color(0, 0, 0, 0)
@@ -29,6 +35,7 @@ metadata/_custom_type_script = "uid://c5r3km1v05kuj"
 layout_mode = 2
 
 [node name="GlassTint" type="ColorRect" parent="PanelRoot" unique_id=627187816]
+material = SubResource("ShaderMaterial_vu0kd")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

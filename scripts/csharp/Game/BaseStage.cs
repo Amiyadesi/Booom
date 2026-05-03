@@ -110,6 +110,10 @@ public partial class BaseStage : Node2D
         }
 
         phantomCamera.Set("snap_to_pixel", true);
+        if (phantomCamera.HasMethod("set_priority"))
+        {
+            phantomCamera.Call("set_priority", 10);
+        }
         if (phantomCamera.HasMethod("set_follow_target"))
         {
             phantomCamera.Call("set_follow_target", player);
@@ -126,6 +130,10 @@ public partial class BaseStage : Node2D
             return false;
         }
 
+        if (host.HasMethod("_check_pcam_priority"))
+        {
+            host.Call("_check_pcam_priority", phantomCamera);
+        }
         host.Call("force_snap_to_active_pcam");
         return true;
     }

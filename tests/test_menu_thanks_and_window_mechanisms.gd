@@ -4,14 +4,14 @@ const SETTING_SCREEN_SCRIPT := "res://scenes/Game/Menu/setting_screen.gd"
 const SETTING_SCREEN_SCENE := "res://scenes/Game/Menu/setting_screen.tscn"
 const MENU_SCRIPT := "res://scripts/csharp/Game/Menu/Menu.cs"
 const THANK_SCREEN_SCENE := "res://scenes/Game/Menu/thank_screen.tscn"
-const BUTTON_SCRIPT := "res://scenes/StageOrgan/Interactables/mechanism_button_2d.gd"
+const BUTTON_SCRIPT := "res://scripts/csharp/StageOrgan/Interactables/MechanismButton2D.cs"
 const BUTTON_SCENE := "res://scenes/StageOrgan/Interactables/mechanism_button_2d.tscn"
 const WINDOW_MANAGER_SCRIPT := "res://scripts/csharp/CoreOrgan/Window/WindowBoundsManager.cs"
-const WINDOW_BUTTON_SCRIPT := "res://scenes/StageOrgan/Interactables/window_resize_button_2d.gd"
+const WINDOW_BUTTON_SCRIPT := "res://scripts/csharp/StageOrgan/Interactables/WindowResizeButton2D.cs"
 const WINDOW_BUTTON_SCENE := "res://scenes/StageOrgan/Interactables/window_resize_button_2d.tscn"
-const EYE_STATE_SCRIPT := "res://scenes/StageOrgan/Interactables/eye_observed_state.gd"
+const EYE_STATE_SCRIPT := "res://scripts/csharp/StageOrgan/Interactables/EyeObservedState.cs"
 const EYE_STATE_SCENE := "res://scenes/StageOrgan/Interactables/eye_observed_state.tscn"
-const EYE_POINT_SCRIPT := "res://scenes/StageOrgan/Interactables/eye_teleport_point.gd"
+const EYE_POINT_SCRIPT := "res://scripts/csharp/StageOrgan/Interactables/EyeTeleportPoint.cs"
 const EYE_POINT_SCENE := "res://scenes/StageOrgan/Interactables/eye_teleport_point.tscn"
 const LEVEL_MODULE_SCRIPT := "res://addons/enhance_save_system/Modules/level_module.gd"
 const GAME_SCRIPT := "res://scripts/csharp/Game/Game.cs"
@@ -224,10 +224,10 @@ func _test_window_resize_button_contract(failures: Array[String]) -> void:
 	_expect(load(WINDOW_BUTTON_SCRIPT) != null, failures, "WindowResizeButton2D script should load.")
 	_expect(load(WINDOW_BUTTON_SCENE) != null, failures, "WindowResizeButton2D scene should load.")
 	var source := _read_text(WINDOW_BUTTON_SCRIPT)
-	_expect(source.contains("extends MechanismButton2D"), failures, "WindowResizeButton2D should reuse the base button behavior.")
+	_expect(source.contains(": MechanismButton2D"), failures, "WindowResizeButton2D should reuse the base button behavior.")
 	_expect(source.contains("left_delta"), failures, "WindowResizeButton2D should expose a left edge delta.")
 	_expect(source.contains("right_delta"), failures, "WindowResizeButton2D should expose a right edge delta.")
-	_expect(source.contains("activation_started.connect"), failures, "WindowResizeButton2D should let MechanismButton2D own temporary activation timing.")
+	_expect(source.contains("activation_started") or source.contains("ActivationStarted"), failures, "WindowResizeButton2D should let MechanismButton2D own temporary activation timing.")
 	_expect(source.contains("begin_temporary_edges"), failures, "WindowResizeButton2D should begin temporary edge effects from activation_started.")
 	_expect(not source.contains("apply_timed_edges"), failures, "WindowResizeButton2D should not own timed-button scheduling; the base button should refresh active time.")
 	_expect(source.contains("apply_permanent_edges"), failures, "WindowResizeButton2D should support saved permanent edge effects.")
@@ -255,7 +255,7 @@ func _test_eye_observed_state_contract(failures: Array[String]) -> void:
 	_expect(scene_source.contains("MainViewportVisibility2D"), failures, "EyeObservedState scene should include a MainViewportVisibility2D child.")
 	_expect(script_source.contains("visibility_state_changed"), failures, "EyeObservedState should react to visibility state changes.")
 	_expect(script_source.contains("EyeTeleportPoint"), failures, "EyeObservedState should target EyeTeleportPoint presets.")
-	_expect(script_source.contains("global_position"), failures, "EyeObservedState should teleport the target node by global_position.")
+	_expect(script_source.contains("GlobalPosition"), failures, "EyeObservedState should teleport the target node by global_position.")
 
 
 func _read_text(path: String) -> String:

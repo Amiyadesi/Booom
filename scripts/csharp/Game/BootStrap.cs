@@ -28,16 +28,11 @@ public partial class BootStrap : Control
     public void on_intro_finished()
     {
         var inGame = GdAccess.StatsModule?.Get("is_in_game_flag").AsBool() == true;
-        if (!inGame)
-        {
-            if (menu_packed != null)
-            {
-                GdAccess.SceneManager(GetTree())?.Call("change_scene_to_packed", menu_packed);
-            }
+        RouteToWindowManager(!inGame);
+    }
 
-            return;
-        }
-
+    private void RouteToWindowManager(bool startWithMenu)
+    {
         if (window_manager_packed != null)
         {
             var properties = new Dictionary();
@@ -45,6 +40,7 @@ public partial class BootStrap : Control
             {
                 properties["game_packed"] = game_packed;
             }
+            properties["start_with_menu"] = startWithMenu;
 
             GdAccess.SceneManager(GetTree())?.Call("change_scene_to_packed", window_manager_packed, properties);
         }

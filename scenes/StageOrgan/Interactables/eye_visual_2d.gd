@@ -12,7 +12,7 @@ class_name EyeVisual2D
 @export var open_amount_closed: float = 0.0
 @export var lerp_speed: float = 8.0
 
-var _eye_state: EyeObservedState
+var _eye_state: Node
 var _player: Node2D
 var _current_pupil_pos: Vector2 = Vector2(0.5, 0.5)
 
@@ -21,11 +21,13 @@ func _ready() -> void:
 	if material != null:
 		material = material.duplicate()
 		
-	_eye_state = get_node_or_null(eye_state_path) as EyeObservedState
-	if _eye_state:
-		_eye_state.visual_update_requested.connect(_on_visual_update_requested)
+	_eye_state = get_node_or_null(eye_state_path)
+	if _eye_state and _eye_state.has_signal("visual_update_requested"):
+		_eye_state.connect("visual_update_requested", _on_visual_update_requested)
 		# 初始化状态
-		_on_visual_update_requested(not _eye_state.is_observed() or _eye_state.is_in_stasis())
+		var observed := bool(_eye_state.call("is_observed")) if _eye_state.has_method("is_observed") else false
+		var stasis := bool(_eye_state.call("is_in_stasis")) if _eye_state.has_method("is_in_stasis") else false
+		_on_visual_update_requested(not observed or stasis)
 	
 	_player = get_tree().get_first_node_in_group("player")
 

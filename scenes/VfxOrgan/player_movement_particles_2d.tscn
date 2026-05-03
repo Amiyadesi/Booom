@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://d3buvy16xuyeu"]
+
+[ext_resource type="Script" uid="uid://cs6alo35xgje5" path="res://scripts/csharp/VfxOrgan/PlayerMovementParticles2D.cs" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://c6pv4jdfyabns" path="res://assets/particle_dot.png" id="2_dot"]
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_dust"]
+particle_flag_disable_z = true
+direction = Vector3(-1, -0.12, 0)
+spread = 46.0
+initial_velocity_min = 18.0
+initial_velocity_max = 72.0
+gravity = Vector3(0, -12, 0)
+damping_min = 16.0
+damping_max = 48.0
+scale_min = 0.22
+scale_max = 0.72
+color = Color(0.72, 0.73, 0.78, 0.42)
+
+[node name="MovementParticles" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="DustParticles" type="GPUParticles2D" parent="."]
+position = Vector2(0, -2)
+emitting = false
+amount = 18
+texture = ExtResource("2_dot")
+lifetime = 0.42
+randomness = 0.52
+visibility_rect = Rect2(-48, -32, 96, 64)
+process_material = SubResource("ParticleProcessMaterial_dust")

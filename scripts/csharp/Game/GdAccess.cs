@@ -17,6 +17,7 @@ public static class GdAccess
     public static GodotObject? LevelModule => LoadScriptStaticInstance("res://addons/enhance_save_system/Modules/level_module.gd");
     public static GodotObject? PlayerModule => LoadScriptStaticInstance("res://addons/enhance_save_system/Modules/player_module.gd");
     public static GodotObject? StatsModule => LoadScriptStaticInstance("res://addons/enhance_save_system/Modules/stats_module.gd");
+    public static GodotObject? SettingsModule => LoadScriptStaticInstance("res://addons/enhance_save_system/Modules/settings_module.gd");
 
     public static Node? SaveSystem(SceneTree? tree)
     {

@@ -53,12 +53,15 @@ func _test_menu_and_bootstrap_route_to_window_manager(failures: Array[String]) -
 	var boot_source := _read_text(BOOT_STRAP_SCRIPT)
 	var boot_scene := _read_text(BOOT_STRAP_SCENE)
 
-	_expect(menu_source.contains("window_manager_packed"), failures, "Menu should export a WindowManager shell scene.")
-	_expect(menu_source.contains("change_scene_to_packed"), failures, "Menu start should route to the WindowManager shell.")
-	_expect(menu_source.contains("game_packed"), failures, "Menu should pass Game.tscn into the WindowManager shell.")
-	_expect(menu_scene.contains("window_manager_packed"), failures, "Menu scene should assign the WindowManager shell resource.")
+	_expect(menu_source.contains("start_requested"), failures, "Menu should emit start_requested instead of owning scene transitions.")
+	_expect(menu_source.contains("play_start_fade"), failures, "Menu should expose a start fade for the Game-owned monitor HUD.")
+	_expect(not menu_source.contains("SceneManager"), failures, "Menu should not call SceneManager now that it lives inside Game.")
+	_expect(not menu_source.contains("transition_start"), failures, "Menu should not start full-screen SceneManager transitions.")
+	_expect(not menu_source.contains("change_scene_to_packed"), failures, "Menu should not change scenes directly.")
+	_expect(not menu_scene.contains("window_manager_packed"), failures, "Menu scene should not carry the WindowManager shell resource.")
 	_expect(boot_source.contains("window_manager_packed"), failures, "BootStrap should export the WindowManager shell for resume.")
-	_expect(boot_source.contains("change_scene_to_packed"), failures, "BootStrap resume should route to the WindowManager shell.")
+	_expect(boot_source.contains("start_with_menu"), failures, "BootStrap should pass start_with_menu into WindowManager for menu and resume paths.")
+	_expect(boot_source.contains("change_scene_to_packed"), failures, "BootStrap should still route to the WindowManager shell.")
 	_expect(boot_scene.contains("window_manager_packed"), failures, "BootStrap scene should assign the WindowManager shell resource.")
 
 

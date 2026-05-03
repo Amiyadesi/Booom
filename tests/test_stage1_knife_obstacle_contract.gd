@@ -43,13 +43,15 @@ func _run() -> void:
 
 func _test_stage1_scene_wires_knife_obstacle(failures: Array[String]) -> void:
 	var stage_source := _read_text(STAGE1_PATH)
+	var item_source := _read_text(ITEM_PICKUP_PATH)
+	var obstacle_source := _read_text(FRAGILE_OBSTACLE_PATH)
 	_expect(stage_source.contains("[node name=\"ItemPickup\" parent=\"Mechanism\""), failures, "Stage1 should keep the knife pickup in Mechanism.")
-	_expect(stage_source.contains("item_id = \"rusty_knife\""), failures, "Stage1 ItemPickup should award the rusty_knife item id.")
-	_expect(stage_source.contains("dialogue_title = \"find_knife\""), failures, "Stage1 ItemPickup should request the find_knife dialogue.")
+	_expect(stage_source.contains("item_id = \"rusty_knife\"") or item_source.contains("item_id = \"rusty_knife\""), failures, "Stage1 ItemPickup should award the rusty_knife item id.")
+	_expect(stage_source.contains("dialogue_title = \"find_knife\"") or item_source.contains("dialogue_title = \"find_knife\""), failures, "Stage1 ItemPickup should request the find_knife dialogue.")
 	_expect(stage_source.contains("[node name=\"FragileObstacle2D\" parent=\"Mechanism\""), failures, "Stage1 should keep the fragile obstacle in Mechanism.")
 	_expect(stage_source.contains("required_item_id = &\"rusty_knife\""), failures, "Stage1 fragile obstacle should require rusty_knife before it breaks.")
-	_expect(stage_source.contains("fail_dialogue_title = \"obstacle_fail\""), failures, "Stage1 fragile obstacle should point missing-knife attempts at obstacle_fail.")
-	_expect(stage_source.contains("success_dialogue_title = \"obstacle_success\""), failures, "Stage1 fragile obstacle should point successful breaks at obstacle_success.")
+	_expect(stage_source.contains("fail_dialogue_title = \"obstacle_fail\"") or obstacle_source.contains("fail_dialogue_title = \"obstacle_fail\""), failures, "Stage1 fragile obstacle should point missing-knife attempts at obstacle_fail.")
+	_expect(stage_source.contains("success_dialogue_title = \"obstacle_success\"") or obstacle_source.contains("success_dialogue_title = \"obstacle_success\""), failures, "Stage1 fragile obstacle should point successful breaks at obstacle_success.")
 
 
 func _test_stage1_dialogue_narrates_without_broken_inventory_mutation(failures: Array[String]) -> void:

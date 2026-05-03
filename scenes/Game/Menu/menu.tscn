@@ -1,13 +1,11 @@
 [gd_scene format=3 uid="uid://dytj5nsptdlmh"]
 
 [ext_resource type="PackedScene" uid="uid://cdcqdvlloasul" path="res://addons/dialogue_manager/modify_test/modular_balloon.tscn" id="1_cqskg"]
-[ext_resource type="Script" path="res://scripts/csharp/Game/Menu/Menu.cs" id="1_j7r1e"]
-[ext_resource type="PackedScene" uid="uid://bhvg1a238b2oa" path="res://scenes/Game/Game.tscn" id="2_dulex"]
+[ext_resource type="Script" uid="uid://bs2nd1thdokg1" path="res://scripts/csharp/Game/Menu/Menu.cs" id="1_j7r1e"]
 [ext_resource type="PackedScene" uid="uid://dssid7iw4aqb6" path="res://scenes/UiOrgan/ShaderButton/shader_button.tscn" id="2_qq7hl"]
 [ext_resource type="PackedScene" uid="uid://b7hivg2dnaer8" path="res://scenes/Game/Menu/setting_screen.tscn" id="3_8inha"]
 [ext_resource type="PackedScene" uid="uid://bbq46x1emgrc3" path="res://scenes/Game/Menu/thank_screen.tscn" id="4_n2mnh"]
 [ext_resource type="Script" uid="uid://ckmeotoj8hj7t" path="res://scenes/UiOrgan/window_ui_scaler.gd" id="4_n6fii"]
-[ext_resource type="PackedScene" uid="uid://dgrdkgn7pwoiv" path="res://scenes/Game/window_manager_shell.tscn" id="5_shell"]
 
 [node name="Menu" type="Control" unique_id=1516953145]
 layout_mode = 3
@@ -17,8 +15,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_j7r1e")
-game_packed = ExtResource("2_dulex")
-window_manager_packed = ExtResource("5_shell")
 
 [node name="ButtonLayer" type="Control" parent="." unique_id=839531387]
 layout_mode = 1
@@ -27,6 +23,68 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="TextureRect" type="TextureRect" parent="ButtonLayer" unique_id=345806564]
+self_modulate = Color(0.02, 0.02, 0.03, 0.18)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MonitorOverlay" type="Control" parent="ButtonLayer" unique_id=1908715323]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ScanlineLayer" type="ColorRect" parent="ButtonLayer/MonitorOverlay" unique_id=534118220]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.72, 0.88, 1, 0.08)
+
+[node name="BootFlash" type="ColorRect" parent="ButtonLayer/MonitorOverlay" unique_id=984871306]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.88, 0.95, 1, 1)
+
+[node name="RecLabel" type="Label" parent="ButtonLayer/MonitorOverlay" unique_id=806516330]
+layout_mode = 1
+offset_left = 24.0
+offset_top = 18.0
+offset_right = 176.0
+offset_bottom = 50.0
+theme_override_font_sizes/font_size = 18
+text = "REC  CAM-01"
+
+[node name="StatusLabel" type="Label" parent="ButtonLayer/MonitorOverlay" unique_id=806516331]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -250.0
+offset_top = 18.0
+offset_right = -24.0
+offset_bottom = 50.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 18
+text = "OBSERVATION ONLINE"
+horizontal_alignment = 2
 
 [node name="Label" type="Label" parent="ButtonLayer" unique_id=977062346]
 layout_mode = 1
@@ -80,6 +138,73 @@ bb_text = "[color=red]Quit"
 
 [node name="WindowUiScaler" type="Node" parent="ButtonLayer" unique_id=189883472]
 script = ExtResource("4_n6fii")
+
+[node name="WarningDrop" type="Control" parent="." unique_id=791700537]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="WarningDrop" unique_id=658522457]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.36)
+
+[node name="PanelContainer" type="PanelContainer" parent="WarningDrop" unique_id=65620653]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -235.0
+offset_top = -92.0
+offset_right = 235.0
+offset_bottom = 92.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="WarningDrop/PanelContainer" unique_id=1584608833]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 18
+
+[node name="VBoxContainer" type="VBoxContainer" parent="WarningDrop/PanelContainer/MarginContainer" unique_id=713022938]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="WarningText" type="Label" parent="WarningDrop/PanelContainer/MarginContainer/VBoxContainer" unique_id=1451036602]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "可在设置界面查看与修改按键。
+开始后将无法返回这个监控界面。"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ButtonRow" type="HBoxContainer" parent="WarningDrop/PanelContainer/MarginContainer/VBoxContainer" unique_id=1486201413]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="WarningSettingsButton" type="Button" parent="WarningDrop/PanelContainer/MarginContainer/VBoxContainer/ButtonRow" unique_id=1677269968]
+custom_minimum_size = Vector2(128, 38)
+layout_mode = 2
+text = "查看按键"
+
+[node name="WarningConfirmButton" type="Button" parent="WarningDrop/PanelContainer/MarginContainer/VBoxContainer/ButtonRow" unique_id=1899583832]
+custom_minimum_size = Vector2(128, 38)
+layout_mode = 2
+text = "开始"
 
 [node name="SettingScreen" parent="." unique_id=285638123 instance=ExtResource("3_8inha")]
 visible = false

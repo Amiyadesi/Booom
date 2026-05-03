@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://c7xb6rkqpeuvt"]
 
-[ext_resource type="Script" path="res://scenes/StageOrgan/Interactables/mechanism_button_2d.gd" id="1_button"]
+[ext_resource type="Script" uid="uid://cod1ya6x86v78" path="res://scripts/csharp/StageOrgan/Interactables/MechanismButton2D.cs" id="1_button"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_button"]
 size = Vector2(48, 14)

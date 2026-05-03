@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cmdybw0s22hyw"]
 
-[ext_resource type="Script" uid="uid://b27jqd4fsosva" path="res://scenes/StageOrgan/Interactables/window_resize_button_2d.gd" id="1_window_button"]
+[ext_resource type="Script" uid="uid://b55xay4sn44qv" path="res://scripts/csharp/StageOrgan/Interactables/WindowResizeButton2D.cs" id="1_window_button"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_button"]
 size = Vector2(56, 16)

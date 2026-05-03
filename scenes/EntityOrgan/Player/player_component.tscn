@@ -19,6 +19,7 @@
 [ext_resource type="Script" path="res://scripts/csharp/ComponentOrgan/Combat/Hurtbox2D.cs" id="15_hurtbox"]
 [ext_resource type="PackedScene" uid="uid://dogsc4rbmfvjk" path="res://scenes/ComponentOrgan/Combat/laser_beam_2d.tscn" id="16_laser"]
 [ext_resource type="Shader" uid="uid://bdrnee5253sy7" path="res://reousrces/shader/circle_progress.gdshader" id="18_24xkf"]
+[ext_resource type="PackedScene" path="res://scenes/VfxOrgan/player_movement_particles_2d.tscn" id="19_move_particles"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ggdq2"]
 shader = ExtResource("3_h5rqd")
@@ -651,6 +652,9 @@ damage = 2
 thickness = 12.0
 beam_color = Color(1.6951203, 1.4416981, 7.088022e-06, 0.949)
 hit_interval = 0.08
+
+[node name="MovementParticles" parent="." unique_id=1851304281 instance=ExtResource("19_move_particles")]
+position = Vector2(0, -2)
 
 [node name="MuzzleStreamParticles" parent="PlayerLaserBeam" index="4" unique_id=136986130]
 process_material = SubResource("ParticleProcessMaterial_wqg38")

@@ -1,0 +1,465 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Godot;
+using Godot.Collections;
+
+[GlobalClass]
+public partial class EyeObservedState : Node2D
+{
+    [Signal] public delegate void observed_state_changedEventHandler(bool isObserved);
+    [Signal] public delegate void teleportedEventHandler(EyeTeleportPoint targetPoint);
+    [Signal] public delegate void teleport_pending_startedEventHandler();
+    [Signal] public delegate void stasis_state_changedEventHandler(bool isInStasis);
+    [Signal] public delegate void visual_update_requestedEventHandler(bool eyeOpen);
+
+    private const int VisibilityNone = 0;
+
+    [Export] public NodePath target_path = new("..");
+    [Export] public NodePath visibility_path = new("MainViewportVisibility2D");
+    [Export] public NodePath teleport_points_root_path = new("");
+    [Export] public StringName teleport_point_id = new("");
+    [Export] public bool teleport_when_unobserved = true;
+    [Export] public bool teleport_once_per_unobserved = true;
+    [Export] public bool require_observed_before_teleport = true;
+    [Export] public Rect2 teleport_footprint_rect = new();
+    [Export] public int random_seed = 0;
+
+    [ExportGroup("Carried Nodes")]
+    [Export] public Array<Node2D> carried_node_paths = new();
+
+    [ExportGroup("Laser Interaction")]
+    [Export] public float laser_stasis_duration = 0.0f;
+    [Export] public bool laser_force_eye_open = true;
+
+    private Node2D? _target;
+    private Node? _visibility;
+    private bool _isObserved = true;
+    private bool _isArmed;
+    private bool _pendingTeleport;
+    private bool _teleportedThisUnobserved;
+    private readonly RandomNumberGenerator _rng = new();
+    private readonly List<EyeTeleportPoint> _pointPool = new();
+    private float _stasisTimer;
+    private bool _isHitByLaserPersistently;
+    private bool _isInStasis;
+    private bool _teleportInFlight;
+
+    public override void _Ready()
+    {
+        _target = GetNodeOrNull<Node2D>(target_path);
+        _visibility = GetNodeOrNull<Node>(visibility_path);
+        if (random_seed == 0)
+        {
+            _rng.Randomize();
+        }
+        else
+        {
+            _rng.Seed = (ulong)random_seed;
+        }
+
+        if (_visibility != null)
+        {
+            var callable = Callable.From<int, int>(_on_visibility_state_changed);
+            if (!_visibility.IsConnected("visibility_state_changed", callable))
+            {
+                _visibility.Connect("visibility_state_changed", callable);
+            }
+
+            if (_visibility.HasMethod("get_visibility_state"))
+            {
+                var state = _visibility.Call("get_visibility_state").AsInt32();
+                _on_visibility_state_changed(state, state);
+            }
+        }
+
+        _update_visuals();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_isInStasis)
+        {
+            if (_stasisTimer > 0.0f)
+            {
+                _stasisTimer -= (float)delta;
+                if (_stasisTimer <= 0.0f)
+                {
+                    SetStasis(false);
+                }
+            }
+            else if (!_isHitByLaserPersistently)
+            {
+                SetStasis(false);
+            }
+        }
+
+        if (_pendingTeleport && !_isObserved && !_isInStasis)
+        {
+            _try_teleport_unobserved();
+        }
+    }
+
+    public bool receive_hit(Area2D laser)
+    {
+        if (laser_stasis_duration > 0.0f)
+        {
+            _stasisTimer = laser_stasis_duration;
+        }
+        else
+        {
+            _isHitByLaserPersistently = true;
+        }
+
+        SetStasis(true);
+        return true;
+    }
+
+    public bool is_observed() => _isObserved;
+    public bool is_armed() => _isArmed;
+    public bool is_pending_teleport() => _pendingTeleport;
+    public bool is_in_stasis() => _isInStasis;
+
+    public void _on_visibility_state_changed(int state, int previousState)
+    {
+        var nextObserved = state != VisibilityNone;
+        if (nextObserved)
+        {
+            _isArmed = true;
+        }
+
+        if (nextObserved != _isObserved)
+        {
+            _isObserved = nextObserved;
+            EmitSignal(SignalName.observed_state_changed, _isObserved);
+            if (_isObserved)
+            {
+                _pendingTeleport = false;
+                _teleportedThisUnobserved = false;
+            }
+            else
+            {
+                _isHitByLaserPersistently = false;
+                SetStasis(false);
+                _stasisTimer = 0.0f;
+            }
+        }
+
+        _update_visuals();
+
+        if (!_isObserved && teleport_when_unobserved && !_isInStasis)
+        {
+            _try_teleport_unobserved();
+        }
+    }
+
+    public async void _try_teleport_unobserved()
+    {
+        if (_teleportInFlight || _target == null || _isInStasis)
+        {
+            return;
+        }
+        if (require_observed_before_teleport && !_isArmed)
+        {
+            return;
+        }
+        if (teleport_once_per_unobserved && _teleportedThisUnobserved)
+        {
+            return;
+        }
+
+        var point = _find_unobserved_teleport_point_from_pool();
+        if (point == null)
+        {
+            if (!_pendingTeleport)
+            {
+                _pendingTeleport = true;
+                EmitSignal(SignalName.teleport_pending_started);
+            }
+            return;
+        }
+
+        _teleportInFlight = true;
+        await PlayTargetTeleportAnimation(false);
+        _perform_teleport(_target.GlobalPosition, point.GlobalPosition);
+        await PlayTargetTeleportAnimation(true);
+        _teleportedThisUnobserved = true;
+        _pendingTeleport = false;
+        _teleportInFlight = false;
+        EmitSignal(SignalName.teleported, point);
+    }
+
+    public EyeTeleportPoint? _find_unobserved_teleport_point_from_pool()
+    {
+        if (_pointPool.Count == 0)
+        {
+            var allPoints = _find_teleport_points();
+            if (allPoints.Count == 0)
+            {
+                return null;
+            }
+
+            _pointPool.AddRange(allPoints);
+            ShufflePointPool();
+        }
+
+        while (_pointPool.Count > 0)
+        {
+            var index = _pointPool.Count - 1;
+            var chosen = _pointPool[index];
+            _pointPool.RemoveAt(index);
+            if (_is_point_fully_outside_main_viewport(chosen))
+            {
+                return chosen;
+            }
+        }
+
+        return null;
+    }
+
+    public EyeTeleportPoint? _find_teleport_point()
+    {
+        var searchRoot = _get_teleport_search_root();
+        return searchRoot == null ? null : _find_teleport_point_recursive(searchRoot);
+    }
+
+    public EyeTeleportPoint? _find_unobserved_teleport_point()
+    {
+        var candidates = new List<EyeTeleportPoint>();
+        foreach (var point in _find_teleport_points())
+        {
+            if (_is_point_fully_outside_main_viewport(point))
+            {
+                candidates.Add(point);
+            }
+        }
+
+        if (candidates.Count == 0)
+        {
+            return null;
+        }
+
+        return candidates[_rng.RandiRange(0, candidates.Count - 1)];
+    }
+
+    public Array<EyeTeleportPoint> _find_teleport_points()
+    {
+        var points = new Array<EyeTeleportPoint>();
+        var searchRoot = _get_teleport_search_root();
+        if (searchRoot != null)
+        {
+            _collect_teleport_points(searchRoot, points);
+        }
+
+        return points;
+    }
+
+    public Node? _get_teleport_search_root()
+    {
+        if (!teleport_points_root_path.IsEmpty)
+        {
+            return GetNodeOrNull<Node>(teleport_points_root_path);
+        }
+
+        var tree = GetTree();
+        if (tree == null)
+        {
+            return null;
+        }
+
+        return tree.CurrentScene ?? tree.Root;
+    }
+
+    public EyeTeleportPoint? _find_teleport_point_recursive(Node node)
+    {
+        if (node is EyeTeleportPoint point && (teleport_point_id.IsEmpty || point.point_id == teleport_point_id))
+        {
+            return point;
+        }
+
+        foreach (var child in node.GetChildren())
+        {
+            var found = _find_teleport_point_recursive(child);
+            if (found != null)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
+    public void _collect_teleport_points(Node node, Array<EyeTeleportPoint> points)
+    {
+        if (node is EyeTeleportPoint point && (teleport_point_id.IsEmpty || point.point_id == teleport_point_id))
+        {
+            points.Add(point);
+        }
+
+        foreach (var child in node.GetChildren())
+        {
+            _collect_teleport_points(child, points);
+        }
+    }
+
+    public bool _is_point_fully_outside_main_viewport(EyeTeleportPoint? point)
+    {
+        if (point == null)
+        {
+            return false;
+        }
+
+        var viewport = GetViewport();
+        if (viewport == null)
+        {
+            return false;
+        }
+
+        var viewportRect = viewport.GetVisibleRect();
+        if ((viewportRect.Size.X <= 0.0f || viewportRect.Size.Y <= 0.0f) && viewport is Window window && window.Size.X > 0 && window.Size.Y > 0)
+        {
+            viewportRect = new Rect2(Vector2.Zero, window.Size);
+        }
+        if ((viewportRect.Size.X <= 0.0f || viewportRect.Size.Y <= 0.0f) && GetTree()?.Root != null)
+        {
+            viewportRect = GetTree().Root.GetVisibleRect();
+        }
+        if (DisplayServer.GetName() == "headless" && GetTree()?.Root != null)
+        {
+            var projectSize = new Vector2(
+                ProjectSettings.GetSetting("display/window/size/viewport_width", 1280).AsSingle(),
+                ProjectSettings.GetSetting("display/window/size/viewport_height", 720).AsSingle());
+            if (viewportRect.Size.X <= 64.0f && viewportRect.Size.Y <= 64.0f)
+            {
+                viewportRect = new Rect2(Vector2.Zero, projectSize);
+            }
+        }
+
+        if (_visibility != null)
+        {
+            var marginValue = _visibility.Get("viewport_margin");
+            if (marginValue.VariantType != Variant.Type.Nil)
+            {
+                viewportRect = viewportRect.Grow(marginValue.AsSingle());
+            }
+        }
+
+        var footprint = _get_teleport_footprint_rect();
+        var pointAabb = _get_simulated_viewport_aabb(point.GlobalPosition, footprint);
+        return !pointAabb.Intersects(viewportRect);
+    }
+
+    public Rect2 _get_teleport_footprint_rect()
+    {
+        if (teleport_footprint_rect.Size != Vector2.Zero)
+        {
+            return teleport_footprint_rect;
+        }
+
+        if (_visibility != null)
+        {
+            var rectValue = _visibility.Get("rect");
+            if (rectValue.VariantType != Variant.Type.Nil)
+            {
+                var rect = rectValue.AsRect2();
+                if (rect.Size != Vector2.Zero)
+                {
+                    return rect;
+                }
+            }
+        }
+
+        return new Rect2(-16.0f, -16.0f, 32.0f, 32.0f);
+    }
+
+    public Rect2 _get_simulated_viewport_aabb(Vector2 targetGlobalPosition, Rect2 footprint)
+    {
+        var targetTransform = Transform2D.Identity;
+        var visibilityLocalTransform = Transform2D.Identity;
+
+        if (_target != null)
+        {
+            targetTransform = _target.GlobalTransform;
+            targetTransform.Origin = targetGlobalPosition;
+        }
+        if (_visibility is Node2D visibilityNode && _target != null)
+        {
+            visibilityLocalTransform = _target.GlobalTransform.AffineInverse() * visibilityNode.GlobalTransform;
+        }
+
+        var viewportTransform = GetViewport().CanvasTransform * targetTransform * visibilityLocalTransform;
+        var points = new[]
+        {
+            footprint.Position,
+            footprint.Position + new Vector2(footprint.Size.X, 0.0f),
+            footprint.Position + footprint.Size,
+            footprint.Position + new Vector2(0.0f, footprint.Size.Y),
+        };
+        var first = viewportTransform * points[0];
+        var aabb = new Rect2(first, Vector2.Zero);
+        for (var index = 1; index < points.Length; index++)
+        {
+            aabb = aabb.Expand(viewportTransform * points[index]);
+        }
+
+        return aabb;
+    }
+
+    public void _perform_teleport(Vector2 oldPos, Vector2 newPos)
+    {
+        if (_target == null)
+        {
+            return;
+        }
+
+        var delta = newPos - oldPos;
+        _target.GlobalPosition = newPos;
+        foreach (var node2d in carried_node_paths)
+        {
+            if (node2d != null)
+            {
+                node2d.GlobalPosition += delta;
+            }
+        }
+    }
+
+    private async Task PlayTargetTeleportAnimation(bool isAppearing)
+    {
+        if (_target is EyeTeleportPlatform platform)
+        {
+            await platform.play_teleport_animation_async(isAppearing);
+            return;
+        }
+
+        if (_target != null && _target.HasMethod("play_teleport_animation"))
+        {
+            _target.Call("play_teleport_animation", isAppearing);
+        }
+    }
+
+    private void ShufflePointPool()
+    {
+        for (var index = _pointPool.Count - 1; index > 0; index--)
+        {
+            var swapIndex = _rng.RandiRange(0, index);
+            (_pointPool[index], _pointPool[swapIndex]) = (_pointPool[swapIndex], _pointPool[index]);
+        }
+    }
+
+    private void SetStasis(bool value)
+    {
+        if (_isInStasis == value)
+        {
+            return;
+        }
+
+        _isInStasis = value;
+        EmitSignal(SignalName.stasis_state_changed, _isInStasis);
+        _update_visuals();
+    }
+
+    private void _update_visuals()
+    {
+        var shouldEyeOpen = _isInStasis || _isHitByLaserPersistently || !_isObserved;
+        EmitSignal(SignalName.visual_update_requested, shouldEyeOpen);
+    }
+}

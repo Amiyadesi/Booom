@@ -12,6 +12,7 @@ public partial class PlayerComponent : CharacterComponent
     private const int DefaultPullbackSteps = 18;
     private const int MainViewportVisibilityNone = 0;
     private const int LethalHitDamage = 999999;
+    private const string LaserUnlockedCustomKey = "laser_unlocked";
 
     [ExportGroup("Observation")]
     [Export(PropertyHint.Range, "0.1,20.0,0.1,suffix:s")] public float offscreen_survival_seconds = 4.5f;
@@ -25,6 +26,7 @@ public partial class PlayerComponent : CharacterComponent
     [Export(PropertyHint.Range, "0.0,5.0,0.1,suffix:s")] public float hit_invulnerable_seconds = 0.8f;
 
     [ExportGroup("Laser")]
+    [Export] public bool can_laser = false;
     [Export] public Vector2 laser_source_offset = new(0.0f, -26.0f);
     [Export(PropertyHint.Range, "0.0,1.0,0.01")] public float laser_observation_cost_per_second = 0.18f;
 
@@ -53,7 +55,9 @@ public partial class PlayerComponent : CharacterComponent
     private bool _inputLockedByDialogue = false;
     private bool _dash_heading_locked = false;
     private bool _laserWasActive = false;
+    private bool _stageIntroLogicLocked = false;
     private Color _defaultSpriteModulate = Colors.White;
+    private Tween? _introObservationTween;
 
     private Sprite2D? _sprite2D;
     private Sprite2D? _errorVfx;
@@ -105,12 +109,18 @@ public partial class PlayerComponent : CharacterComponent
         _attackBox?.Connect("hit_landed", Callable.From<Area2D>(OnAttackBoxHitLanded));
         animation_component?.Connect("animation_finished", Callable.From<StringName>(OnAnimationFinished));
 
+        LoadLaserUnlockState();
         SetupObservation();
         SetupDialogueLocking();
     }
 
     public override void _Process(double delta)
     {
+        if (_stageIntroLogicLocked)
+        {
+            return;
+        }
+
         base._Process(delta);
         if (is_dead)
         {
@@ -125,6 +135,11 @@ public partial class PlayerComponent : CharacterComponent
 
     public override void _PhysicsProcess(double delta)
     {
+        if (_stageIntroLogicLocked)
+        {
+            return;
+        }
+
         base._PhysicsProcess(delta);
         if (!IsOnFloor() && _body_flip_pending)
         {
@@ -386,6 +401,92 @@ public partial class PlayerComponent : CharacterComponent
         ApplyObservationFeedback();
     }
 
+    public void set_stage_intro_logic_locked(bool locked, bool allowAnimation)
+    {
+        _stageIntroLogicLocked = locked;
+        can_pause = !locked;
+        Velocity = Vector2.Zero;
+        SetPlayerLaserActive(false);
+        SetGameplayComponentsForStageIntro(!locked, allowAnimation);
+        if (!locked)
+        {
+            GetNodeOrNull<Node>("StateCoordinator")?.Call("reset_runtime_state");
+        }
+    }
+
+    public void set_player_canvas_layers_visible(bool visible)
+    {
+        foreach (var child in GetChildren())
+        {
+            if (child is CanvasLayer canvasLayer)
+            {
+                canvasLayer.Visible = visible;
+            }
+        }
+
+        if (!visible)
+        {
+            if (_offscreenProjection != null)
+            {
+                _offscreenProjection.Visible = false;
+            }
+            if (_projectionViewport != null)
+            {
+                _projectionViewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+            }
+        }
+    }
+
+    public void show_intro_observation_meter()
+    {
+        _introObservationTween?.Kill();
+        _introObservationTween = null;
+        set_player_canvas_layers_visible(false);
+        ShowOnlyObservationMeter(true);
+        SetIntroObservationValue(0.0f);
+    }
+
+    public GodotAsyncOperation play_intro_observation_fill(double seconds)
+    {
+        var operation = new GodotAsyncOperation();
+        show_intro_observation_meter();
+        if (seconds <= 0.0)
+        {
+            SetIntroObservationValue(DefaultObservationValue);
+            operation.Complete();
+            return operation;
+        }
+
+        _introObservationTween = CreateTween();
+        _introObservationTween.TweenMethod(Callable.From<float>(SetIntroObservationValue), 0.0f, DefaultObservationValue, seconds)
+            .SetTrans(Tween.TransitionType.Sine)
+            .SetEase(Tween.EaseType.Out);
+        _introObservationTween.Finished += () =>
+        {
+            _introObservationTween = null;
+            operation.Complete();
+        };
+        return operation;
+    }
+
+    public void restore_player_canvas_layers()
+    {
+        _introObservationTween?.Kill();
+        _introObservationTween = null;
+        SetIntroObservationValue(DefaultObservationValue);
+        set_player_canvas_layers_visible(true);
+        GetNodeOrNull<CanvasItem>("CanvasLayer/HBoxContainer")?.Show();
+        _observationProgressBar?.Show();
+        if (_offscreenProjection != null)
+        {
+            _offscreenProjection.Visible = false;
+        }
+        if (_projectionViewport != null)
+        {
+            _projectionViewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+        }
+    }
+
     public bool spend_observation(float amount)
     {
         if (amount <= 0.0f)
@@ -465,6 +566,51 @@ public partial class PlayerComponent : CharacterComponent
         UpdateOffscreenProjection();
     }
 
+    private void SetGameplayComponentsForStageIntro(bool enabled, bool allowAnimation)
+    {
+        if (components == null)
+        {
+            return;
+        }
+
+        foreach (var child in components.GetChildren())
+        {
+            if (child is ComponentBase component)
+            {
+                component.enabled = enabled || (allowAnimation && child.Name == "AnimationComponent");
+            }
+        }
+    }
+
+    private void ShowOnlyObservationMeter(bool visible)
+    {
+        if (_observationProgressBar == null)
+        {
+            return;
+        }
+
+        if (_observationProgressBar.GetParent() is CanvasLayer observationLayer)
+        {
+            observationLayer.Visible = visible;
+            foreach (var child in observationLayer.GetChildren())
+            {
+                if (child is CanvasItem canvasItem)
+                {
+                    canvasItem.Visible = false;
+                }
+            }
+        }
+
+        _observationProgressBar.Visible = visible;
+    }
+
+    private void SetIntroObservationValue(float value)
+    {
+        _isObserved = true;
+        _observationValue = Mathf.Clamp(value, 0.0f, DefaultObservationValue);
+        ApplyObservationFeedback();
+    }
+
     private void UpdateOffscreenProjection()
     {
         if (_offscreenProjection == null)
@@ -537,7 +683,7 @@ public partial class PlayerComponent : CharacterComponent
             return;
         }
 
-        if (is_dead || _inputLockedByDialogue || !Input.IsActionPressed("laser"))
+        if (!can_laser || is_dead || _inputLockedByDialogue || !Input.IsActionPressed("laser"))
         {
             SetPlayerLaserActive(false);
             return;
@@ -573,6 +719,60 @@ public partial class PlayerComponent : CharacterComponent
             AudioCues.StopLoop(AudioCues.PlayerLaserLoopKey);
             AudioCues.Play(AudioCue.PlayerLaserShutdown);
         }
+    }
+
+    public void unlock_laser()
+    {
+        set_laser_unlocked(true);
+    }
+
+    public void set_laser_unlocked(bool unlocked)
+    {
+        can_laser = unlocked;
+        PersistLaserUnlockState(unlocked);
+        if (!unlocked)
+        {
+            SetPlayerLaserActive(false);
+        }
+    }
+
+    public bool is_laser_unlocked() => can_laser;
+
+    private void LoadLaserUnlockState()
+    {
+        var custom = GetPlayerCustomData();
+        if (!custom.ContainsKey(LaserUnlockedCustomKey))
+        {
+            return;
+        }
+
+        can_laser = custom[LaserUnlockedCustomKey].AsBool();
+    }
+
+    private static void PersistLaserUnlockState(bool unlocked)
+    {
+        var custom = GetPlayerCustomData();
+        custom[LaserUnlockedCustomKey] = unlocked;
+        GdAccess.PlayerModule?.Set("custom", custom);
+    }
+
+    private static Dictionary GetPlayerCustomData()
+    {
+        var playerModule = GdAccess.PlayerModule;
+        if (playerModule == null)
+        {
+            return new Dictionary();
+        }
+
+        var customVariant = playerModule.Get("custom");
+        if (customVariant.VariantType == Variant.Type.Dictionary)
+        {
+            return customVariant.AsGodotDictionary();
+        }
+
+        var custom = new Dictionary();
+        playerModule.Set("custom", custom);
+        return custom;
     }
 
     private void OnDashStart(Vector2 dashDirection)

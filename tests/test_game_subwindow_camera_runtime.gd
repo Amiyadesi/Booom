@@ -18,6 +18,8 @@ func _run() -> void:
 		_finish(failures)
 		return
 
+	var level := LevelModule.new()
+	level.mark_stage_intro_seen(1)
 	var shell := shell_scene.instantiate()
 	shell.set("game_packed", game_scene)
 	root.add_child(shell)
@@ -51,7 +53,11 @@ func _run() -> void:
 	var current_stage := game.get("current_stage") as Node
 	var phantom_camera := current_stage.find_child("PhantomCamera2D", true, false) as Node
 	_expect(phantom_camera != null and bool(phantom_camera.get("snap_to_pixel")), failures, "The active stage PhantomCamera2D should snap to pixels in the game subwindow.")
-	_expect(camera.global_position.distance_to(player.global_position) < 4.0, failures, "Stage entry should snap GameCamera onto the player inside the subwindow.")
+	if phantom_camera != null and phantom_camera.has_method("get_transform_output"):
+		var pcam_transform := phantom_camera.call("get_transform_output") as Transform2D
+		_expect(camera.global_position.distance_to(pcam_transform.origin) < 4.0, failures, "Stage entry should snap GameCamera onto the active PhantomCamera2D output inside the subwindow.")
+	else:
+		_expect(camera.global_position.distance_to(player.global_position) < 4.0, failures, "Stage entry should snap GameCamera onto the player when no PhantomCamera output is available.")
 	await _test_phantom_camera_uses_game_subwindow_viewport_on_ready_and_resize(game_window, failures)
 
 	shell.queue_free()

@@ -88,6 +88,7 @@ public partial class WindowBoundsManager : Node
             (int)((resolvedScreenRect.Size.X - resolvedBaseSize.X) * 0.5f),
             (int)((resolvedScreenRect.Size.Y - resolvedBaseSize.Y) * 0.5f));
         _window.Mode = Window.ModeEnum.Windowed;
+        _window.Borderless = false;
         _window.Position = resolvedScreenRect.Position;
         _window.Size = resolvedScreenRect.Size;
         _set_base_window(targetPosition, resolvedBaseSize);

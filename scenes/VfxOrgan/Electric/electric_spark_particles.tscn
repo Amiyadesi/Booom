@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://bpi3cmk4d2jmx"]
+
+[ext_resource type="Texture2D" uid="uid://c6pv4jdfyabns" path="res://assets/particle_dot.png" id="1_dot"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_process"]
+particle_flag_disable_z = true
+direction = Vector3(0, -1, 0)
+spread = 130.0
+initial_velocity_min = 45.0
+initial_velocity_max = 180.0
+angular_velocity_min = -720.0
+angular_velocity_max = 720.0
+gravity = Vector3(0, 0, 0)
+damping_min = 160.0
+damping_max = 420.0
+scale_min = 0.55
+scale_max = 1.6
+color = Color(0.42, 0.95, 1, 0.9)
+
+[node name="ElectricSparkParticles" type="GPUParticles2D"]
+material = SubResource("CanvasItemMaterial_add")
+emitting = false
+amount = 36
+texture = ExtResource("1_dot")
+lifetime = 0.28
+one_shot = true
+explosiveness = 0.72
+randomness = 0.74
+process_material = SubResource("ParticleProcessMaterial_process")

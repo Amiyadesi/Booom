@@ -20,6 +20,9 @@ public partial class WindowManager : Node
     public PackedScene? game_packed;
 
     [Export]
+    public bool start_with_menu = false;
+
+    [Export]
     public string game_window_title = "Boundary Window";
 
     [Export]
@@ -54,15 +57,18 @@ public partial class WindowManager : Node
 
     public Window instantiate_game_window()
     {
+        var screenRect = _resolve_screen_rect();
+        var initialSize = start_with_menu ? screenRect.Size : game_window_size;
+        var initialPosition = start_with_menu ? screenRect.Position : _center_position_for_size(game_window_size);
         var gameWindow = new Window
         {
             Name = "GameWindow",
             Title = game_window_title,
-            Size = game_window_size,
+            Size = initialSize,
             MinSize = min_game_window_size,
-            Position = _center_position_for_size(game_window_size),
+            Position = initialPosition,
             Mode = Window.ModeEnum.Windowed,
-            Borderless = false,
+            Borderless = start_with_menu,
             AlwaysOnTop = true,
             Unresizable = false,
             MaximizeDisabled = true,
@@ -77,6 +83,7 @@ public partial class WindowManager : Node
         if (game_packed != null)
         {
             _gameInstance = game_packed.Instantiate();
+            _gameInstance.Set("start_with_menu", start_with_menu);
             gameWindow.AddChild(_gameInstance);
         }
 

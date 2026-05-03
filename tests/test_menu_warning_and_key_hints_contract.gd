@@ -1,0 +1,101 @@
+extends SceneTree
+
+const MENU_SCRIPT := "res://scripts/csharp/Game/Menu/Menu.cs"
+const MENU_SCENE := "res://scenes/Game/Menu/menu.tscn"
+const SETTING_SCREEN_SCRIPT := "res://scenes/Game/Menu/setting_screen.gd"
+const SETTINGS_MODULE := "res://addons/enhance_save_system/Modules/settings_module.gd"
+const GD_ACCESS_SCRIPT := "res://scripts/csharp/Game/GdAccess.cs"
+const GAME_SCENE := "res://scenes/Game/Game.tscn"
+const KEY_PROMPT_SCRIPT := "res://scripts/csharp/UiOrgan/InputHints/KeyPromptHud.cs"
+const KEY_PROMPT_SCENE := "res://scenes/UiOrgan/InputHints/key_prompt_hud.tscn"
+const STAGE1_SCRIPT := "res://scripts/csharp/Game/Stage/Stage1.cs"
+const STAGE1_SCENE := "res://scenes/Game/Stage/stage1.tscn"
+const STAGE1_DIALOGUE := "res://addons/dialogue_manager/dialogue_file/stage1.dialogue"
+
+
+func _init() -> void:
+	var failures: Array[String] = []
+	_test_menu_warning_contract(failures)
+	_test_controls_seen_contract(failures)
+	_test_key_prompt_hud_contract(failures)
+	_test_stage1_prompt_dialogue_contract(failures)
+
+	if failures.is_empty():
+		print("MENU_WARNING_AND_KEY_HINTS_CONTRACT_OK")
+		quit(0)
+		return
+
+	for failure in failures:
+		push_error(failure)
+	quit(1)
+
+
+func _test_menu_warning_contract(failures: Array[String]) -> void:
+	var menu_source := _read_text(MENU_SCRIPT)
+	var menu_scene := _read_text(MENU_SCENE)
+	_expect(load(MENU_SCRIPT) != null, failures, "Menu C# script should load.")
+	_expect(load(MENU_SCENE) != null, failures, "Menu scene should load.")
+	_expect(menu_scene.contains("WarningDrop"), failures, "Menu should contain a screen-space warning drop.")
+	_expect(menu_scene.contains("WarningText"), failures, "Menu warning should contain a text label.")
+	_expect(menu_scene.contains("WarningSettingsButton"), failures, "Menu warning should offer a settings/controls button before controls are seen.")
+	_expect(menu_scene.contains("WarningConfirmButton"), failures, "Menu warning should offer a confirm start button.")
+	_expect(menu_source.contains("ShowStartWarning"), failures, "Start should show the warning before emitting start_requested.")
+	_expect(menu_source.contains("ControlsHelpSeenKey"), failures, "Menu should read the persistent controls-help-seen flag.")
+	_expect(menu_source.contains("open_controls_tab"), failures, "Warning settings button should jump directly to the controls tab.")
+
+
+func _test_controls_seen_contract(failures: Array[String]) -> void:
+	var setting_source := _read_text(SETTING_SCREEN_SCRIPT)
+	var settings_source := _read_text(SETTINGS_MODULE)
+	var gd_access_source := _read_text(GD_ACCESS_SCRIPT)
+	_expect(setting_source.contains("CONTROLS_HELP_SEEN_KEY"), failures, "SettingScreen should define the controls-help-seen key.")
+	_expect(setting_source.contains("CONTROLS_HELP_VIEW_SECONDS := 5.0"), failures, "SettingScreen should require 5 seconds on the controls tab.")
+	_expect(setting_source.contains("_controls_view_seconds"), failures, "SettingScreen should track controls tab dwell time.")
+	_expect(setting_source.contains("open_controls_tab"), failures, "SettingScreen should expose open_controls_tab for the warning button.")
+	_expect(settings_source.contains("\"controls_help_seen\""), failures, "SettingsModule defaults should persist the controls-help-seen flag.")
+	_expect(gd_access_source.contains("SettingsModule"), failures, "C# scripts should have typed access to SettingsModule.")
+
+
+func _test_key_prompt_hud_contract(failures: Array[String]) -> void:
+	var game_scene := _read_text(GAME_SCENE)
+	var prompt_source := _read_text(KEY_PROMPT_SCRIPT)
+	var prompt_scene := _read_text(KEY_PROMPT_SCENE)
+	_expect(ResourceLoader.exists(KEY_PROMPT_SCRIPT), failures, "KeyPromptHud C# script should exist.")
+	_expect(ResourceLoader.exists(KEY_PROMPT_SCENE), failures, "Key prompt HUD scene should exist.")
+	_expect(load(KEY_PROMPT_SCRIPT) != null, failures, "KeyPromptHud C# script should load.")
+	_expect(load(KEY_PROMPT_SCENE) != null, failures, "Key prompt HUD scene should load.")
+	_expect(game_scene.contains("KeyPromptLayer"), failures, "Game scene should contain a screen-space KeyPromptLayer.")
+	_expect(game_scene.contains("key_prompt_hud.tscn"), failures, "Game scene should instance the fixed key prompt HUD scene.")
+	_expect(prompt_scene.contains("gdb-keyboard-2.png"), failures, "KeyPromptHud scene should use the keyboard atlas asset.")
+	_expect(prompt_source.contains("AtlasTexture"), failures, "KeyPromptHud should create AtlasTexture slices from the keyboard atlas.")
+	_expect(prompt_source.contains("InputMap.ActionGetEvents"), failures, "KeyPromptHud should read the real current InputMap bindings.")
+	_expect(prompt_source.contains("show_intro_basics"), failures, "KeyPromptHud should expose the intro movement/action prompts.")
+	_expect(prompt_source.contains("show_pause_hint"), failures, "KeyPromptHud should expose the near-player pause-camera prompt.")
+
+
+func _test_stage1_prompt_dialogue_contract(failures: Array[String]) -> void:
+	var stage_source := _read_text(STAGE1_SCRIPT)
+	var stage_scene := _read_text(STAGE1_SCENE)
+	var dialogue_source := _read_text(STAGE1_DIALOGUE)
+	_expect(stage_source.contains("ShowIntroKeyHints"), failures, "Stage1 should show key prompts during intro camera movement.")
+	_expect(stage_source.contains("ShowPauseHintNearPlayer"), failures, "Stage1 should show the Q pause prompt after walk_edge.")
+	_expect(stage_source.contains("FirstPauseDialogueTitle"), failures, "Stage1 should request first_pause after the first partial-intersection pause.")
+	_expect(stage_source.contains("AfterSpikeDialogueTitle"), failures, "Stage1 should request after_spike after the spike crossing and camera return.")
+	_expect(stage_source.contains("visibility_state_changed"), failures, "Stage1 should listen to the player's main viewport visibility.")
+	_expect(stage_source.contains("first_pause_seen"), failures, "Stage1 should persist first_pause as a stage flag.")
+	_expect(stage_source.contains("after_spike_seen"), failures, "Stage1 should persist after_spike as a stage flag.")
+	_expect(stage_scene.contains("AfterSpikeArea"), failures, "Stage1 scene should include an authored after-spike trigger area.")
+	_expect(dialogue_source.contains("~ first_pause") and dialogue_source.contains("~ after_spike"), failures, "Stage1 dialogue should expose first_pause and after_spike sections.")
+	_expect(dialogue_source.contains("~ first_pause") and dialogue_source.contains("=> END"), failures, "Stage1 dialogue sections should terminate cleanly.")
+
+
+func _read_text(path: String) -> String:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return ""
+	return file.get_as_text()
+
+
+func _expect(condition: bool, failures: Array[String], message: String) -> void:
+	if not condition:
+		failures.append(message)

@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://djsvymqungm63"]
+
+[ext_resource type="Script" uid="uid://bbjw7pouhhygs" path="res://scripts/csharp/VfxOrgan/PixelSliceBurst2D.cs" id="1_script"]
+
+[node name="PixelSliceBurst2D" type="Node2D"]
+script = ExtResource("1_script")
+cell_size = 8
+min_speed = 75.0
+max_speed = 260.0
+lifetime = 0.62
+fade_seconds = 0.24
