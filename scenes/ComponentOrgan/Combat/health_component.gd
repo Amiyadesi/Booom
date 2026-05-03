@@ -1,5 +1,4 @@
 extends CharacterComponentBase
-class_name HealthComponent
 
 signal health_changed(current_health: int, max_health: int)
 signal damaged(amount: int, current_health: int, max_health: int)

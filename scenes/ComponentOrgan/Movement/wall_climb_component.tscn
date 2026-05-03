@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scenes/ComponentOrgan/Movement/wall_climb_component.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://bq27dqcl28p2g" path="res://scripts/csharp/ComponentOrgan/Movement/WallClimbComponent.cs" id="1_script"]
 
 [node name="WallClimbComponent" type="Node"]
 script = ExtResource("1_script")

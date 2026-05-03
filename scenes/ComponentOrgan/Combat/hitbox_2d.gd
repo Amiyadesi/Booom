@@ -1,5 +1,4 @@
 extends Area2D
-class_name Hitbox2D
 
 signal hit_landed(hurtbox: Area2D)
 

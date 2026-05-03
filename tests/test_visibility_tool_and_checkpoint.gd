@@ -4,7 +4,7 @@ const VISIBILITY_PATH := "res://scenes/CoreOrgan/Visibility/main_viewport_visibi
 const VISIBILITY_BASE_PATH := "res://scenes/CoreOrgan/Visibility/main_viewport_visibility_base_2d.gd"
 const POLYGON_VISIBILITY_PATH := "res://scenes/CoreOrgan/Visibility/main_viewport_polygon_visibility_2d.gd"
 const POLYGON_VISIBILITY_SCENE_PATH := "res://scenes/CoreOrgan/Visibility/main_viewport_polygon_visibility_2d.tscn"
-const CHECKPOINT_PATH := "res://scenes/StageOrgan/Interactables/stage_checkpoint_area.gd"
+const CHECKPOINT_PATH := "res://scripts/csharp/StageOrgan/Interactables/StageCheckpointArea.cs"
 const LEVEL_MODULE_PATH := "res://addons/enhance_save_system/Modules/level_module.gd"
 const BASE_STAGE_PATH := "res://scripts/csharp/Game/BaseStage.cs"
 const GAME_PATH := "res://scripts/csharp/Game/Game.cs"
@@ -12,7 +12,7 @@ const STAGE1_SCRIPT_PATH := "res://scripts/csharp/Game/Stage/Stage1.cs"
 const STAGE1_PATH := "res://scenes/Game/Stage/stage1.tscn"
 const STAGE1_DIALOGUE_PATH := "res://addons/dialogue_manager/dialogue_file/stage1.dialogue"
 const VISUAL_SPIKE_PATH := "res://scenes/StageOrgan/Obstacles/visual_spike.gd"
-const FRAGILE_OBSTACLE_PATH := "res://scenes/StageOrgan/Obstacles/fragile_obstacle_2d.gd"
+const FRAGILE_OBSTACLE_PATH := "res://scripts/csharp/StageOrgan/Obstacles/FragileObstacle2D.cs"
 const PLAYER_SCENE_PATH := "res://scenes/EntityOrgan/Player/player_component.tscn"
 
 
@@ -132,8 +132,8 @@ func _test_stage1_first_entry_contract(failures: Array[String]) -> void:
 	_expect(load(STAGE1_SCRIPT_PATH) != null, failures, "Stage1 script should load while extending the C# BaseStage.")
 	_expect(source.contains("RunFirstEntrySequenceAsync"), failures, "Stage1 should own an explicit first-entry sequence.")
 	_expect(source.contains("player.GlobalPosition = _aniMarkPoint.GlobalPosition"), failures, "Stage1 first entry should teleport the player to AniMarkPoint.")
-	_expect(source.contains("gravity_component.gd"), failures, "Stage1 first entry should disable gravity before the start animation.")
-	_expect(source.contains("input_component.gd"), failures, "Stage1 first entry should keep player input disabled until the start dialogue ends.")
+	_expect(source.contains("SetPlayerGravityEnabled(false)"), failures, "Stage1 first entry should disable gravity before the start animation.")
+	_expect(source.contains("SetPlayerInputEnabled(false)"), failures, "Stage1 first entry should keep player input disabled until the start dialogue ends.")
 	_expect(source.contains("animation_finished"), failures, "Stage1 should wait for the start animation before letting the player fall.")
 	_expect(source.contains("EmitSignal(SignalName.dialogue_requested, dialogue_resource, StartDialogueTitle)"), failures, "Stage1 should request the first dialogue after the start animation.")
 	_expect(source.contains("mark_stage_intro_seen"), failures, "Stage1 should mark the intro as seen after the first dialogue finishes.")
@@ -150,7 +150,7 @@ func _test_visual_spike_sprite_visibility_contract(failures: Array[String]) -> v
 
 func _test_fragile_obstacle_hurtbox_contract(failures: Array[String]) -> void:
 	var source := _read_text(FRAGILE_OBSTACLE_PATH)
-	_expect(source.contains("get_node_or_null(\"Hurtbox2D\")") or _read_text(STAGE1_PATH).contains("[node name=\"Hurtbox\" parent=\"Mechanism/FragileObstacle2D\""), failures, "FragileObstacle2D should load cleanly with Stage1's authored Hurtbox2D child.")
+	_expect(source.contains("GetNodeOrNull<Area2D>(\"Hurtbox2D\")") or _read_text(STAGE1_PATH).contains("[node name=\"Hurtbox\" parent=\"Mechanism/FragileObstacle2D\""), failures, "FragileObstacle2D should load cleanly with Stage1's authored Hurtbox2D child.")
 
 
 

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dphmr8t0t4dm7" path="res://scenes/StageOrgan/Obstacles/visual_spike.gd" id="1_jpj45"]
 [ext_resource type="Script" uid="uid://dp66ds17cm8so" path="res://scenes/CoreOrgan/Visibility/main_viewport_visibility_2d.gd" id="2_visibility"]
-[ext_resource type="Script" uid="uid://b0c6j465d5jce" path="res://scenes/ComponentOrgan/Combat/hitbox_2d.gd" id="3_hitbox"]
+[ext_resource type="Script" uid="uid://cd7gbw6ib6t8" path="res://scripts/csharp/ComponentOrgan/Combat/Hitbox2D.cs" id="3_hitbox"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ev3cf"]
 size = Vector2(32, 32)

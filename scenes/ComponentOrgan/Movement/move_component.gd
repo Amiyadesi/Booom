@@ -1,5 +1,4 @@
 extends CharacterComponentBase
-class_name MoveComponent
 ## 移动组件 - 管理角色的水平地面移动
 ##
 ## 使用方式：

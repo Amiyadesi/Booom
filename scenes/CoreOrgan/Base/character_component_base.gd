@@ -22,8 +22,9 @@ class_name CharacterComponentBase
 ##
 ## 可单独测试：将组件挂在任意 CharacterBody2D 下即可运行
 
-## 组件所属的角色（自动从 owner 获取）
-var character: CharacterComponent
+## 组件所属的角色（自动从 owner 获取）。
+## 迁移期允许挂在 C# PlayerComponent / CharacterComponent 下，因此只约束到 CharacterBody2D。
+var character: CharacterBody2D
 
 ## 是否自驱动（true = 内部 _process/_physics_process；false = 由外部调用 tick/physics_tick）
 @export var self_driven: bool = true
@@ -62,9 +63,9 @@ func tick(_delta: float) -> void:
 
 
 ## 按类型查找同级组件（角色专用别名，搜索 character 的子节点）
-func find_component(type: GDScript) -> CharacterComponentBase:
+func find_component(type) -> Node:
 	if not character: return null
 	for child in get_parent().get_children():
 		if is_instance_of(child, type):
-			return child as CharacterComponentBase
+			return child
 	return null

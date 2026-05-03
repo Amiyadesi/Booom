@@ -6,15 +6,17 @@ This is a meta-narrative platformer developed in Godot 4.6 (Forward Plus). The c
 **All assets, scripts, plugins, plots, and performances in this project are either human-made or have undergone manual review. No generative AI will be used to ensure human control over the creative process.**
 
 ## Project Overview
-- **Engine:** Godot 4.6.1-stable (Mono/C# support enabled, but primarily GDScript).
-- **Core Mechanic:** "Observation" (MainViewportVisibility2D) determines object behavior based on whether they are inside or outside the viewport.
-- **Window Management:** The `WindowBoundsManager` handles OS window resizing and moving via Tweens.
-- **Main Entry:** `res://scenes/Game/boot_strap.tscn` (Handles intro and session recovery).
+- **Engine:** Godot 4.6.1-stable (Mono/C# support enabled).
+- **Core Architecture:** Multi-window system. The main window acts as a transparent, click-through overlay (using `user32.dll`), while the game runs in native sub-windows managed by C#.
+- **Core Mechanic:** "Observation" determines object behavior based on whether they are inside or outside the viewport. Support for multiple observation windows sharing the same `World2D`.
+- **Window Management:** The `WindowManager` handles spawning and lifecycle of sub-windows; `WindowBoundsManager` (C#) handles OS window resizing and moving via Tweens.
+- **Main Entry:** `res://scenes/Game/boot_strap.tscn` (Instantiates the `WindowManager`).
 
 ## Architecture & Systems
-- **Bootstrap (`boot_strap.gd`):** Decides whether to go to the Menu or resume Game based on `StatsModule.is_in_game_flag`.
-- **Game Manager (`game.gd`):** Orchestrates stages, player state, and global UI (Pause, Settings).
-- **Base Stage (`base_stage.gd`):** Common logic for all levels (Stage 1, Stage 2, etc.).
+- **Bootstrap (`BootStrap.cs`):** Decides whether to go to the Menu or resume Game based on `StatsModule.is_in_game_flag`.
+- **Game Manager (`Game.cs`):** Orchestrates stages, player state, and global UI.
+- **Base Stage (`BaseStage.cs`):** Common logic for all levels (Stage 1, Stage 2, etc.).
+- **Window Management (`WindowManager.cs`):** Manages the collection of native OS windows.
 - **Organ Pattern:** Components are organized into functional "Organs":
     - `scenes/CoreOrgan/`: Core game logic (Window Bounds, Visibility Base, Viewport Enabler).
     - `scenes/ComponentOrgan/`: Reusable logic nodes (Movement, Combat, State).
@@ -57,5 +59,5 @@ Tests are run using the Godot console executable in headless mode.
 - `AGENT.md`: AI collaboration rules (Priority: READ FIRST).
 - `docs/current-state.md`: Detailed technical handoff and current objectives.
 - `project.godot`: Global project settings and autoloads.
-- `scenes/Game/game.gd`: Main game logic controller.
-- `scenes/GameOrgan/MoveMentPlayer/player_component.gd`: Main player controller.
+- `scripts/csharp/Game/Game.cs`: Main game logic controller.
+- `scenes/EntityOrgan/Player/player_component.gd`: Main player controller.

@@ -181,9 +181,11 @@ func _find_unobserved_teleport_point_from_pool() -> EyeTeleportPoint:
 		_point_pool = all_points
 		_point_pool.shuffle()
 	
-	# 现在不强制要求在视野外了，直接从池子里取下一个点
-	var chosen = _point_pool.pop_front()
-	return chosen
+	while not _point_pool.is_empty():
+		var chosen = _point_pool.pop_front()
+		if _is_point_fully_outside_main_viewport(chosen):
+			return chosen
+	return null
 
 
 func _perform_teleport(old_pos: Vector2, new_pos: Vector2) -> void:
@@ -262,6 +264,17 @@ func _is_point_fully_outside_main_viewport(point: EyeTeleportPoint) -> bool:
 	if viewport == null:
 		return false
 	var viewport_rect := viewport.get_visible_rect()
+	if (viewport_rect.size.x <= 0.0 or viewport_rect.size.y <= 0.0) and viewport is Window and viewport.size.x > 0 and viewport.size.y > 0:
+		viewport_rect = Rect2(Vector2.ZERO, Vector2(viewport.size))
+	if (viewport_rect.size.x <= 0.0 or viewport_rect.size.y <= 0.0) and get_tree() != null and get_tree().root != null:
+		viewport_rect = get_tree().root.get_visible_rect()
+	if DisplayServer.get_name() == "headless" and get_tree() != null and get_tree().root != null:
+		var project_size := Vector2(
+			float(ProjectSettings.get_setting("display/window/size/viewport_width", 1280)),
+			float(ProjectSettings.get_setting("display/window/size/viewport_height", 720))
+		)
+		if viewport_rect.size.x <= 64.0 and viewport_rect.size.y <= 64.0:
+			viewport_rect = Rect2(Vector2.ZERO, project_size)
 	if _visibility != null:
 		viewport_rect = viewport_rect.grow(_visibility.viewport_margin)
 	var footprint := _get_teleport_footprint_rect()

@@ -36,7 +36,6 @@ import "res://addons/dialogue_manager/dialogue_file/global.dialogue" as global
 ~ find_knife
 澄息: 咦？这把小刀...虽然锈迹斑斑，但好像还能用。
 澄息: 感觉握着它，我就有力量把那些挡路的东西切开了！
-do PlayerModule.add_item("rusty_knife", 1)
 澄息: 嘿嘿，我们去试试那堵墙吧！
 => END
 

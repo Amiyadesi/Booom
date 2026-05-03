@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dogsc4rbmfvjk"]
 
-[ext_resource type="Script" uid="uid://bi5e5dxi8qurq" path="res://scenes/ComponentOrgan/Combat/laser_beam_2d.gd" id="1_2umab"]
+[ext_resource type="Script" uid="uid://c6vcxv0dan3kw" path="res://scripts/csharp/ComponentOrgan/Combat/LaserBeam2D.cs" id="1_2umab"]
 [ext_resource type="Texture2D" uid="uid://ct5wpw4lr765h" path="res://assets/slash.png" id="2_dh6h3"]
 [ext_resource type="Material" uid="uid://bydb8t6ngn5ue" path="res://scenes/EntityOrgan/Player/player_laser_shader.tres" id="3_dh6h3"]
 

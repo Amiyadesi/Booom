@@ -7,6 +7,11 @@ signal phase_changed(phase: int)
 signal boss_defeated
 signal boss_hit_ignored(global_position: Vector2)
 signal boss_damaged(global_position: Vector2, amount: int)
+signal boss_appeared
+signal boss_pre_attack
+signal boss_dash_started
+signal boss_laser_started
+signal boss_death_started
 
 signal phase3_camera_hijack_started
 signal phase3_arena_open_requested
@@ -40,6 +45,7 @@ func deactivate() -> void:
 	set_activated(false)
 
 func set_activated(active: bool) -> void:
+	var was_activated := is_activated
 	is_activated = active
 	_last_pos = global_position
 	if not is_activated:
@@ -51,6 +57,8 @@ func set_activated(active: bool) -> void:
 		_hide_dash_warning_line()
 		set_contact_damage_enabled(false)
 	else:
+		if not was_activated:
+			boss_appeared.emit()
 		_set_next_attack_cooldown()
 
 #endregion
@@ -299,7 +307,7 @@ func _ready() -> void:
 		_visibility_state = boss_visibility.get_visibility_state()
 
 	if boss_laser != null:
-		boss_laser.team = LaserBeam2D.BOSS_TEAM
+		boss_laser.team = &"boss"
 		_apply_boss_laser_line_material()
 		boss_laser.set_active(false)
 
@@ -367,7 +375,7 @@ func receive_hit(hitbox: Area2D) -> bool:
 	if _defeated:
 		return false
 
-	if hitbox != null and hitbox.has_method("get_team") and hitbox.call("get_team") != LaserBeam2D.PLAYER_TEAM:
+	if hitbox != null and hitbox.has_method("get_team") and hitbox.call("get_team") != &"player":
 		return false
 
 	var hit_damage := int(hitbox.get("damage")) if hitbox != null else 1
@@ -375,7 +383,7 @@ func receive_hit(hitbox: Area2D) -> bool:
 
 	if not can_take_damage:
 		_play_invulnerable_hit_effect()
-		return true
+		return false
 
 	if _damage_cooldown > 0.0:
 		_play_soft_hit_flash()
@@ -446,6 +454,7 @@ func _defeat() -> void:
 	if _defeated:
 		return
 	_defeated = true
+	boss_death_started.emit()
 	_death_animating = true
 	_death_jitter_power = 1.0
 	_death_collapse_ratio = 1.0
@@ -625,6 +634,7 @@ func _update_dash(delta: float) -> void:
 			_update_dash_pre_aim(delta)
 			if _dash_timer <= 0.0:
 				_dash_state = DASH_MOVE
+				boss_dash_started.emit()
 				_hide_dash_warning_line()
 				_dash_timer = dash_seconds
 				_dash_elapsed = 0.0
@@ -664,6 +674,7 @@ func _finish_dash_move() -> void:
 	_shape_mode = SHAPE_NORMAL
 
 func _begin_phase_2_dash() -> void:
+	boss_pre_attack.emit()
 	_dash_direction = _get_direction_to_player(0.08)
 	if _dash_direction.is_zero_approx():
 		_dash_direction = Vector2.RIGHT
@@ -883,11 +894,13 @@ func _start_next_attack() -> void:
 			_begin_projectile_warning()
 
 func _begin_projectile_warning() -> void:
+	boss_pre_attack.emit()
 	_attack_mode = ATTACK_PROJECTILE_BURST
 	_attack_timer = 0.14 if phase >= 3 else 0.18
 	_play_soft_hit_flash()
 
 func _begin_laser_attack() -> void:
+	boss_pre_attack.emit()
 	var center_direction := _get_direction_to_player(0.12)
 	if center_direction.is_zero_approx():
 		center_direction = Vector2.RIGHT
@@ -916,6 +929,7 @@ func _begin_scan_laser_hold() -> void:
 	if boss_laser != null:
 		boss_laser.set_source(global_position, _scan_current_direction)
 		boss_laser.set_active(true)
+	boss_laser_started.emit()
 
 func _update_scan_laser_hold(delta: float) -> void:
 	_attack_timer -= delta

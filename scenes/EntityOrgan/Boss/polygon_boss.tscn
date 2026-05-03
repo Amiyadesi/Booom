@@ -2,15 +2,16 @@
 
 [ext_resource type="Script" uid="uid://ba41i704rcudw" path="res://scenes/EntityOrgan/Boss/polygon_boss.gd" id="1_boss"]
 [ext_resource type="Script" uid="uid://luu0r2vyyj4l" path="res://scenes/EntityOrgan/Boss/polygon_boss_projectile_2d.gd" id="2_861cm"]
-[ext_resource type="Script" uid="uid://bknow4qd7inxk" path="res://scenes/ComponentOrgan/ComponentOrgan/Combat/hurtbox_2d.gd" id="2_hurtbox"]
-[ext_resource type="Script" uid="uid://b0c6j465d5jce" path="res://scenes/ComponentOrgan/ComponentOrgan/Combat/hitbox_2d.gd" id="3_hitbox"]
+[ext_resource type="Script" uid="uid://chrvhstr7hu8" path="res://scripts/csharp/ComponentOrgan/Combat/Hurtbox2D.cs" id="2_hurtbox"]
+[ext_resource type="Script" uid="uid://cd7gbw6ib6t8" path="res://scripts/csharp/ComponentOrgan/Combat/Hitbox2D.cs" id="3_hitbox"]
 [ext_resource type="Script" uid="uid://b6awm08ocru6f" path="res://scenes/CoreOrgan/Visibility/main_viewport_polygon_visibility_2d.gd" id="3_visibility"]
-[ext_resource type="PackedScene" uid="uid://dogsc4rbmfvjk" path="res://scenes/ComponentOrgan/ComponentOrgan/Combat/laser_beam_2d.tscn" id="4_laser"]
+[ext_resource type="PackedScene" uid="uid://dogsc4rbmfvjk" path="res://scenes/ComponentOrgan/Combat/laser_beam_2d.tscn" id="4_laser"]
 [ext_resource type="PackedScene" uid="uid://6u17qorbgncg" path="res://scenes/EntityOrgan/Boss/particles/polygon_projectile_pop_particles.tscn" id="4_uhtmh"]
 [ext_resource type="Texture2D" uid="uid://ct5wpw4lr765h" path="res://assets/slash.png" id="5_nrj7e"]
-[ext_resource type="Script" uid="uid://bi5e5dxi8qurq" path="res://scenes/ComponentOrgan/ComponentOrgan/Combat/laser_beam_2d.gd" id="6_mhlec"]
+[ext_resource type="Script" uid="uid://c6vcxv0dan3kw" path="res://scripts/csharp/ComponentOrgan/Combat/LaserBeam2D.cs" id="6_mhlec"]
 [ext_resource type="PackedScene" uid="uid://minionuid" path="res://scenes/EntityOrgan/Boss/boss_minion.tscn" id="7_3eg6o"]
 [ext_resource type="PackedScene" uid="uid://dmqphma4lb8lb" path="res://scenes/EntityOrgan/Boss/particles/boss_invulnerable_sparks_particles.tscn" id="7_invulnerable_particles"]
+[ext_resource type="Script" path="res://scripts/csharp/EntityOrgan/Boss/PolygonBossAudioHooks.cs" id="8_audio_hooks"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
 blend_mode = 1
@@ -183,6 +184,9 @@ polygon = PackedVector2Array(-54, -28, -22, -58, 42, -45, 62, -8, 34, 48, -42, 4
 [node name="Core" type="Polygon2D" parent="." unique_id=1531126680]
 color = Color(0.4862745, 0.3647059, 1, 1)
 polygon = PackedVector2Array(-16, -10, 18, -14, 26, 10, 6, 28, -22, 18)
+
+[node name="AudioHooks" type="Node" parent="."]
+script = ExtResource("8_audio_hooks")
 
 [node name="Hurtbox" type="Area2D" parent="." unique_id=747903343]
 collision_layer = 16

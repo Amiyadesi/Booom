@@ -61,11 +61,10 @@ func _ready() -> void:
 func _discover_components() -> void:
 	if not components_parent: return
 	for child in components_parent.get_children():
-		if child is CharacterComponentBase:
-			_component_map[child.name] = child
+		_component_map[child.name] = child
 
-func get_component(comp_name: StringName) -> CharacterComponentBase:
-	return _component_map.get(comp_name) as CharacterComponentBase
+func get_component(comp_name: StringName):
+	return _component_map.get(comp_name)
 
 #endregion
 
@@ -138,14 +137,14 @@ func reset_runtime_state() -> void:
 	_active_states.clear()
 	_disable_counts.clear()
 
-	var gravity := get_component(&"GravityComponent") as GravityComponent
+	var gravity = get_component(&"GravityComponent")
 	if gravity != null:
-		gravity.set_mode(GravityComponent.GravityMode.NORMAL)
+		gravity.call("set_mode", 0)
 
 	for component_name in _component_map.keys():
-		var component := _component_map[component_name] as CharacterComponentBase
+		var component = _component_map[component_name]
 		if component != null:
-			component.enabled = true
+			component.set("enabled", true)
 
 	for state_name in previous_states:
 		state_deactivated.emit(state_name)
@@ -155,7 +154,7 @@ func reset_runtime_state() -> void:
 #region 规则应用
 
 func _apply_rule(rule: StateRule) -> void:
-	var comp := get_component(rule.target_component_name)
+	var comp = get_component(rule.target_component_name)
 	if not comp: return
 	
 	match rule.action:
@@ -163,21 +162,21 @@ func _apply_rule(rule: StateRule) -> void:
 			if not _disable_counts.has(rule.target_component_name):
 				_disable_counts[rule.target_component_name] = 0
 			_disable_counts[rule.target_component_name] += 1
-			comp.enabled = false
+			comp.set("enabled", false)
 		
 		StateAction.ENABLE:
-			comp.enabled = true
+			comp.set("enabled", true)
 		
 		StateAction.LOW_GRAVITY:
-			if comp is GravityComponent:
+			if comp.has_method("set_mode"):
 				_reapply_gravity_rules(rule.target_component_name)
 		
 		StateAction.NO_GRAVITY:
-			if comp is GravityComponent:
+			if comp.has_method("set_mode"):
 				_reapply_gravity_rules(rule.target_component_name)
 
 func _revert_rule(rule: StateRule) -> void:
-	var comp := get_component(rule.target_component_name)
+	var comp = get_component(rule.target_component_name)
 	if not comp: return
 	
 	match rule.action:
@@ -187,18 +186,18 @@ func _revert_rule(rule: StateRule) -> void:
 				# 只有当没有其他状态禁用该组件时才恢复
 				if _disable_counts[rule.target_component_name] <= 0:
 					_disable_counts.erase(rule.target_component_name)
-					comp.enabled = true
+					comp.set("enabled", true)
 		
 		StateAction.ENABLE:
 			pass  # enable 无需 revert
 		
 		StateAction.LOW_GRAVITY, StateAction.NO_GRAVITY:
-			if comp is GravityComponent:
+			if comp.has_method("set_mode"):
 				_reapply_gravity_rules(rule.target_component_name)
 
 
 func _reapply_gravity_rules(target_component_name: StringName) -> void:
-	var gravity := get_component(target_component_name) as GravityComponent
+	var gravity = get_component(target_component_name)
 	if gravity == null:
 		return
 	var selected_action := -1
@@ -219,11 +218,11 @@ func _reapply_gravity_rules(target_component_name: StringName) -> void:
 				selected_state_index = state_index
 	match selected_action:
 		StateAction.LOW_GRAVITY:
-			gravity.set_mode(GravityComponent.GravityMode.LOW)
+			gravity.call("set_mode", 1)
 		StateAction.NO_GRAVITY:
-			gravity.set_mode(GravityComponent.GravityMode.NONE)
+			gravity.call("set_mode", 2)
 		_:
-			gravity.set_mode(GravityComponent.GravityMode.NORMAL)
+			gravity.call("set_mode", 0)
 
 #endregion
 
@@ -231,46 +230,43 @@ func _reapply_gravity_rules(target_component_name: StringName) -> void:
 
 func _auto_connect() -> void:
 	# 检查是否有 DashComponent，自动创建冲刺协调规则
-	var dash := get_component(&"DashComponent")
-	if dash and dash is DashComponent:
-		var dc := dash as DashComponent
-		if not dc.dash_started.is_connected(_on_dash_started):
-			dc.dash_started.connect(_on_dash_started)
-		if not dc.dash_ended.is_connected(_on_dash_ended):
-			dc.dash_ended.connect(_on_dash_ended)
+	var dash = get_component(&"DashComponent")
+	if dash and dash.has_signal(&"dash_started") and dash.has_signal(&"dash_ended"):
+		_connect_signal_once(dash, &"dash_started", _on_dash_started)
+		_connect_signal_once(dash, &"dash_ended", _on_dash_ended)
 		add_rule(&"dash", [&"MoveComponent"], StateAction.DISABLE)
 		add_rule(&"dash", [&"GravityComponent"], StateAction.LOW_GRAVITY, 10)
 	
 	# WallClimb 组件
-	var wall := get_component(&"WallClimbComponent")
-	if wall and wall is WallClimbComponent:
-		var wc := wall as WallClimbComponent
-		if not wc.wall_slide_started.is_connected(_on_wall_slide_started):
-			wc.wall_slide_started.connect(_on_wall_slide_started)
-		if not wc.wall_slide_ended.is_connected(_on_wall_slide_ended):
-			wc.wall_slide_ended.connect(_on_wall_slide_ended)
-		if not wc.wall_jump_lock_started.is_connected(_on_wall_jump_lock_started):
-			wc.wall_jump_lock_started.connect(_on_wall_jump_lock_started)
-		if not wc.wall_jump_lock_ended.is_connected(_on_wall_jump_lock_ended):
-			wc.wall_jump_lock_ended.connect(_on_wall_jump_lock_ended)
+	var wall = get_component(&"WallClimbComponent")
+	if wall and wall.has_signal(&"wall_slide_started") and wall.has_signal(&"wall_slide_ended"):
+		_connect_signal_once(wall, &"wall_slide_started", _on_wall_slide_started)
+		_connect_signal_once(wall, &"wall_slide_ended", _on_wall_slide_ended)
+		_connect_signal_once(wall, &"wall_jump_lock_started", _on_wall_jump_lock_started)
+		_connect_signal_once(wall, &"wall_jump_lock_ended", _on_wall_jump_lock_ended)
 		add_rule(&"wall_jump_lock", [&"MoveComponent"], StateAction.DISABLE)
 
-	var jump := get_component(&"JumpComponent")
-	if jump and jump is JumpComponent:
-		var jc := jump as JumpComponent
-		if not jc.phase_changed.is_connected(_on_jump_phase_changed):
-			jc.phase_changed.connect(_on_jump_phase_changed)
+	var jump = get_component(&"JumpComponent")
+	if jump and jump.has_signal(&"phase_changed"):
+		_connect_signal_once(jump, &"phase_changed", _on_jump_phase_changed)
 		add_rule(&"jump_rising", [&"GravityComponent"], StateAction.NO_GRAVITY)
 		add_rule(&"jump_falling", [&"GravityComponent"], StateAction.NO_GRAVITY)
+
+
+func _connect_signal_once(source: Object, signal_name: StringName, callable: Callable) -> void:
+	if not source.has_signal(signal_name):
+		return
+	if not source.is_connected(signal_name, callable):
+		source.connect(signal_name, callable)
 
 func _on_dash_started(_dir: Vector2) -> void:
 	activate_state(&"dash")
 
 func _on_dash_ended() -> void:
-	var jump := get_component(&"JumpComponent") as JumpComponent
+	var jump = get_component(&"JumpComponent")
 	var character := owner as CharacterBody2D
-	if jump != null and character != null and not character.is_on_floor():
-		jump.release_to_normal_gravity()
+	if jump != null and jump.has_method("release_to_normal_gravity") and character != null and not character.is_on_floor():
+		jump.call("release_to_normal_gravity")
 	deactivate_state(&"dash")
 
 func _on_wall_slide_started() -> void:
@@ -287,10 +283,10 @@ func _on_wall_jump_lock_ended() -> void:
 
 func _on_jump_phase_changed(new_phase: int) -> void:
 	match new_phase:
-		JumpComponent.JumpPhase.RISING:
+		1:
 			activate_state(&"jump_rising")
 			deactivate_state(&"jump_falling")
-		JumpComponent.JumpPhase.FALLING:
+		2:
 			activate_state(&"jump_falling")
 			deactivate_state(&"jump_rising")
 		_:

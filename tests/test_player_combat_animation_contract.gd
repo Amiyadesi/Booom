@@ -1,12 +1,12 @@
 extends SceneTree
 
 const ANIMATION_COMPONENT_PATH := "res://scenes/EntityOrgan/Player/animation_component.gd"
-const PLAYER_COMPONENT_PATH := "res://scenes/EntityOrgan/Player/player_component.gd"
+const PLAYER_COMPONENT_PATH := "res://scripts/csharp/EntityOrgan/Player/PlayerComponent.cs"
 const PLAYER_SCENE_PATH := "res://scenes/EntityOrgan/Player/player_component.tscn"
 const VISUAL_SPIKE_SCENE_PATH := "res://scenes/StageOrgan/Obstacles/visual_spike.tscn"
 const VISUAL_SPIKE_SCRIPT_PATH := "res://scenes/StageOrgan/Obstacles/visual_spike.gd"
-const HITBOX_PATH := "res://scenes/ComponentOrgan/Combat/hitbox_2d.gd"
-const HURTBOX_PATH := "res://scenes/ComponentOrgan/Combat/hurtbox_2d.gd"
+const HITBOX_PATH := "res://scripts/csharp/ComponentOrgan/Combat/Hitbox2D.cs"
+const HURTBOX_PATH := "res://scripts/csharp/ComponentOrgan/Combat/Hurtbox2D.cs"
 const PLAYER_MODULE_PATH := "res://addons/enhance_save_system/Modules/player_module.gd"
 const GAME_PATH := "res://scripts/csharp/Game/Game.cs"
 const GLOBAL_DIALOGUE_PATH := "res://addons/dialogue_manager/dialogue_file/global.dialogue"
@@ -62,8 +62,8 @@ func _test_death_revive_contract(failures: Array[String]) -> void:
 	var player_module_source := _read_text(PLAYER_MODULE_PATH)
 	var global_dialogue_source := _read_text(GLOBAL_DIALOGUE_PATH)
 
-	_expect(player_source.contains("func receive_hit"), failures, "PlayerComponent should receive hits from Hurtbox2D.")
-	_expect(player_source.contains("func play_death_and_revive"), failures, "PlayerComponent should own the death/revive visual sequence.")
+	_expect(player_source.contains("receive_hit"), failures, "PlayerComponent should receive hits from Hurtbox2D.")
+	_expect(player_source.contains("play_death_and_revive"), failures, "PlayerComponent should own the death/revive visual sequence.")
 	_expect(not player_source.contains("_death_revive_tween"), failures, "Death/revive visuals should be authored in AnimationPlayer, not generated with a death/revive Tween.")
 	_expect(player_scene.contains('NodePath("Body:modulate")'), failures, "Death/revive animations should animate Body.modulate in AnimationPlayer.")
 	_expect(player_scene.contains('shader_parameter/shake_power'), failures, "Death/revive animations should animate error shader shake_power in AnimationPlayer.")
@@ -76,12 +76,12 @@ func _test_death_revive_contract(failures: Array[String]) -> void:
 
 func _test_air_turn_contract(failures: Array[String]) -> void:
 	var player_source := _read_text(PLAYER_COMPONENT_PATH)
-	_expect(player_source.contains("func _physics_process"), failures, "PlayerComponent should reconcile airborne body facing in physics.")
+	_expect(player_source.contains("_PhysicsProcess"), failures, "PlayerComponent should reconcile airborne body facing in physics.")
 	_expect(player_source.contains("_body_flip_pending"), failures, "Grounded change_dir should defer body flipping with an explicit pending flag.")
-	_expect(player_source.contains("if not is_on_floor() and _body_flip_pending"), failures, "Airborne takeoff should apply a deferred grounded turn if change_dir was interrupted.")
-	_expect(player_source.contains("AnimationComponent.Priority.CHANGE_DIR"), failures, "Grounded turn deferral should follow the CHANGE_DIR priority instead of hard-coding a movement state.")
+	_expect(player_source.contains("!IsOnFloor() && _body_flip_pending"), failures, "Airborne takeoff should apply a deferred grounded turn if change_dir was interrupted.")
+	_expect(player_source.contains("priority == 15"), failures, "Grounded turn deferral should follow the CHANGE_DIR priority instead of hard-coding a movement state.")
 	_expect(player_source.contains("_dash_heading_locked"), failures, "Dash should lock heading/body scale while the dash is active.")
-	_expect(player_source.contains("func _anchor_heading_to_dash"), failures, "PlayerComponent should explicitly anchor heading to dash direction at dash start.")
+	_expect(player_source.contains("AnchorHeadingToDash"), failures, "PlayerComponent should explicitly anchor heading to dash direction at dash start.")
 
 
 func _read_text(path: String) -> String:

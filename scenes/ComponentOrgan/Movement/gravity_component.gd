@@ -1,5 +1,4 @@
 extends CharacterComponentBase
-class_name GravityComponent
 ## 重力组件 - 管理角色的重力和下落行为
 ##
 ## 使用方式：

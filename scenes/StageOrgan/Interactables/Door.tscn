@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://ry8self3hw8v"]
 
-[ext_resource type="Script" uid="uid://3ylsihstw8mc" path="res://scenes/StageOrgan/Interactables/door.gd" id="1_3e6f4"]
+[ext_resource type="Script" path="res://scripts/csharp/StageOrgan/Interactables/GameDoor.cs" id="1_3e6f4"]
 [ext_resource type="Texture2D" uid="uid://c4fpumx53dt1l" path="res://assets/gdb-keyboard-2.png" id="2_ejrmd"]
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_3e6f4"]

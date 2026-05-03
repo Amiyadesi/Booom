@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://cmungo3r0nedu"]
 
 [ext_resource type="Script" path="res://scripts/csharp/EntityOrgan/FinalBoss/FinalBoss.cs" id="1_script"]
-[ext_resource type="Script" uid="uid://bknow4qd7inxk" path="res://scenes/ComponentOrgan/Combat/hurtbox_2d.gd" id="2_hurtbox"]
+[ext_resource type="Script" uid="uid://chrvhstr7hu8" path="res://scripts/csharp/ComponentOrgan/Combat/Hurtbox2D.cs" id="2_hurtbox"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_hurtbox"]
 radius = 72.0

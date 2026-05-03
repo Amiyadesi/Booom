@@ -157,23 +157,22 @@ public partial class Stage1 : BaseStage
 
     private void SetPlayerInputEnabled(bool enabled)
     {
-        SetPlayerComponentEnabled("res://scenes/ComponentOrgan/Movement/input_component.gd", enabled);
+        SetPlayerComponentEnabled("InputComponent", enabled);
     }
 
     private void SetPlayerGravityEnabled(bool enabled)
     {
-        SetPlayerComponentEnabled("res://scenes/ComponentOrgan/Movement/gravity_component.gd", enabled);
+        SetPlayerComponentEnabled("GravityComponent", enabled);
     }
 
-    private void SetPlayerComponentEnabled(string scriptPath, bool enabled)
+    private void SetPlayerComponentEnabled(string componentName, bool enabled)
     {
         if (player == null)
         {
             return;
         }
 
-        var script = GD.Load<Script>(scriptPath);
-        var component = player.Call("get_component", script).AsGodotObject();
+        var component = player.GetNodeOrNull<Node>($"Components/{componentName}");
         component?.Set("enabled", enabled);
     }
 }

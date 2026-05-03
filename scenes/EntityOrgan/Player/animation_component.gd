@@ -63,12 +63,12 @@ var _queue: Array[Dictionary] = []   ## [{anim, priority}] 待播放队列
 var _has_player: bool = false
 var _has_sprite: bool = false
 
-## 缓存的能力组件引用
-var _jump_comp: JumpComponent
-var _dash_comp: DashComponent
-var _move_comp: MoveComponent
-var _gravity_comp: GravityComponent
-var _wall_comp: WallClimbComponent
+## 缓存的能力组件引用。核心移动组件已经迁到 C#，这里按节点/信号动态连接，避免 GDS 解析期依赖 C# 类型。
+var _jump_comp: Node
+var _dash_comp: Node
+var _move_comp: Node
+var _gravity_comp: Node
+var _wall_comp: Node
 
 #endregion
 
@@ -118,36 +118,36 @@ func _auto_connect_components() -> void:
 	## 自动发现并连接同级能力组件的信号
 	if not character: return
 	
-	character.heading_changed.connect(_on_heading_changed.unbind(1))
+	_connect_signal_once(character, &"heading_changed", _on_heading_changed.unbind(1))
 	# MoveComponent → idle / run
-	_move_comp = find_component(MoveComponent) as MoveComponent
+	_move_comp = _find_component_node(&"MoveComponent")
 	if _move_comp:
-		_move_comp.started_moving.connect(_on_started_moving)
-		_move_comp.stopped_moving.connect(_on_stopped_moving)
+		_connect_signal_once(_move_comp, &"started_moving", _on_started_moving)
+		_connect_signal_once(_move_comp, &"stopped_moving", _on_stopped_moving)
 
 	# JumpComponent → jump / land
-	_jump_comp = find_component(JumpComponent) as JumpComponent
+	_jump_comp = _find_component_node(&"JumpComponent")
 	if _jump_comp:
-		_jump_comp.jumped.connect(_on_jumped)
-		_jump_comp.landed.connect(_on_landed)
+		_connect_signal_once(_jump_comp, &"jumped", _on_jumped)
+		_connect_signal_once(_jump_comp, &"landed", _on_landed)
 
 	# GravityComponent → fall
-	_gravity_comp = find_component(GravityComponent) as GravityComponent
+	_gravity_comp = _find_component_node(&"GravityComponent")
 	if _gravity_comp:
-		_gravity_comp.started_falling.connect(_on_started_falling)
+		_connect_signal_once(_gravity_comp, &"started_falling", _on_started_falling)
 
 	# DashComponent → dash
-	_dash_comp = find_component(DashComponent) as DashComponent
+	_dash_comp = _find_component_node(&"DashComponent")
 	if _dash_comp:
-		_dash_comp.dash_started.connect(_on_dash_started)
-		_dash_comp.dash_ended.connect(_on_dash_ended)
+		_connect_signal_once(_dash_comp, &"dash_started", _on_dash_started)
+		_connect_signal_once(_dash_comp, &"dash_ended", _on_dash_ended)
 
 	# WallClimbComponent → wall_slide / wall_jump
-	_wall_comp = find_component(WallClimbComponent) as WallClimbComponent
+	_wall_comp = _find_component_node(&"WallClimbComponent")
 	if _wall_comp:
-		_wall_comp.wall_slide_started.connect(_on_wall_slide_started)
-		_wall_comp.wall_slide_ended.connect(_on_wall_slide_ended)
-		_wall_comp.wall_jumped.connect(_on_wall_jumped)
+		_connect_signal_once(_wall_comp, &"wall_slide_started", _on_wall_slide_started)
+		_connect_signal_once(_wall_comp, &"wall_slide_ended", _on_wall_slide_ended)
+		_connect_signal_once(_wall_comp, &"wall_jumped", _on_wall_jumped)
 
 	# 初始状态
 	play(config.idle, Priority.IDLE)
@@ -347,13 +347,13 @@ func _reconcile_animation_state() -> void:
 	if not _queue.is_empty() or _is_playing():
 		return
 
-	if _dash_comp and _dash_comp.is_dashing:
+	if _component_bool(_dash_comp, &"is_dashing"):
 		var dash_anim := config.get_dash_anim(character.velocity)
 		if _has_anim_name(dash_anim):
 			play(dash_anim, Priority.DASH, true)
 			return
 
-	if _wall_comp and _wall_comp.is_wall_sliding and _has_anim_name(config.wall_slide):
+	if _component_bool(_wall_comp, &"is_wall_sliding") and _has_anim_name(config.wall_slide):
 		play(config.wall_slide, Priority.WALL, true)
 		return
 
@@ -378,14 +378,14 @@ func _should_release_grounded_lock() -> bool:
 func _should_release_dash_lock() -> bool:
 	if current_priority != Priority.DASH:
 		return false
-	if _dash_comp and _dash_comp.is_dashing:
+	if _component_bool(_dash_comp, &"is_dashing"):
 		return false
 	return current_animation != config.dash_end
 
 func _should_release_wall_lock() -> bool:
 	if current_priority != Priority.WALL:
 		return false
-	if _wall_comp and _wall_comp.is_wall_sliding:
+	if _component_bool(_wall_comp, &"is_wall_sliding"):
 		return false
 	return current_animation != config.wall_jump
 
@@ -397,7 +397,7 @@ func _maintain_locomotion_animation() -> void:
 
 	var should_move := false
 	if _move_comp:
-		should_move = _move_comp.is_moving
+		should_move = _component_bool(_move_comp, &"is_moving")
 	else:
 		should_move = absf(character.velocity.x) > 1.0
 
@@ -487,7 +487,7 @@ func _resolve_default_animation() -> void:
 		return
 
 	# 地面
-	if (_move_comp and _move_comp.is_moving) or absf(character.velocity.x) > 1.0:
+	if _component_bool(_move_comp, &"is_moving") or absf(character.velocity.x) > 1.0:
 		play(config.move, Priority.MOVE)
 	else:
 		play(config.idle, Priority.IDLE)
@@ -518,6 +518,27 @@ func _resolve_animation_name(candidates: Array[StringName]) -> StringName:
 
 func _has_anim_name(anim_name: StringName) -> bool:
 	return anim_name != &"" and anim_name != &"<empty>"
+
+
+func _find_component_node(component_name: StringName) -> Node:
+	if not character:
+		return null
+	var components_root := character.get_node_or_null("Components")
+	return components_root.get_node_or_null(NodePath(component_name)) if components_root else null
+
+
+func _connect_signal_once(source: Object, signal_name: StringName, callable: Callable) -> void:
+	if source == null or not source.has_signal(signal_name):
+		return
+	if not source.is_connected(signal_name, callable):
+		source.connect(signal_name, callable)
+
+
+func _component_bool(component: Object, property_name: StringName) -> bool:
+	if component == null:
+		return false
+	var value = component.get(property_name)
+	return value != null and bool(value)
 
 #endregion
 

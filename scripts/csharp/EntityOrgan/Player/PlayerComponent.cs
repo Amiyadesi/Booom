@@ -1,0 +1,653 @@
+using System.Threading.Tasks;
+using Godot;
+using Godot.Collections;
+
+[GlobalClass]
+public partial class PlayerComponent : CharacterComponent
+{
+    [Signal] public delegate void diedEventHandler();
+    [Signal] public delegate void pause_pressedEventHandler();
+
+    private const float DefaultObservationValue = 1.0f;
+    private const int DefaultPullbackSteps = 18;
+    private const int MainViewportVisibilityNone = 0;
+    private const int LethalHitDamage = 999999;
+
+    [ExportGroup("Observation")]
+    [Export(PropertyHint.Range, "0.1,20.0,0.1,suffix:s")] public float offscreen_survival_seconds = 4.5f;
+    [Export(PropertyHint.Range, "0.1,20.0,0.1,suffix:s")] public float observation_recover_seconds = 1.4f;
+    [Export(PropertyHint.Range, "0.0,1.0,0.01")] public float offscreen_projection_visible_threshold = 0.95f;
+    [Export(PropertyHint.Range, "0.0,1.0,0.01")] public float max_error_shake_power = 0.08f;
+    [Export(PropertyHint.Range, "0.0,1.0,0.01")] public float max_error_color_rate = 0.025f;
+    [Export] public bool observation_zero_kills_player = true;
+
+    [ExportGroup("Combat")]
+    [Export(PropertyHint.Range, "0.0,5.0,0.1,suffix:s")] public float hit_invulnerable_seconds = 0.8f;
+
+    [ExportGroup("Laser")]
+    [Export] public Vector2 laser_source_offset = new(0.0f, -26.0f);
+    [Export(PropertyHint.Range, "0.0,1.0,0.01")] public float laser_observation_cost_per_second = 0.18f;
+
+    [ExportGroup("Offscreen Projection")]
+    [Export] public bool show_offscreen_projection = true;
+    [Export] public Vector2 offscreen_projection_size = new(180.0f, 92.0f);
+    [Export] public Vector2 offscreen_projection_margin = new(18.0f, 18.0f);
+
+    [ExportGroup("Camera Pause Seal")]
+    [Export(PropertyHint.Range, "0.0,20.0,0.1,suffix:s")] public float camera_pause_seal_default_seconds = 3.0f;
+
+    public bool is_dead = false;
+    public bool can_pause = true;
+
+    public HealthComponent? health_component;
+    public Node? animation_component;
+    public Node? canying_component;
+
+    public bool _body_flip_pending = false;
+    public float _hit_invulnerable_timer = 0.0f;
+
+    private bool _isObserved = true;
+    private float _observationValue = DefaultObservationValue;
+    private float _cameraPauseSealTimer = 0.0f;
+    private bool _cameraPauseSealed = false;
+    private bool _inputLockedByDialogue = false;
+    private bool _dash_heading_locked = false;
+    private bool _laserWasActive = false;
+    private Color _defaultSpriteModulate = Colors.White;
+
+    private Sprite2D? _sprite2D;
+    private Sprite2D? _errorVfx;
+    private Area2D? _attackBox;
+    private Node? _playerLaser;
+    private ColorRect? _observationProgressBar;
+    private Node? _mainViewportVisibility;
+    private Control? _offscreenProjection;
+    private SubViewport? _projectionViewport;
+    private Camera2D? _projectionCamera;
+    private ShaderMaterial? _errorVfxMaterial;
+    private ShaderMaterial? _observationBallMaterial;
+
+    public override void _Ready()
+    {
+        base._Ready();
+        AddToGroup("player");
+
+        canying_component = GetNodeOrNull<Node>("%CanyingComponent");
+        health_component = GetNodeOrNull<HealthComponent>("%HealthComponent");
+        animation_component = GetNodeOrNull<Node>("%AnimationComponent");
+        _sprite2D = GetNodeOrNull<Sprite2D>("%Sprite2D");
+        _errorVfx = GetNodeOrNull<Sprite2D>("%ErrorVfx");
+        _attackBox = GetNodeOrNull<Area2D>("%AttackBox");
+        _playerLaser = GetNodeOrNull<Node>("%PlayerLaserBeam");
+        _observationProgressBar = GetNodeOrNull<ColorRect>("CanvasLayer/ProgressBar");
+        _mainViewportVisibility = GetNodeOrNull<Node>("%MainViewportVisibility2D");
+        _offscreenProjection = GetNodeOrNull<Control>("%OffscreenProjection");
+        _projectionViewport = GetNodeOrNull<SubViewport>("%ProjectionViewport");
+        _projectionCamera = GetNodeOrNull<Camera2D>("%ProjectionCamera");
+
+        if (_sprite2D != null)
+        {
+            _defaultSpriteModulate = _sprite2D.Modulate;
+        }
+
+        var dashComponent = GetComponent<DashComponent>();
+        if (dashComponent != null)
+        {
+            dashComponent.Connect(DashComponent.SignalName.dash_started, Callable.From<Vector2>(OnDashStart));
+            dashComponent.Connect(DashComponent.SignalName.dash_ended, Callable.From(OnDashEnd));
+        }
+
+        if (health_component != null)
+        {
+            health_component.Connect(HealthComponent.SignalName.died, Callable.From(OnDied));
+        }
+
+        _attackBox?.Connect("hit_landed", Callable.From<Area2D>(OnAttackBoxHitLanded));
+        animation_component?.Connect("animation_finished", Callable.From<StringName>(OnAnimationFinished));
+
+        SetupObservation();
+        SetupDialogueLocking();
+    }
+
+    public override void _Process(double delta)
+    {
+        base._Process(delta);
+        if (is_dead)
+        {
+            return;
+        }
+
+        TickCameraPauseSeal((float)delta);
+        TickHitInvulnerable((float)delta);
+        tick_observation((float)delta);
+        TickPlayerLaser((float)delta);
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        base._PhysicsProcess(delta);
+        if (!IsOnFloor() && _body_flip_pending)
+        {
+            _body_flip_pending = false;
+            base._update_body_scale();
+        }
+    }
+
+    public override void _UnhandledKeyInput(InputEvent @event)
+    {
+        if (@event.IsActionPressed("pause") && can_use_camera_pause())
+        {
+            AudioCues.Play(AudioCue.PlayerCameraStop);
+            EmitSignal(SignalName.pause_pressed);
+        }
+    }
+
+    private void SetupDialogueLocking()
+    {
+        if (!Engine.HasSingleton("DialogueManager"))
+        {
+            return;
+        }
+
+        var dialogueManager = Engine.GetSingleton("DialogueManager");
+        dialogueManager.Connect("dialogue_started", Callable.From<Variant>(OnDialogueStarted));
+        dialogueManager.Connect("got_dialogue", Callable.From<Variant>(OnGotDialogue));
+        dialogueManager.Connect("dialogue_ended", Callable.From<Variant>(OnDialogueEnded));
+    }
+
+    private void OnDialogueStarted(Variant resource) => SetDialogueInputLock(true);
+    private void OnDialogueEnded(Variant resource) => SetDialogueInputLock(false);
+
+    private void OnGotDialogue(Variant line)
+    {
+        var interactive = false;
+        var lineObject = line.AsGodotObject();
+        var tagsVariant = lineObject?.Get("tags") ?? default;
+        if (tagsVariant.VariantType != Variant.Type.Nil)
+        {
+            foreach (var tag in tagsVariant.AsGodotArray())
+            {
+                if (tag.ToString().ToLowerInvariant() == "interactive")
+                {
+                    interactive = true;
+                    break;
+                }
+            }
+        }
+        SetDialogueInputLock(!interactive);
+    }
+
+    private void SetDialogueInputLock(bool locked)
+    {
+        if (_inputLockedByDialogue == locked)
+        {
+            return;
+        }
+
+        _inputLockedByDialogue = locked;
+        SetComponentEnabled<InputComponent>(!locked);
+        SetComponentEnabled<MoveComponent>(!locked);
+        SetComponentEnabled<JumpComponent>(!locked);
+        SetComponentEnabled<DashComponent>(!locked);
+        SetComponentEnabled<WallClimbComponent>(!locked);
+
+        if (!locked)
+        {
+            return;
+        }
+
+        Velocity = Vector2.Zero;
+        if (IsOnFloor())
+        {
+            animation_component?.Call("play_idle");
+        }
+        SetPlayerLaserActive(false);
+    }
+
+    private void SetComponentEnabled<T>(bool isEnabled) where T : CharacterComponentBase
+    {
+        var component = GetComponent<T>();
+        if (component != null)
+        {
+            component.enabled = isEnabled;
+        }
+    }
+
+    public bool receive_hit(Area2D hitbox)
+    {
+        if (is_dead || _hit_invulnerable_timer > 0.0f)
+        {
+            return false;
+        }
+
+        if (IsLethalHitbox(hitbox))
+        {
+            health_component?.damage(LethalHitDamage);
+            return true;
+        }
+
+        spend_observation(GetHitboxDamage(hitbox) * 0.15f);
+        _hit_invulnerable_timer = hit_invulnerable_seconds;
+        PlayHitFeedback();
+        return true;
+    }
+
+    public void set_attack_active(bool active)
+    {
+        if (_attackBox != null)
+        {
+            _attackBox.Monitoring = active;
+        }
+    }
+
+    public GodotAsyncOperation play_death_and_revive(Vector2 respawnPosition)
+    {
+        var operation = new GodotAsyncOperation();
+        _ = PlayDeathAndReviveAsync(respawnPosition, operation);
+        return operation;
+    }
+
+    private async Task PlayDeathAndReviveAsync(Vector2 respawnPosition, GodotAsyncOperation operation)
+    {
+        await PlayDeathAnimationAsync();
+        GlobalPosition = respawnPosition;
+        reset_observation();
+        await PlayReviveAnimationAsync();
+        health_component?.revive(true);
+        is_dead = false;
+        set_paused(false);
+        operation.Complete();
+    }
+
+    private async Task PlayDeathAnimationAsync()
+    {
+        if (animation_component == null)
+        {
+            return;
+        }
+
+        animation_component.Set("enabled", true);
+        if (animation_component.Call("play_death").AsBool())
+        {
+            await ToSignal(animation_component, "animation_finished");
+        }
+    }
+
+    private async Task PlayReviveAnimationAsync()
+    {
+        if (animation_component != null && animation_component.Call("play_revive").AsBool())
+        {
+            await ToSignal(animation_component, "animation_finished");
+        }
+        ApplyObservationFeedback();
+    }
+
+    public GodotAsyncOperation pullback_to_position(Vector2 targetPosition, int steps = DefaultPullbackSteps)
+    {
+        var operation = new GodotAsyncOperation();
+        _ = PullbackToPositionAsync(targetPosition, steps, operation);
+        return operation;
+    }
+
+    private async Task PullbackToPositionAsync(Vector2 targetPosition, int steps, GodotAsyncOperation operation)
+    {
+        var startPosition = GlobalPosition;
+        var count = Mathf.Max(steps, 1);
+        for (var step = 0; step < count; step++)
+        {
+            var t = (float)(step + 1) / count;
+            GlobalPosition = startPosition.Lerp(targetPosition, 1.0f - Mathf.Pow(1.0f - t, 2.0f));
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+        GlobalPosition = targetPosition;
+        Velocity = Vector2.Zero;
+        operation.Complete();
+    }
+
+    private void OnDied()
+    {
+        if (is_dead)
+        {
+            return;
+        }
+
+        is_dead = true;
+        SetPlayerLaserActive(false);
+        freeze();
+        EmitSignal(SignalName.died);
+    }
+
+    private void TickHitInvulnerable(float delta)
+    {
+        _hit_invulnerable_timer = Mathf.Max(0.0f, _hit_invulnerable_timer - delta);
+        if (_sprite2D == null)
+        {
+            return;
+        }
+
+        _sprite2D.Modulate = _sprite2D.Modulate with
+        {
+            A = _hit_invulnerable_timer > 0.0f
+                ? 0.5f + 0.5f * Mathf.Sin(Time.GetTicksMsec() * 0.001f * Mathf.Tau * 10.0f)
+                : 1.0f,
+        };
+    }
+
+    private void PlayHitFeedback()
+    {
+        if (_sprite2D == null)
+        {
+            return;
+        }
+
+        var tween = CreateTween();
+        tween.TweenProperty(_sprite2D, "modulate", Colors.Red, 0.1f);
+        tween.TweenProperty(_sprite2D, "modulate", _defaultSpriteModulate, 0.1f);
+    }
+
+    private static int GetHitboxDamage(Area2D hitbox)
+    {
+        if (hitbox == null)
+        {
+            return 1;
+        }
+
+        var damageValue = hitbox.Get("damage");
+        return Mathf.Max(damageValue.VariantType == Variant.Type.Nil ? 1 : damageValue.AsInt32(), 1);
+    }
+
+    private static bool IsLethalHitbox(Area2D hitbox)
+    {
+        if (hitbox == null)
+        {
+            return false;
+        }
+
+        var lethal = hitbox.Get("is_lethal");
+        return lethal.VariantType != Variant.Type.Nil && lethal.AsBool();
+    }
+
+    private void OnAttackBoxHitLanded(Area2D hurtbox)
+    {
+        animation_component?.Call("play_attack");
+    }
+
+    public void set_observed(bool observed)
+    {
+        _isObserved = observed;
+        ApplyObservationFeedback();
+    }
+
+    public float get_observation_value() => _observationValue;
+
+    public void reset_observation()
+    {
+        _observationValue = DefaultObservationValue;
+        ApplyObservationFeedback();
+    }
+
+    public bool spend_observation(float amount)
+    {
+        if (amount <= 0.0f)
+        {
+            return true;
+        }
+        if (_observationValue <= 0.0f)
+        {
+            return false;
+        }
+
+        _observationValue = Mathf.Clamp(_observationValue - amount, 0.0f, 1.0f);
+        ApplyObservationFeedback();
+        if (observation_zero_kills_player && Mathf.IsZeroApprox(_observationValue))
+        {
+            OnDied();
+        }
+        return _observationValue > 0.0f;
+    }
+
+    public void tick_observation(float delta)
+    {
+        var duration = _isObserved ? observation_recover_seconds : offscreen_survival_seconds;
+        if (is_dead || duration <= 0.0f)
+        {
+            return;
+        }
+
+        var direction = _isObserved ? 1.0f : -1.0f;
+        _observationValue = Mathf.Clamp(_observationValue + direction * delta / duration, 0.0f, 1.0f);
+        ApplyObservationFeedback();
+        if (observation_zero_kills_player && Mathf.IsZeroApprox(_observationValue))
+        {
+            OnDied();
+        }
+    }
+
+    private void SetupObservation()
+    {
+        _errorVfxMaterial = _errorVfx?.Material as ShaderMaterial;
+        _observationBallMaterial = _observationProgressBar?.Material as ShaderMaterial;
+        SetupProjectionViewport();
+        if (_mainViewportVisibility != null)
+        {
+            _mainViewportVisibility.Connect("visibility_state_changed", Callable.From<int, int>(OnMainViewportVisibilityChanged));
+            ApplyMainViewportVisibility(_mainViewportVisibility.Call("get_visibility_state").AsInt32());
+        }
+        reset_observation();
+    }
+
+    private void SetupProjectionViewport()
+    {
+        if (_projectionViewport != null)
+        {
+            _projectionViewport.World2D = GetViewport().World2D;
+            _projectionViewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+        }
+        if (_projectionCamera != null)
+        {
+            _projectionCamera.Enabled = true;
+            _projectionCamera.Zoom = Vector2.One;
+        }
+        UpdateProjectionLayout();
+    }
+
+    private void OnMainViewportVisibilityChanged(int state, int previousState) => ApplyMainViewportVisibility(state);
+    private void ApplyMainViewportVisibility(int state) => set_observed(state != MainViewportVisibilityNone);
+
+    private void ApplyObservationFeedback()
+    {
+        _observationBallMaterial?.SetShaderParameter("progress", _observationValue);
+        if (_errorVfxMaterial != null)
+        {
+            var instability = 1.0f - _observationValue;
+            SetErrorFeedback(max_error_shake_power * instability, max_error_color_rate * instability);
+        }
+        UpdateOffscreenProjection();
+    }
+
+    private void UpdateOffscreenProjection()
+    {
+        if (_offscreenProjection == null)
+        {
+            return;
+        }
+
+        UpdateProjectionLayout();
+        var shouldShow = show_offscreen_projection && !_isObserved && _observationValue < offscreen_projection_visible_threshold;
+        _offscreenProjection.Visible = shouldShow;
+        if (_projectionViewport != null)
+        {
+            _projectionViewport.RenderTargetUpdateMode = shouldShow ? SubViewport.UpdateMode.Always : SubViewport.UpdateMode.Disabled;
+        }
+        if (_projectionCamera != null)
+        {
+            _projectionCamera.GlobalPosition = GlobalPosition;
+        }
+    }
+
+    private void UpdateProjectionLayout()
+    {
+        if (_offscreenProjection == null)
+        {
+            return;
+        }
+
+        var viewportSize = GetViewportRect().Size;
+        _offscreenProjection.Size = offscreen_projection_size;
+        _offscreenProjection.Position = new Vector2(
+            Mathf.Max(offscreen_projection_margin.X, viewportSize.X - offscreen_projection_size.X - offscreen_projection_margin.X),
+            offscreen_projection_margin.Y
+        );
+    }
+
+    public void seal_camera_pause(float seconds = -1.0f)
+    {
+        var duration = seconds < 0.0f ? camera_pause_seal_default_seconds : seconds;
+        _cameraPauseSealTimer = Mathf.Max(_cameraPauseSealTimer, duration);
+        _cameraPauseSealed = true;
+    }
+
+    public void clear_camera_pause_seal()
+    {
+        _cameraPauseSealTimer = 0.0f;
+        _cameraPauseSealed = false;
+    }
+
+    public bool is_camera_pause_sealed() => _cameraPauseSealed;
+    public bool can_use_camera_pause() => can_pause && !_cameraPauseSealed && !_inputLockedByDialogue;
+
+    private void TickCameraPauseSeal(float delta)
+    {
+        if (!_cameraPauseSealed)
+        {
+            return;
+        }
+
+        _cameraPauseSealTimer -= delta;
+        if (_cameraPauseSealTimer <= 0.0f)
+        {
+            clear_camera_pause_seal();
+        }
+    }
+
+    private void TickPlayerLaser(float delta)
+    {
+        if (_playerLaser == null)
+        {
+            return;
+        }
+
+        if (is_dead || _inputLockedByDialogue || !Input.IsActionPressed("laser"))
+        {
+            SetPlayerLaserActive(false);
+            return;
+        }
+
+        if (!spend_observation(laser_observation_cost_per_second * delta))
+        {
+            SetPlayerLaserActive(false);
+            return;
+        }
+
+        var source = GlobalPosition + laser_source_offset;
+        _playerLaser.Call("set_source", source, GetGlobalMousePosition() - source);
+        SetPlayerLaserActive(true);
+    }
+
+    private void SetPlayerLaserActive(bool active)
+    {
+        _playerLaser?.Call("set_active", active);
+        if (active == _laserWasActive)
+        {
+            return;
+        }
+
+        _laserWasActive = active;
+        if (active)
+        {
+            AudioCues.Play(AudioCue.PlayerLaserShot);
+            AudioCues.StartLoop(AudioCue.PlayerLaserLoop, AudioCues.PlayerLaserLoopKey);
+        }
+        else
+        {
+            AudioCues.StopLoop(AudioCues.PlayerLaserLoopKey);
+            AudioCues.Play(AudioCue.PlayerLaserShutdown);
+        }
+    }
+
+    private void OnDashStart(Vector2 dashDirection)
+    {
+        AnchorHeadingToDash(dashDirection);
+        canying_component?.Call("set_enable", true);
+    }
+
+    private void OnDashEnd()
+    {
+        _dash_heading_locked = false;
+        canying_component?.Call("set_enable", false);
+    }
+
+    public override void _update_body_scale()
+    {
+        if (_dash_heading_locked)
+        {
+            _body_flip_pending = false;
+            base._update_body_scale();
+            return;
+        }
+        if (IsOnFloor() && IsPlayingGroundTurnAnimation())
+        {
+            _body_flip_pending = true;
+            return;
+        }
+
+        _body_flip_pending = false;
+        base._update_body_scale();
+    }
+
+    private void OnAnimationFinished(StringName animationName)
+    {
+        var config = animation_component?.Get("config").AsGodotObject();
+        var changeDir = config?.Get("change_dir").AsStringName() ?? default;
+        if (animationName == changeDir)
+        {
+            _body_flip_pending = false;
+            base._update_body_scale();
+        }
+    }
+
+    private bool IsPlayingGroundTurnAnimation()
+    {
+        var priority = animation_component?.Get("current_priority").AsInt32() ?? -1;
+        return priority == 15;
+    }
+
+    private void AnchorHeadingToDash(Vector2 dashDirection)
+    {
+        _dash_heading_locked = true;
+        _body_flip_pending = false;
+        if (!Mathf.IsZeroApprox(dashDirection.X))
+        {
+            heading = dashDirection.X > 0.0f ? Vector2.Right : Vector2.Left;
+        }
+        base._update_body_scale();
+    }
+
+    private void SetErrorFeedback(float shakePower, float colorRate)
+    {
+        _errorVfxMaterial?.SetShaderParameter("shake_power", shakePower);
+        _errorVfxMaterial?.SetShaderParameter("shake_color_rate", colorRate);
+    }
+
+    public Dictionary get_component_data()
+    {
+        var data = get_all_component_data();
+        data["is_dead"] = is_dead;
+        data["heading"] = heading;
+        data["velocity"] = Velocity;
+        data["is_on_floor"] = IsOnFloor();
+        data["is_observed"] = _isObserved;
+        data["observation_value"] = _observationValue;
+        return data;
+    }
+}

@@ -1,5 +1,4 @@
 extends CharacterComponentBase
-class_name InputComponent
 ## 输入组件 - 统一的输入抽象层
 ##
 ## 使用方式：

@@ -7,11 +7,11 @@ const ARENA_SCRIPT := "res://scenes/Game/Stage/stage2_boss_arena.gd"
 const EYE_PLATFORM_SCENE := "res://scenes/StageOrgan/Interactables/eye_teleport_platform.tscn"
 const EYE_STATE_SCRIPT := "res://scenes/StageOrgan/Interactables/eye_observed_state.gd"
 const LASER_SCENE := "uid://dogsc4rbmfvjk"
-const LASER_SCRIPT := "uid://bi5e5dxi8qurq"
+const LASER_SCRIPT := "res://scripts/csharp/ComponentOrgan/Combat/LaserBeam2D.cs"
 const BOSS_SCENE := "uid://p3lemvo4fdsy"
 const BOSS_SCRIPT := "uid://ba41i704rcudw"
 const PLAYER_SCENE := "res://scenes/EntityOrgan/Player/player_component.tscn"
-const PLAYER_SCRIPT := "res://scenes/EntityOrgan/Player/player_component.gd"
+const PLAYER_SCRIPT := "res://scripts/csharp/EntityOrgan/Player/PlayerComponent.cs"
 
 
 func _init() -> void:
@@ -155,8 +155,8 @@ func _test_laser_stalemate_runtime(failures: Array[String]) -> void:
 	root.add_child(boss_laser)
 	await process_frame
 
-	player_laser.team = LaserBeam2D.PLAYER_TEAM
-	boss_laser.team = LaserBeam2D.BOSS_TEAM
+	player_laser.team = &"player"
+	boss_laser.team = &"boss"
 	player_laser.set_source(Vector2(100, 360), Vector2.RIGHT)
 	boss_laser.set_source(Vector2(1180, 360), Vector2.LEFT)
 	player_laser.set_active(true)
@@ -188,7 +188,7 @@ func _test_boss_damage_visibility_runtime(failures: Array[String]) -> void:
 	root.add_child(hitbox)
 	await process_frame
 
-	hitbox.team = LaserBeam2D.PLAYER_TEAM
+	hitbox.team = &"player"
 	hitbox.damage = 30
 	boss.force_visibility_state_for_test(MainViewportPolygonVisibility2D.VisibilityState.FULL)
 	var full_health := boss.current_health

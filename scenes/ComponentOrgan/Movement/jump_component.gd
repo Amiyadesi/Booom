@@ -1,5 +1,4 @@
 extends CharacterComponentBase
-class_name JumpComponent
 ## 跳跃组件 - 相位化跳跃（Grounded / Rising / Falling）+ 曲线化手感
 ## 参考 time-runner 的组件边界：
 ##   - 输入只来自 InputComponent

@@ -1,5 +1,4 @@
 extends CharacterComponentBase
-class_name DashComponent
 ## 冲刺组件 - 管理冲刺能力（方向冲刺、次数、冷却）
 ##
 ## 使用方式：

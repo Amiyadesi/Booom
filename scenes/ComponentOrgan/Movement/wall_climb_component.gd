@@ -1,5 +1,4 @@
 extends CharacterComponentBase
-class_name WallClimbComponent
 ## 爬墙/滑墙组件 - 管理贴墙滑行和蹬墙跳
 ##
 ## 使用方式：

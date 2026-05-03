@@ -1,5 +1,4 @@
 extends CharacterComponentBase
-class_name FallDamageComponent
 
 
 signal fall_impact(start_y: float, end_y: float, fall_distance: float, damage: int)
