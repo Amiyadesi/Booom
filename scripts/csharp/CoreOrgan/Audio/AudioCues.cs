@@ -19,6 +19,8 @@ public enum AudioCue
 public static class AudioCues
 {
     public const string PlayerLaserLoopKey = "player_laser";
+    public const string PlayerCameraPauseLoopKey = "player_camera_pause";
+    private const float SilenceVolumeDb = -60.0f;
 
     private static readonly Dictionary<AudioCue, string> CuePaths = new()
     {
@@ -50,7 +52,7 @@ public static class AudioCues
         return stream == null ? null : NathanHoad.SoundManager.PlayUISound(stream, overrideBus);
     }
 
-    public static AudioStreamPlayer? StartLoop(AudioCue cue, string key, string overrideBus = "")
+    public static AudioStreamPlayer? StartLoop(AudioCue cue, string key, string overrideBus = "", float fadeInSeconds = 0.0f)
     {
         if (LoopPlayers.TryGetValue(key, out var existing) && GodotObject.IsInstanceValid(existing) && existing.Playing)
         {
@@ -63,24 +65,45 @@ public static class AudioCues
             return null;
         }
 
-        var player = NathanHoad.SoundManager.PlaySound(stream, overrideBus);
+        var loopStream = PrepareLoopStream(stream);
+        var player = NathanHoad.SoundManager.PlaySound(loopStream, overrideBus);
+        if (fadeInSeconds > 0.0f)
+        {
+            player.VolumeDb = SilenceVolumeDb;
+            var tween = player.CreateTween();
+            tween.TweenProperty(player, "volume_db", 0.0f, fadeInSeconds);
+        }
+
         LoopPlayers[key] = player;
         return player;
     }
 
-    public static void StopLoop(string key)
+    public static void StopLoop(string key, float fadeOutSeconds = 0.0f)
     {
         if (!LoopPlayers.TryGetValue(key, out var player))
         {
             return;
         }
 
+        LoopPlayers.Remove(key);
         if (GodotObject.IsInstanceValid(player))
         {
+            if (fadeOutSeconds > 0.0f && player.Playing)
+            {
+                var tween = player.CreateTween();
+                tween.TweenProperty(player, "volume_db", SilenceVolumeDb, fadeOutSeconds);
+                tween.Finished += () =>
+                {
+                    if (GodotObject.IsInstanceValid(player))
+                    {
+                        player.Stop();
+                    }
+                };
+                return;
+            }
+
             player.Stop();
         }
-
-        LoopPlayers.Remove(key);
     }
 
     public static AudioStream? Load(AudioCue cue)
@@ -105,5 +128,16 @@ public static class AudioCues
 
         StreamCache[cue] = stream;
         return stream;
+    }
+
+    private static AudioStream PrepareLoopStream(AudioStream stream)
+    {
+        var loopStream = stream.Duplicate(true) as AudioStream ?? stream;
+        if (loopStream is AudioStreamWav wav)
+        {
+            wav.LoopMode = AudioStreamWav.LoopModeEnum.Forward;
+        }
+
+        return loopStream;
     }
 }

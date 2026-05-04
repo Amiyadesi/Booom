@@ -10,6 +10,7 @@ public partial class EyeObservedState : Node2D
     [Signal] public delegate void teleportedEventHandler(EyeTeleportPoint targetPoint);
     [Signal] public delegate void teleport_pending_startedEventHandler();
     [Signal] public delegate void stasis_state_changedEventHandler(bool isInStasis);
+    [Signal] public delegate void laser_stasis_visual_requestedEventHandler(bool isActive, Color laserColor);
     [Signal] public delegate void visual_update_requestedEventHandler(bool eyeOpen);
 
     private const int VisibilityNone = 0;
@@ -43,6 +44,7 @@ public partial class EyeObservedState : Node2D
     private bool _isHitByLaserPersistently;
     private bool _isInStasis;
     private bool _teleportInFlight;
+    private Color _lastLaserColor = new(0.2f, 0.95f, 1.0f, 0.92f);
 
     public override void _Ready()
     {
@@ -101,6 +103,7 @@ public partial class EyeObservedState : Node2D
 
     public bool receive_hit(Area2D laser)
     {
+        _lastLaserColor = ResolveLaserColor(laser);
         if (laser_stasis_duration > 0.0f)
         {
             _stasisTimer = laser_stasis_duration;
@@ -111,6 +114,7 @@ public partial class EyeObservedState : Node2D
         }
 
         SetStasis(true);
+        EmitSignal(SignalName.laser_stasis_visual_requested, true, _lastLaserColor);
         return true;
     }
 
@@ -454,7 +458,25 @@ public partial class EyeObservedState : Node2D
 
         _isInStasis = value;
         EmitSignal(SignalName.stasis_state_changed, _isInStasis);
+        EmitSignal(SignalName.laser_stasis_visual_requested, _isInStasis, _lastLaserColor);
         _update_visuals();
+    }
+
+    private static Color ResolveLaserColor(Area2D laser)
+    {
+        var beamColor = laser.Get("beam_color");
+        if (beamColor.VariantType == Variant.Type.Color)
+        {
+            return beamColor.AsColor();
+        }
+
+        var laserColor = laser.Get("laser_color");
+        if (laserColor.VariantType == Variant.Type.Color)
+        {
+            return laserColor.AsColor();
+        }
+
+        return new Color(0.2f, 0.95f, 1.0f, 0.92f);
     }
 
     private void _update_visuals()

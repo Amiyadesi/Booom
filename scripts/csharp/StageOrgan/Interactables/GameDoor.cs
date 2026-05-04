@@ -44,7 +44,17 @@ public partial class GameDoor : Area2D
         button_sprite?.Hide();
     }
 
+    public override void _Input(InputEvent @event)
+    {
+        TryActivate(@event);
+    }
+
     public override void _UnhandledKeyInput(InputEvent @event)
+    {
+        TryActivate(@event);
+    }
+
+    private void TryActivate(InputEvent @event)
     {
         if (!is_player_in_flag)
         {

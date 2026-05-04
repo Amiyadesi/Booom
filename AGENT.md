@@ -71,13 +71,13 @@
 当前 Windows 本机可用 Godot console 路径：
 
 ```powershell
-& 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_player_combat_animation_runtime.gd
-& 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_player_combat_animation_contract.gd
-& 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_visibility_tool_and_checkpoint.gd
-& 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_menu_thanks_and_window_mechanisms.gd
-& 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_stage2_flow_contract.gd
-& 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_stage2_boss_arena_contract.gd
-& 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_laser_unlock_pickup_runtime.gd
+& 'D:\Hopes_and_Dream\Godot_v4.6.2-stable_mono_win64\Godot_v4.6.2-stable_mono_win64_console.exe' --headless --path . --script tests/test_player_combat_animation_runtime.gd
+& 'D:\Hopes_and_Dream\Godot_v4.6.2-stable_mono_win64\Godot_v4.6.2-stable_mono_win64_console.exe' --headless --path . --script tests/test_player_combat_animation_contract.gd
+& 'D:\Hopes_and_Dream\Godot_v4.6.2-stable_mono_win64\Godot_v4.6.2-stable_mono_win64_console.exe' --headless --path . --script tests/test_visibility_tool_and_checkpoint.gd
+& 'D:\Hopes_and_Dream\Godot_v4.6.2-stable_mono_win64\Godot_v4.6.2-stable_mono_win64_console.exe' --headless --path . --script tests/test_menu_thanks_and_window_mechanisms.gd
+& 'D:\Hopes_and_Dream\Godot_v4.6.2-stable_mono_win64\Godot_v4.6.2-stable_mono_win64_console.exe' --headless --path . --script tests/test_stage2_flow_contract.gd
+& 'D:\Hopes_and_Dream\Godot_v4.6.2-stable_mono_win64\Godot_v4.6.2-stable_mono_win64_console.exe' --headless --path . --script tests/test_stage2_boss_arena_contract.gd
+& 'D:\Hopes_and_Dream\Godot_v4.6.2-stable_mono_win64\Godot_v4.6.2-stable_mono_win64_console.exe' --headless --path . --script tests/test_laser_unlock_pickup_runtime.gd
 ```
 
 已知噪声：

@@ -18,6 +18,7 @@ polygon = PackedVector2Array(0, -16, -14, 15, 14, 15)
 collision_layer = 4
 collision_mask = 8
 script = ExtResource("3_hitbox")
+is_lethal = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox" unique_id=1704907817]
 shape = SubResource("RectangleShape2D_ev3cf")

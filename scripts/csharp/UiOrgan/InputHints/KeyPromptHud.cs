@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Godot;
 
 [GlobalClass]
@@ -12,6 +13,9 @@ public partial class KeyPromptHud : Control
     [Export(PropertyHint.Range, "0.0,1.0,0.01,suffix:s")]
     public float fade_seconds = 0.16f;
 
+    [Export(PropertyHint.Range, "0.0,10.0,0.1,suffix:s")]
+    public float pause_hint_visible_seconds = 3.0f;
+
     private static readonly Rect2 SmallKeyRegion = new(32.0f, 592.0f, 16.0f, 16.0f);
     private static readonly Rect2 WideKeyRegion = new(32.0f, 592.0f, 64.0f, 16.0f);
     private static readonly Rect2 MouseKeyRegion = new(112.0f, 592.0f, 16.0f, 16.0f);
@@ -22,6 +26,7 @@ public partial class KeyPromptHud : Control
     private Control? _pausePrompt;
     private Vector2 _pauseWorldAnchor;
     private bool _pausePromptAnchored;
+    private int _pauseHintVersion;
 
     public override void _Ready()
     {
@@ -60,17 +65,25 @@ public partial class KeyPromptHud : Control
         FadePrompt(_rightPrompt, false);
     }
 
-    public void show_pause_hint(Vector2 worldPosition)
+    public void show_pause_hint(Vector2 worldPosition, float visibleSeconds = -1.0f)
     {
         refresh_all_icons();
+        _pauseHintVersion++;
         _pauseWorldAnchor = worldPosition;
         _pausePromptAnchored = true;
         PositionPausePrompt();
         FadePrompt(_pausePrompt, true);
+
+        var seconds = visibleSeconds >= 0.0f ? visibleSeconds : pause_hint_visible_seconds;
+        if (seconds > 0.0f)
+        {
+            _ = HidePauseHintAfterAsync(_pauseHintVersion, seconds);
+        }
     }
 
     public void hide_pause_hint()
     {
+        _pauseHintVersion++;
         _pausePromptAnchored = false;
         FadePrompt(_pausePrompt, false);
     }
@@ -250,5 +263,20 @@ public partial class KeyPromptHud : Control
 
         prompt.Visible = false;
         prompt.Modulate = new Color(prompt.Modulate.R, prompt.Modulate.G, prompt.Modulate.B, 0.0f);
+    }
+
+    private async Task HidePauseHintAfterAsync(int version, float seconds)
+    {
+        var tree = GetTree();
+        if (tree == null)
+        {
+            return;
+        }
+
+        await ToSignal(tree.CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+        if (version == _pauseHintVersion)
+        {
+            hide_pause_hint();
+        }
     }
 }

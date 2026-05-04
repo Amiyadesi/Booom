@@ -631,8 +631,9 @@ script = ExtResource("10_health")
 script = ExtResource("11_fall")
 health_component_path = NodePath("../HealthComponent")
 
-[node name="DashComponent" type="Node" parent="Components" unique_id=1590816333]
+[node name="DashComponent" type="Node" parent="Components" unique_id=1590816333 node_paths=PackedStringArray("input_component")]
 script = ExtResource("11_s26on")
+input_component = NodePath("../InputComponent")
 metadata/_custom_type_script = "uid://d0tnyb84483vk"
 
 [node name="StateCoordinator" type="Node" parent="." unique_id=155923471 node_paths=PackedStringArray("components_parent")]

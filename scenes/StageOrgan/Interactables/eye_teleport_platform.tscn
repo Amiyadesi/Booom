@@ -10,6 +10,13 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_platform"]
 size = Vector2(88, 24)
 
+[sub_resource type="Gradient" id="Gradient_iw8k1"]
+offsets = PackedFloat32Array(1)
+colors = PackedColorArray(1.353256, 1.0915228, 0.30108815, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_jlyme"]
+gradient = SubResource("Gradient_iw8k1")
+
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_wy4bk"]
 shader = ExtResource("2_2uf6v")
 shader_parameter/horizontalMovement = 2.98024e-08
@@ -50,6 +57,12 @@ script = ExtResource("1_platform")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2083543683]
 shape = SubResource("RectangleShape2D_platform")
+
+[node name="Glow" type="Sprite2D" parent="." unique_id=851412166]
+visible = false
+position = Vector2(2.861023e-06, -2.9802322e-07)
+scale = Vector2(1.4062501, 0.40625)
+texture = SubResource("GradientTexture2D_jlyme")
 
 [node name="Visual" type="Polygon2D" parent="." unique_id=854681328]
 material = SubResource("ShaderMaterial_wy4bk")

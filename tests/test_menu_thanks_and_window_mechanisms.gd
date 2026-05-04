@@ -11,6 +11,8 @@ const WINDOW_BUTTON_SCRIPT := "res://scripts/csharp/StageOrgan/Interactables/Win
 const WINDOW_BUTTON_SCENE := "res://scenes/StageOrgan/Interactables/window_resize_button_2d.tscn"
 const EYE_STATE_SCRIPT := "res://scripts/csharp/StageOrgan/Interactables/EyeObservedState.cs"
 const EYE_STATE_SCENE := "res://scenes/StageOrgan/Interactables/eye_observed_state.tscn"
+const EYE_PLATFORM_SCRIPT := "res://scripts/csharp/StageOrgan/Interactables/EyeTeleportPlatform.cs"
+const EYE_PLATFORM_SCENE := "res://scenes/StageOrgan/Interactables/eye_teleport_platform.tscn"
 const EYE_POINT_SCRIPT := "res://scripts/csharp/StageOrgan/Interactables/EyeTeleportPoint.cs"
 const EYE_POINT_SCENE := "res://scenes/StageOrgan/Interactables/eye_teleport_point.tscn"
 const LEVEL_MODULE_SCRIPT := "res://addons/enhance_save_system/Modules/level_module.gd"
@@ -250,12 +252,33 @@ func _test_eye_observed_state_contract(failures: Array[String]) -> void:
 		await process_frame
 		_expect(eye_state.get_node_or_null("MainViewportVisibility2D") != null, failures, "EyeObservedState scene should instantiate with its visibility child.")
 		eye_state.queue_free()
+	var platform_packed := load(EYE_PLATFORM_SCENE) as PackedScene
+	if platform_packed != null:
+		var platform := platform_packed.instantiate()
+		root.add_child(platform)
+		var laser := LaserBeam2D.new()
+		laser.beam_color = Color(1.0, 0.25, 0.1, 0.9)
+		root.add_child(laser)
+		await process_frame
+		var accepted: bool = platform.call("receive_hit", laser)
+		var glow := platform.get_node_or_null("Glow") as Sprite2D
+		_expect(accepted == true, failures, "EyeTeleportPlatform should accept laser hits through receive_hit.")
+		_expect(glow != null and glow.visible, failures, "EyeTeleportPlatform glow should become visible while laser stasis is active.")
+		if glow != null:
+			_expect(glow.modulate.r > glow.modulate.g, failures, "EyeTeleportPlatform glow should be tinted with the incoming laser color.")
+		laser.queue_free()
+		platform.queue_free()
 	var scene_source := _read_text(EYE_STATE_SCENE)
 	var script_source := _read_text(EYE_STATE_SCRIPT)
+	var platform_source := _read_text(EYE_PLATFORM_SCRIPT)
+	var platform_scene := _read_text(EYE_PLATFORM_SCENE)
 	_expect(scene_source.contains("MainViewportVisibility2D"), failures, "EyeObservedState scene should include a MainViewportVisibility2D child.")
 	_expect(script_source.contains("visibility_state_changed"), failures, "EyeObservedState should react to visibility state changes.")
 	_expect(script_source.contains("EyeTeleportPoint"), failures, "EyeObservedState should target EyeTeleportPoint presets.")
 	_expect(script_source.contains("GlobalPosition"), failures, "EyeObservedState should teleport the target node by global_position.")
+	_expect(script_source.contains("laser_stasis_visual_requested") and script_source.contains("beam_color"), failures, "EyeObservedState should forward laser stasis color for platform glow feedback.")
+	_expect(platform_source.contains("receive_hit") and platform_source.contains("OnLaserStasisVisualRequested"), failures, "EyeTeleportPlatform should forward laser hits and update its glow.")
+	_expect(platform_scene.contains("[node name=\"Glow\"") and platform_scene.contains("visible = false"), failures, "EyeTeleportPlatform scene should include an initially hidden authored Glow node.")
 
 
 func _read_text(path: String) -> String:

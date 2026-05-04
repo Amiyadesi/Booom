@@ -21,6 +21,7 @@ func _run() -> void:
 	await process_frame
 	await physics_frame
 
+	await _test_dash_input_signal_connection(player, failures)
 	await _test_dash_releases_animation_priority(player, failures)
 	await _test_hurtbox_kills_player(player, failures)
 	await _test_death_revive_sequence(player, failures)
@@ -29,6 +30,29 @@ func _run() -> void:
 	player.queue_free()
 	await process_frame
 	_finish(failures)
+
+
+func _test_dash_input_signal_connection(player, failures: Array[String]) -> void:
+	var input_component = player.get_node("Components/InputComponent")
+	var dash_component = player.get_node("Components/DashComponent")
+	player.velocity = Vector2.ZERO
+	dash_component.set("is_dashing", false)
+	dash_component.set("current_dash_count", dash_component.get("max_dash_count"))
+	dash_component.set("can_dash", true)
+
+	input_component.simulate_dash(true)
+	await physics_frame
+
+	_expect(dash_component.get("is_dashing"), failures, "InputComponent dash_pressed should reach DashComponent.")
+	input_component.simulate_dash(false)
+	for _index in range(30):
+		await physics_frame
+		if not dash_component.get("is_dashing"):
+			break
+
+	dash_component.set("current_dash_count", dash_component.get("max_dash_count"))
+	dash_component.set("can_dash", true)
+	player.velocity = Vector2.ZERO
 
 
 func _test_dash_releases_animation_priority(player, failures: Array[String]) -> void:

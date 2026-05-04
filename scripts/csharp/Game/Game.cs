@@ -15,6 +15,7 @@ public partial class Game : Node2D
 
     private const string StagePath = "res://scenes/Game/Stage/stage{0}.tscn";
     private const string GlobalDialogueResourcePath = "res://addons/dialogue_manager/dialogue_file/global.dialogue";
+    private const float CameraPauseAudioFadeSeconds = 0.18f;
     private static readonly Vector2I BaseGameWindowSize = new(1280, 720);
 
     public BaseStage? current_stage;
@@ -100,6 +101,7 @@ public partial class Game : Node2D
 
     public override void _ExitTree()
     {
+        AudioCues.StopLoop(AudioCues.PlayerCameraPauseLoopKey, CameraPauseAudioFadeSeconds);
         if (_phantomCameraScreenSizeWindow != null)
         {
             _phantomCameraScreenSizeWindow.SizeChanged -= OnGameWindowSizeChanged;
@@ -449,11 +451,13 @@ public partial class Game : Node2D
         if (paused)
         {
             _gameCamera.ProcessMode = ProcessModeEnum.Disabled;
+            AudioCues.StartLoop(AudioCue.PlayerCameraStop, AudioCues.PlayerCameraPauseLoopKey, "", CameraPauseAudioFadeSeconds);
             tween.TweenProperty(_ctr.Material, "shader_parameter/alpha", 1.0, 0.3);
         }
         else
         {
             _gameCamera.ProcessMode = ProcessModeEnum.Inherit;
+            AudioCues.StopLoop(AudioCues.PlayerCameraPauseLoopKey, CameraPauseAudioFadeSeconds);
             tween.TweenProperty(_ctr.Material, "shader_parameter/alpha", 0.0, 0.3);
         }
     }

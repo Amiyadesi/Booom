@@ -71,6 +71,8 @@ func _test_key_prompt_hud_contract(failures: Array[String]) -> void:
 	_expect(prompt_source.contains("InputMap.ActionGetEvents"), failures, "KeyPromptHud should read the real current InputMap bindings.")
 	_expect(prompt_source.contains("show_intro_basics"), failures, "KeyPromptHud should expose the intro movement/action prompts.")
 	_expect(prompt_source.contains("show_pause_hint"), failures, "KeyPromptHud should expose the near-player pause-camera prompt.")
+	_expect(prompt_source.contains("pause_hint_visible_seconds"), failures, "KeyPromptHud pause-camera prompt should have an authored auto-hide duration.")
+	_expect(prompt_source.contains("HidePauseHintAfterAsync") and prompt_source.contains("CreateTimer"), failures, "KeyPromptHud should hide the Q pause prompt after a short timed display.")
 
 
 func _test_stage1_prompt_dialogue_contract(failures: Array[String]) -> void:

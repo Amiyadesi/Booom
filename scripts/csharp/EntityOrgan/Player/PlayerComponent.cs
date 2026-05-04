@@ -152,7 +152,6 @@ public partial class PlayerComponent : CharacterComponent
     {
         if (@event.IsActionPressed("pause") && can_use_camera_pause())
         {
-            AudioCues.Play(AudioCue.PlayerCameraStop);
             EmitSignal(SignalName.pause_pressed);
         }
     }

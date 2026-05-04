@@ -23,6 +23,7 @@ public partial class FragileObstacle2D : StaticBody2D
 
     private Area2D? hurtbox;
     private bool _destroyed;
+    private ulong _lastHitAttemptFrame = ulong.MaxValue;
 
     public override void _Ready()
     {
@@ -42,8 +43,31 @@ public partial class FragileObstacle2D : StaticBody2D
     {
         if (area.IsInGroup("player_attack") || area.Name == "AttackBox")
         {
-            attempt_destroy();
+            AttemptDestroyFromHit();
         }
+    }
+
+    public bool receive_hit(Area2D hitbox)
+    {
+        if (hitbox.IsInGroup("player_attack") || hitbox.Name == "AttackBox")
+        {
+            AttemptDestroyFromHit();
+            return true;
+        }
+
+        return false;
+    }
+
+    private void AttemptDestroyFromHit()
+    {
+        var currentFrame = Engine.GetPhysicsFrames();
+        if (_lastHitAttemptFrame == currentFrame)
+        {
+            return;
+        }
+
+        _lastHitAttemptFrame = currentFrame;
+        attempt_destroy();
     }
 
     public void attempt_destroy()
@@ -120,13 +144,48 @@ public partial class FragileObstacle2D : StaticBody2D
             return;
         }
 
-        var currentScene = GetTree()?.CurrentScene;
-        var currentStage = currentScene?.Get("current_stage").AsGodotObject();
-        if (currentStage == null || !currentStage.HasSignal("dialogue_requested"))
+        var currentStage = FindStageDialogueEmitter();
+        if (currentStage == null || !HasProperty(currentStage, "dialogue_resource"))
         {
             return;
         }
 
         currentStage.EmitSignal("dialogue_requested", currentStage.Get("dialogue_resource"), title);
+    }
+
+    private Node? FindStageDialogueEmitter()
+    {
+        var currentScene = GetTree()?.CurrentScene;
+        if (currentScene != null && HasProperty(currentScene, "current_stage"))
+        {
+            var currentStage = currentScene.Get("current_stage").AsGodotObject() as Node;
+            if (currentStage != null && currentStage.HasSignal("dialogue_requested"))
+            {
+                return currentStage;
+            }
+        }
+
+        for (Node? node = this; node != null; node = node.GetParent())
+        {
+            if (node.HasSignal("dialogue_requested"))
+            {
+                return node;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool HasProperty(GodotObject obj, string propertyName)
+    {
+        foreach (var property in obj.GetPropertyList())
+        {
+            if (property.ContainsKey("name") && property["name"].AsString() == propertyName)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

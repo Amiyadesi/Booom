@@ -23,6 +23,7 @@ public partial class EyeTeleportPlatform : StaticBody2D
 
     private EyeObservedState? _observedState;
     private Polygon2D? _visual;
+    private Sprite2D? _glow;
     private bool _isTeleporting;
     private Vector2 _baseScale = Vector2.One;
 
@@ -30,14 +31,30 @@ public partial class EyeTeleportPlatform : StaticBody2D
     {
         _observedState = GetNodeOrNull<EyeObservedState>("%EyeObservedState");
         _visual = GetNodeOrNull<Polygon2D>("Visual");
+        _glow = GetNodeOrNull<Sprite2D>("Glow");
         _baseScale = Scale;
         CollisionLayer |= 64;
         _sync_observed_state();
+        SetGlowVisible(false, Colors.White);
 
         if (_visual?.Material is ShaderMaterial material)
         {
             material.SetShaderParameter("seed", (float)GD.RandRange(0, 100));
         }
+
+        if (_observedState != null)
+        {
+            var laserVisualCallable = Callable.From<bool, Color>(OnLaserStasisVisualRequested);
+            if (!_observedState.IsConnected("laser_stasis_visual_requested", laserVisualCallable))
+            {
+                _observedState.Connect("laser_stasis_visual_requested", laserVisualCallable);
+            }
+        }
+    }
+
+    public bool receive_hit(Area2D laser)
+    {
+        return _observedState?.receive_hit(laser) == true;
     }
 
     public async void play_teleport_animation(bool is_appearing)
@@ -116,5 +133,22 @@ public partial class EyeTeleportPlatform : StaticBody2D
 
         _observedState.teleport_point_id = teleport_point_id;
         _observedState.carried_node_paths = carried_node_paths;
+    }
+
+    private void OnLaserStasisVisualRequested(bool isActive, Color laserColor)
+    {
+        SetGlowVisible(isActive, laserColor);
+    }
+
+    private void SetGlowVisible(bool isVisible, Color color)
+    {
+        if (_glow == null)
+        {
+            return;
+        }
+
+        _glow.Visible = isVisible;
+        _glow.Modulate = new Color(color.R, color.G, color.B, isVisible ? 0.72f : 0.0f);
+        _glow.SelfModulate = _glow.Modulate;
     }
 }

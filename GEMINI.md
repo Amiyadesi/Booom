@@ -6,7 +6,7 @@ This is a meta-narrative platformer developed in Godot 4.6 (Forward Plus). The c
 **All assets, scripts, plugins, plots, and performances in this project are either human-made or have undergone manual review. No generative AI will be used to ensure human control over the creative process.**
 
 ## Project Overview
-- **Engine:** Godot 4.6.1-stable (Mono/C# support enabled).
+- **Engine:** Godot 4.6.2-stable (Mono/C# support enabled).
 - **Core Architecture:** Multi-window system. The main window acts as a transparent, click-through overlay (using `user32.dll`), while the game runs in native sub-windows managed by C#.
 - **Core Mechanic:** "Observation" determines object behavior based on whether they are inside or outside the viewport. Support for multiple observation windows sharing the same `World2D`.
 - **Window Management:** The `WindowManager` handles spawning and lifecycle of sub-windows; `WindowBoundsManager` (C#) handles OS window resizing and moving via Tweens.
@@ -56,8 +56,8 @@ This is a meta-narrative platformer developed in Godot 4.6 (Forward Plus). The c
 Tests are run using the Godot console executable in headless mode.
 ```powershell
 # Examples:
-& 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_player_combat_animation_runtime.gd
-& 'D:\Hopes_and_Dream\Godot_v4.6.1-stable_mono_win64\Godot_v4.6.1-stable_mono_win64_console.exe' --headless --path . --script tests/test_visibility_tool_and_checkpoint.gd
+& 'D:\Hopes_and_Dream\Godot_v4.6.2-stable_mono_win64\Godot_v4.6.2-stable_mono_win64_console.exe' --headless --path . --script tests/test_player_combat_animation_runtime.gd
+& 'D:\Hopes_and_Dream\Godot_v4.6.2-stable_mono_win64\Godot_v4.6.2-stable_mono_win64_console.exe' --headless --path . --script tests/test_visibility_tool_and_checkpoint.gd
 ```
 *Note: Some tests may return non-zero exit codes due to resource leak warnings even if assertions pass. Always check for the "OK" marker in the output.*
 

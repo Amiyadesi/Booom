@@ -50,6 +50,10 @@ func _test_stage1_scene_wires_knife_obstacle(failures: Array[String]) -> void:
 	_expect(stage_source.contains("dialogue_title = \"find_knife\"") or item_source.contains("dialogue_title = \"find_knife\""), failures, "Stage1 ItemPickup should request the find_knife dialogue.")
 	_expect(stage_source.contains("[node name=\"FragileObstacle2D\" parent=\"Mechanism\""), failures, "Stage1 should keep the fragile obstacle in Mechanism.")
 	_expect(stage_source.contains("required_item_id = &\"rusty_knife\""), failures, "Stage1 fragile obstacle should require rusty_knife before it breaks.")
+	_expect(stage_source.contains("doors = [NodePath(\"Mechanism/Door\")]"), failures, "Stage1 should connect its authored exit door through BaseStage.doors.")
+	_expect(stage_source.contains("RectangleShape2D_fragile_obstacle"), failures, "Stage1 fragile obstacle should have an authored solid collision shape.")
+	_expect(stage_source.contains("collision_layer = 16") and stage_source.contains("receiver_path = NodePath(\"..\")"), failures, "Stage1 fragile obstacle hurtbox should be on the player attack layer and route hits to the obstacle.")
+	_expect(stage_source.contains("CircleShape2D_item_pickup") and stage_source.contains("collision_mask = 2"), failures, "Stage1 knife pickup should have a player-detecting collision shape.")
 	_expect(stage_source.contains("fail_dialogue_title = \"obstacle_fail\"") or obstacle_source.contains("fail_dialogue_title = \"obstacle_fail\""), failures, "Stage1 fragile obstacle should point missing-knife attempts at obstacle_fail.")
 	_expect(stage_source.contains("success_dialogue_title = \"obstacle_success\"") or obstacle_source.contains("success_dialogue_title = \"obstacle_success\""), failures, "Stage1 fragile obstacle should point successful breaks at obstacle_success.")
 

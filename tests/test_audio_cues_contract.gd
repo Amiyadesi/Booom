@@ -1,6 +1,8 @@
 extends SceneTree
 
 const AUDIO_CUES_PATH := "res://scripts/csharp/CoreOrgan/Audio/AudioCues.cs"
+const GAME_PATH := "res://scripts/csharp/Game/Game.cs"
+const PLAYER_COMPONENT_PATH := "res://scripts/csharp/EntityOrgan/Player/PlayerComponent.cs"
 const POLYGON_BOSS_AUDIO_HOOKS_PATH := "res://scripts/csharp/EntityOrgan/Boss/PolygonBossAudioHooks.cs"
 const POLYGON_BOSS_SCENE_PATH := "res://scenes/EntityOrgan/Boss/polygon_boss.tscn"
 const POLYGON_BOSS_SCRIPT_PATH := "res://scenes/EntityOrgan/Boss/polygon_boss.gd"
@@ -59,7 +61,14 @@ func _test_audio_cues_source_contract(failures: Array[String]) -> void:
 		_expect(source.contains(cue), failures, "AudioCues should declare cue %s." % cue)
 	_expect(source.contains("StartLoop"), failures, "AudioCues should expose StartLoop for sustained sounds.")
 	_expect(source.contains("StopLoop"), failures, "AudioCues should expose StopLoop for sustained sounds.")
+	_expect(source.contains("PlayerCameraPauseLoopKey"), failures, "AudioCues should name the sustained camera pause loop.")
+	_expect(source.contains("AudioStreamWav") and source.contains("LoopMode"), failures, "AudioCues should force wav loop streams to loop for sustained cues.")
+	_expect(source.contains("fadeInSeconds") and source.contains("fadeOutSeconds"), failures, "AudioCues loop helpers should support fade in/out.")
 	_expect(source.contains("NathanHoad.SoundManager"), failures, "AudioCues should use the existing C# SoundManager backend.")
+	var game_source := _read_text(GAME_PATH)
+	var player_source := _read_text(PLAYER_COMPONENT_PATH)
+	_expect(game_source.contains("PlayerCameraPauseLoopKey") and game_source.contains("force_camera_pause"), failures, "Game should start/stop the camera pause loop from the actual camera pause state.")
+	_expect(not player_source.contains("AudioCues.Play(AudioCue.PlayerCameraStop)"), failures, "PlayerComponent should not one-shot the pause sound before Game knows whether Q paused or unpaused the camera.")
 
 
 func _test_polygon_boss_audio_hooks_contract(failures: Array[String]) -> void:
