@@ -40,13 +40,14 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(stage2_source.contains("CheckpointAfterEyeSpikes"), failures, "Stage2 should include the first checkpoint after eye/spike play.")
 	_expect(stage2_source.contains("CheckpointAfterCrystalPuzzle"), failures, "Stage2 should include the second checkpoint after crystal puzzle.")
 	_expect(stage2_source.contains("PolygonCrystal01") and stage2_source.contains("PolygonCrystal02"), failures, "Stage2 should include two authored polygon crystals.")
-	_expect(stage2_source.contains("FloatingPlatforms"), failures, "Stage2 should include authored floating platforms and gaps.")
+	_expect(not stage2_source.contains("FloatingPlatforms"), failures, "Stage2 should no longer use static floating platform terrain.")
 	_expect(stage2_source.contains("CanvasModulate"), failures, "Stage2 should include authored lighting modulation.")
-	_expect(stage2_source.contains("Stage2BackgroundTileMap"), failures, "Stage2 should include an authored no-collision background TileMapLayer.")
-	_expect(stage2_source.contains("Stage2BackgroundTilePanels"), failures, "Stage2 should include authored tiled background panels.")
-	_expect(stage2_source.contains("Stage2PipeEnclosure"), failures, "Stage2 should wrap the tunnel section in an enclosed pipe shell.")
+	_expect(stage2_source.contains("TileLayer") and stage2_source.contains("BgLayer") and stage2_source.contains("BgLayer2"), failures, "Stage2 should use Stage1-style TileLayer background layers.")
+	_expect(not stage2_source.contains("Stage2BackgroundTileMap"), failures, "Stage2 should not keep the temporary background TileMapLayer.")
+	_expect(not stage2_source.contains("Stage2BackgroundTilePanels"), failures, "Stage2 should not keep the temporary polygon background panels.")
+	_expect(not stage2_source.contains("Stage2PipeEnclosure"), failures, "Stage2 should build the pipe shape with TileMap terrain instead of polygon shells.")
 	_expect(stage2_source.contains("Stage2LightLayer"), failures, "Stage2 should include authored environment lights.")
-	_expect(stage2_source.contains("PipeSpikeTrap"), failures, "Stage2 should include lethal spike traps in the pipe section.")
+	_expect(not stage2_source.contains("PipeSpikeTrapBottom"), failures, "Stage2 pipe floor should stay open instead of filled with bottom spikes.")
 	_expect(stage2_source.contains("Stage2BossArena.tscn"), failures, "Stage2 should instance the Stage2 boss arena.")
 
 	var stage2_script := _read_text(STAGE2_SCRIPT)
@@ -60,8 +61,6 @@ func _test_stage2_scene_contract(failures: Array[String]) -> void:
 	if packed == null:
 		return
 	var stage := packed.instantiate()
-	root.add_child(stage)
-	await process_frame
 
 	_expect(stage.get_node_or_null("Hazards/LaserDeathZone") != null, failures, "Stage2 should have Hazards/LaserDeathZone.")
 	_expect(stage.get_node_or_null("Mechanism/LaserUnlockPickup") != null, failures, "Stage2 should have Mechanism/LaserUnlockPickup.")
@@ -69,17 +68,25 @@ func _test_stage2_scene_contract(failures: Array[String]) -> void:
 	_expect(stage.get_node_or_null("Mechanism/CheckpointAfterCrystalPuzzle") != null, failures, "Stage2 should have Mechanism/CheckpointAfterCrystalPuzzle.")
 	_expect(stage.get_node_or_null("Mechanism/PolygonCrystal01") != null, failures, "Stage2 should have Mechanism/PolygonCrystal01.")
 	_expect(stage.get_node_or_null("Mechanism/PolygonCrystal02") != null, failures, "Stage2 should have Mechanism/PolygonCrystal02.")
-	_expect(stage.get_node_or_null("FloatingPlatforms") != null, failures, "Stage2 should have a FloatingPlatforms container.")
+	_expect(stage.get_node_or_null("FloatingPlatforms") == null, failures, "Stage2 should not have static floating-platform terrain.")
 	_expect(stage.get_node_or_null("CanvasModulate") != null, failures, "Stage2 should have a CanvasModulate.")
-	_expect(stage.get_node_or_null("Stage2BackgroundTileMap") is TileMapLayer, failures, "Stage2 should have a background TileMapLayer.")
-	_expect(stage.get_node_or_null("Stage2BackgroundTilePanels") != null, failures, "Stage2 should have authored tiled background panels.")
-	_expect(stage.get_node_or_null("Stage2PipeEnclosure") != null, failures, "Stage2 should have an enclosed pipe visual shell.")
+	var terrain_layer := stage.get_node_or_null("TileMapLayer") as TileMapLayer
+	var bg_layer := stage.get_node_or_null("TileLayer/BgLayer") as TileMapLayer
+	var bg_layer2 := stage.get_node_or_null("TileLayer/BgLayer2") as TileMapLayer
+	_expect(terrain_layer != null and terrain_layer.get_used_cells().size() > 1000, failures, "Stage2 should have substantial TileMap collision terrain.")
+	_expect(bg_layer != null and bg_layer.get_used_cells().size() > 1000 and not bg_layer.collision_enabled, failures, "Stage2 should have a non-collision Stage1-style background TileMapLayer.")
+	_expect(bg_layer2 != null and bg_layer2.get_used_cells().size() > 0 and not bg_layer2.collision_enabled, failures, "Stage2 should have non-collision background highlight tiles.")
+	if terrain_layer != null:
+		_expect(terrain_layer.get_cell_source_id(Vector2i(40, 2)) != -1, failures, "Stage2 pipe should have a TileMap ceiling.")
+		_expect(terrain_layer.get_cell_source_id(Vector2i(40, 18)) == -1, failures, "Stage2 pipe floor should remain empty.")
+		_expect(terrain_layer.get_cell_source_id(Vector2i(90, 18)) != -1, failures, "Stage2 should restore floor after the pipe.")
+		_expect(terrain_layer.get_cell_source_id(Vector2i(112, 1)) != -1, failures, "Stage2 boss room should have a TileMap top boundary.")
+		_expect(terrain_layer.get_cell_source_id(Vector2i(112, 20)) != -1, failures, "Stage2 boss room should have a TileMap lower boundary.")
 	_expect(stage.get_node_or_null("Stage2LightLayer") != null, failures, "Stage2 should have an environment light layer.")
-	_expect(stage.get_node_or_null("Hazards/PipeSpikeTrapTop01") != null, failures, "Stage2 should have pipe ceiling spike traps.")
-	_expect(stage.get_node_or_null("Hazards/PipeSpikeTrapBottom01") != null, failures, "Stage2 should have pipe floor spike traps.")
+	_expect(stage.get_node_or_null("Hazards/PipeSpikeTrapBottom01") == null, failures, "Stage2 should not have bottom spike traps in the pipe.")
 	_expect(stage.get_node_or_null("BossArenaTrigger") != null, failures, "Stage2 should keep a BossArenaTrigger.")
 
-	stage.queue_free()
+	stage.free()
 
 
 func _test_boss_arena_scene_contract(failures: Array[String]) -> void:
@@ -88,8 +95,6 @@ func _test_boss_arena_scene_contract(failures: Array[String]) -> void:
 	if packed == null:
 		return
 	var arena := packed.instantiate()
-	root.add_child(arena)
-	await process_frame
 
 	_expect(arena.get_node_or_null("Phase3ChasePlatformSpawner") != null, failures, "Boss arena should include the Phase3 chase platform spawner.")
 	_expect(arena.get_node_or_null("BossFallTrail") != null, failures, "Boss arena should include the boss fall trail.")
@@ -97,7 +102,7 @@ func _test_boss_arena_scene_contract(failures: Array[String]) -> void:
 	var exit_door := arena.get_node_or_null("ExitDoor")
 	_expect(exit_door != null and int(exit_door.get("target_stage_id")) == 3, failures, "Boss arena exit should lead to Stage3.")
 
-	arena.queue_free()
+	arena.free()
 
 
 func _read_text(path: String) -> String:

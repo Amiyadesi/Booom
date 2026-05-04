@@ -88,6 +88,7 @@ func _test_arena_scene_contract(failures: Array[String]) -> void:
 	_expect(boss != null and boss.get_node_or_null("%BossLaserBeam") != null, failures, "PolygonBoss should contain an authored boss laser.")
 
 	arena.queue_free()
+	await process_frame
 
 
 func _test_eye_platform_runtime(failures: Array[String]) -> void:
@@ -123,6 +124,7 @@ func _test_eye_platform_runtime(failures: Array[String]) -> void:
 
 	target.queue_free()
 	points_root.queue_free()
+	await process_frame
 
 	var pending_target := StaticBody2D.new()
 	var pending_state := EyeObservedState.new()
@@ -153,6 +155,7 @@ func _test_eye_platform_runtime(failures: Array[String]) -> void:
 
 	pending_target.queue_free()
 	pending_points_root.queue_free()
+	await process_frame
 
 
 func _test_laser_stalemate_runtime(failures: Array[String]) -> void:
@@ -184,6 +187,7 @@ func _test_laser_stalemate_runtime(failures: Array[String]) -> void:
 
 	player_laser.queue_free()
 	boss_laser.queue_free()
+	await process_frame
 
 
 func _test_boss_damage_visibility_runtime(failures: Array[String]) -> void:
@@ -213,6 +217,7 @@ func _test_boss_damage_visibility_runtime(failures: Array[String]) -> void:
 
 	boss.queue_free()
 	hitbox.queue_free()
+	await process_frame
 
 
 func _read_text(path: String) -> String:
