@@ -45,6 +45,8 @@ func _test_static_contract(failures: Array[String]) -> void:
 
 	var stage2_source := _read_text(STAGE2_SCENE)
 	var stage2_script := _read_text(STAGE2_SCRIPT)
+	var arena_source := _read_text(ARENA_SCENE)
+	var arena_script := _read_text(ARENA_SCRIPT)
 	var eye_source := _read_text(EYE_STATE_SCRIPT)
 	var laser_source := _read_text(LASER_SCRIPT)
 	var player_scene := _read_text(PLAYER_SCENE)
@@ -52,6 +54,9 @@ func _test_static_contract(failures: Array[String]) -> void:
 
 	_expect(stage2_source.contains("Stage2BossArena.tscn"), failures, "Stage2 should instance the authored boss arena.")
 	_expect(stage2_script.contains("Call(\"setup\", player, _phantomCamera2D)"), failures, "Stage2 should pass player and camera to the boss arena.")
+	_expect(arena_source.contains("BgLayer") and arena_source.contains("BgRect"), failures, "Boss arena should keep the authored battle background layer.")
+	_expect(arena_source.contains("Color(0.95, 0.05, 0.12, 1)") and arena_source.contains("Color(0.45, 0.08, 0.9, 1)"), failures, "Boss arena background shader should use boss red and purple colors.")
+	_expect(arena_script.contains("_set_boss_bg_visible(false, true)") and arena_script.contains("_set_boss_bg_visible(true)") and arena_script.contains("_set_boss_bg_visible(false)"), failures, "Boss arena script should hide BgLayer before/after battle and show it during battle.")
 	_expect(eye_source.contains("_pending_teleport"), failures, "EyeObservedState should wait when every preset point is visible.")
 	_expect(eye_source.contains("_find_unobserved_teleport_point"), failures, "EyeObservedState should choose invisible teleport candidates.")
 	_expect(laser_source.contains("_clip_ray_to_viewport"), failures, "LaserBeam2D should clip beams to the main viewport.")
@@ -73,6 +78,11 @@ func _test_arena_scene_contract(failures: Array[String]) -> void:
 	_expect(arena.get_node("EyePlatforms").get_child_count() == 7, failures, "Boss arena should contain 7 authored eye platforms.")
 	_expect(arena.get_node_or_null("%PolygonBoss") != null, failures, "Boss arena should contain the polygon boss.")
 	_expect(arena.get_node_or_null("%BossHealthBar") != null, failures, "Boss arena should contain the boss health bar.")
+	var bg_layer := arena.get_node_or_null("BgLayer") as CanvasLayer
+	var bg_rect := arena.get_node_or_null("BgLayer/BgRect") as ColorRect
+	_expect(bg_layer != null, failures, "Boss arena should contain a battle BgLayer.")
+	_expect(bg_layer != null and not bg_layer.visible, failures, "Boss arena BgLayer should be hidden before battle.")
+	_expect(bg_rect != null and bg_rect.material != null, failures, "Boss arena BgRect should keep its shader material.")
 	var boss := arena.get_node_or_null("%PolygonBoss")
 	_expect(boss != null and boss.get_node_or_null("%BossLaserBeam") != null, failures, "PolygonBoss should contain an authored boss laser.")
 

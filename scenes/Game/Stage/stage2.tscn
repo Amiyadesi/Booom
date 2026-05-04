@@ -7,12 +7,28 @@
 [ext_resource type="Script" uid="uid://8umksf8e80fw" path="res://addons/phantom_camera/scripts/resources/tween_resource.gd" id="4_taran"]
 [ext_resource type="PackedScene" uid="uid://ry8self3hw8v" path="res://scenes/StageOrgan/Interactables/Door.tscn" id="5_n5q28"]
 [ext_resource type="PackedScene" uid="uid://bdjnv5qccogvw" path="res://scenes/Game/Stage/Stage2BossArena.tscn" id="6_boss_arena"]
-[ext_resource type="PackedScene" path="res://scenes/StageOrgan/Obstacles/laser_death_zone.tscn" id="7_death_zone"]
-[ext_resource type="PackedScene" path="res://scenes/StageOrgan/Interactables/laser_unlock_pickup.tscn" id="8_laser_pickup"]
+[ext_resource type="PackedScene" uid="uid://dv82p24dwavbs" path="res://scenes/StageOrgan/Obstacles/laser_death_zone.tscn" id="7_death_zone"]
+[ext_resource type="PackedScene" uid="uid://dssfsyh7wxs6a" path="res://scenes/StageOrgan/Interactables/laser_unlock_pickup.tscn" id="8_laser_pickup"]
 [ext_resource type="PackedScene" uid="uid://bir2e5p4a2s5l" path="res://scenes/StageOrgan/Interactables/eye_teleport_platform.tscn" id="9_eye_platform"]
 [ext_resource type="PackedScene" uid="uid://bcwp4v00admoy" path="res://scenes/StageOrgan/Interactables/eye_teleport_point.tscn" id="10_eye_point"]
-[ext_resource type="PackedScene" path="res://scenes/StageOrgan/Obstacles/polygon_crystal.tscn" id="11_crystal"]
+[ext_resource type="PackedScene" uid="uid://beesfkpgfsl1d" path="res://scenes/StageOrgan/Obstacles/polygon_crystal.tscn" id="11_crystal"]
 [ext_resource type="Script" uid="uid://cby5fgvwmnnbb" path="res://scripts/csharp/StageOrgan/Interactables/StageCheckpointArea.cs" id="12_checkpoint"]
+[ext_resource type="PackedScene" uid="uid://c3t3iccjtcu0g" path="res://scenes/StageOrgan/Obstacles/visual_spike.tscn" id="13_pipe_spike"]
+[ext_resource type="Texture2D" uid="uid://uqysjqhxv8de" path="res://assets/light/ChatGPT Image 2026年5月3日 14_48_22 (2).png" id="14_light_cone"]
+[ext_resource type="Texture2D" uid="uid://or7nxy0xdqub" path="res://assets/light/ChatGPT Image 2026年5月3日 14_48_22 (1).png" id="15_light_spot"]
+[ext_resource type="Texture2D" uid="uid://dhf1gu5akfv4y" path="res://assets/LaboratoryTileset.png" id="16_lab_tiles"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_stage2_bg"]
+texture = ExtResource("16_lab_tiles")
+margins = Vector2i(1, 1)
+separation = Vector2i(1, 1)
+0:0/0 = 0
+0:1/0 = 0
+1:0/0 = 0
+1:1/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_stage2_bg"]
+sources/1 = SubResource("TileSetAtlasSource_stage2_bg")
 
 [sub_resource type="Resource" id="Resource_skwbd"]
 script = ExtResource("4_taran")
@@ -20,14 +36,14 @@ script = ExtResource("4_taran")
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_5lpxs"]
 size = Vector2(5201, 712)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_checkpoint"]
+size = Vector2(120, 180)
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_boss_trigger"]
 size = Vector2(96, 720)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_float_platform"]
 size = Vector2(192, 28)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_checkpoint"]
-size = Vector2(120, 180)
 
 [node name="Stage2" unique_id=1768956989 node_paths=PackedStringArray("doors") instance=ExtResource("1_xmjgk")]
 script = ExtResource("2_y5kf2")
@@ -35,7 +51,137 @@ doors = [NodePath("Door")]
 dialogue_resource = ExtResource("3_taran")
 
 [node name="TileMapLayer" parent="." index="0" unique_id=820964559]
-tile_map_data = PackedByteArray("AAAAABIAAQACAAUAAAABABIAAQACAAUAAAACABIAAQACAAUAAAADABIAAQACAAUAAAAEABIAAQACAAUAAAAFABIAAQACAAUAAAAGABIAAQACAAUAAAAHABIAAQACAAUAAAAIABIAAQACAAUAAAAJABIAAQACAAUAAAAKABIAAQACAAUAAAALABIAAQACAAUAAAAMABIAAQACAAUAAAANABIAAQACAAUAAAAOABIAAQACAAUAAAAPABIAAQACAAUAAAAQABIAAQACAAUAAAARABIAAQACAAUAAAASABIAAQACAAUAAAATABIAAQACAAUAAAAUABIAAQACAAUAAAAVABIAAQACAAUAAAAWABIAAQACAAUAAAAXABIAAQACAAUAAAAYABIAAQACAAUAAAAZABIAAQACAAUAAAAaABIAAQACAAUAAAAbABIAAQACAAUAAAAcABIAAQACAAUAAAAdABIAAQACAAUAAAAeABIAAQACAAUAAAAfABIAAQACAAUAAAAgABIAAQACAAUAAAAhABIAAQACAAUAAAAiABIAAQACAAUAAAAjABIAAQACAAUAAAAkABIAAQACAAUAAAAlABIAAQACAAUAAAAmABIAAQACAAUAAAAnABIAAQACAAUAAAAoABIAAQACAAUAAAApABIAAQACAAUAAAAqABIAAQACAAUAAAArABIAAQACAAUAAAAsABIAAQACAAUAAAAtABIAAQACAAUAAAAvABIAAQACAAUAAAAwABIAAQACAAUAAAAxABIAAQACAAUAAAAyABIAAQACAAUAAAAzABIAAQACAAUAAAA0ABIAAQACAAUAAAAuABIAAQACAAUAAAA1ABIAAQACAAUAAAA2ABIAAQACAAUAAAA3ABIAAQACAAUAAAA4ABIAAQACAAUAAAA5ABIAAQACAAUAAAA6ABIAAQACAAUAAAA7ABIAAQACAAUAAAA8ABIAAQACAAUAAAA9ABIAAQACAAUAAAA+ABIAAQACAAUAAAA/ABIAAQACAAUAAABAABIAAQACAAUAAABBABIAAQACAAUAAABCABIAAQACAAUAAABDABIAAQACAAUAAABEABIAAQACAAUAAABFABIAAQACAAUAAABGABIAAQACAAUAAABHABIAAQACAAUAAABIABIAAQACAAUAAABJABIAAQACAAUAAABKABIAAQACAAUAAABLABIAAQACAAUAAABMABIAAQACAAUAAABNABIAAQACAAUAAABOABIAAQACAAUAAABPABIAAQACAAUAAABQABIAAQACAAUAAABRABIAAQACAAUAAABSABIAAQACAAUAAABTABIAAQACAAUAAABUABIAAQACAAUAAABVABIAAQACAAUAAABWABIAAQACAAUAAABXABIAAQACAAUAAABYABIAAQACAAUAAABZABIAAQACAAUAAABaABIAAQACAAUAAABbABIAAQACAAUAAABcABIAAQACAAUAAABdABIAAQACAAUAAABeABIAAQACAAUAAABfABIAAQACAAUAAABgABIAAQACAAUAAABhABIAAQACAAUAAABiABIAAQACAAUAAABjABIAAQACAAUAAABkABIAAQACAAUAAABlABIAAQACAAUAAABmABIAAQACAAUAAABnABIAAQACAAUAAABoABIAAQACAAUAAABpABIAAQACAAUAAABqABIAAQACAAUAAABrABIAAQACAAUAAABsABIAAQACAAUAAABtABIAAQACAAUAAABuABIAAQACAAUAAABvABIAAQACAAUAAABwABIAAQACAAUAAABxABIAAQACAAUAAAByABIAAQACAAUAAABzABIAAQACAAUAAAB0ABIAAQACAAUAAAB1ABIAAQACAAUAAAB2ABIAAQACAAUAAAB3ABIAAQACAAUAAAB4ABIAAQACAAUAAAB5ABIAAQACAAUAAAB6ABIAAQACAAUAAAB7ABIAAQACAAUAAAB8ABIAAQACAAUAAAB9ABIAAQACAAUAAAB+ABIAAQACAAUAAAB/ABIAAQACAAUAAACAABIAAQACAAUAAACBABIAAQACAAUAAACCABIAAQACAAUAAACDABIAAQACAAUAAACEABIAAQACAAUAAACFABIAAQACAAUAAACGABIAAQACAAUAAACHABIAAQACAAUAAACIABIAAQACAAUAAACJABIAAQACAAUAAACKABIAAQACAAUAAACLABIAAQACAAUAAACMABIAAQACAAUAAACNABIAAQACAAUAAACOABIAAQACAAUAAACPABIAAQACAAUAAACQABIAAQACAAUAAACRABIAAQACAAUAAACSABIAAQACAAUAAACTABIAAQACAAUAAACUABIAAQACAAUAAACVABIAAQACAAUAAACWABIAAQACAAUAAACXABIAAQACAAUAAACYABIAAQACAAUAAACZABIAAQACAAUAAACaABIAAQACAAUAAACbABIAAQACAAUAAACcABIAAQACAAUAAACdABIAAQACAAUAAACeABIAAQACAAUAAACfABIAAQACAAUAAACgABIAAQACAAUAAAChABIAAQACAAUAAAA=")
+tile_map_data = PackedByteArray("AAAAABIAAQACAAUAAAABABIAAQACAAUAAAACABIAAQACAAUAAAADABIAAQACAAUAAAAEABIAAQACAAUAAAAFABIAAQACAAUAAAAGABIAAQACAAUAAAAHABIAAQACAAUAAAAIABIAAQACAAUAAAAJABIAAQACAAUAAAAKABIAAQACAAUAAAA=")
+
+[node name="CanvasModulate" type="CanvasModulate" parent="."]
+color = Color(0.56, 0.58, 0.65, 1)
+
+[node name="Stage2BackgroundTileMap" type="TileMapLayer" parent="."]
+scale = Vector2(2, 2)
+z_index = -7
+tile_map_data = PackedByteArray("AAAAAAMAAQAAAAAAAAAEAAAAAwABAAEAAAAAAAgAAAADAAEAAAABAAAADAAAAAMAAQABAAEAAAAQAAAAAwABAAAAAAAAABQAAAADAAEAAQAAAAAAGAAAAAMAAQAAAAEAAAAcAAAAAwABAAEAAQAAACAAAAADAAEAAAAAAAAAJAAAAAMAAQABAAAAAAAoAAAAAwABAAAAAQAAACwAAAADAAEAAQABAAAAMAAAAAMAAQAAAAAAAAA0AAAAAwABAAEAAAAAADgAAAADAAEAAAABAAAAPAAAAAMAAQABAAEAAABAAAAAAwABAAAAAAAAAEQAAAADAAEAAQAAAAAASAAAAAMAAQAAAAEAAABMAAAAAwABAAEAAQAAAFAAAAADAAEAAAAAAAAAVAAAAAMAAQABAAAAAABYAAAAAwABAAAAAQAAAFwAAAADAAEAAQABAAAAYAAAAAMAAQAAAAAAAABkAAAAAwABAAEAAAAAAGgAAAADAAEAAAABAAAAbAAAAAMAAQABAAEAAAACAAAACgABAAAAAAAAAAgAAAAKAAEAAQAAAAAADgAAAAoAAQAAAAEAAAAUAAAACgABAAEAAQAAABoAAAAKAAEAAAAAAAAAIAAAAAoAAQABAAAAAAAmAAAACgABAAAAAQAAACwAAAAKAAEAAQABAAAAMgAAAAoAAQAAAAAAAAA4AAAACgABAAEAAAAAAD4AAAAKAAEAAAABAAAARAAAAAoAAQABAAEAAABKAAAACgABAAAAAAAAAFAAAAAKAAEAAQAAAAAAVgAAAAoAAQAAAAEAAABcAAAACgABAAEAAQAAAGIAAAAKAAEAAAAAAAAAaAAAAAoAAQABAAAAAAAUAAAABAABAAAAAQAAABQAAAAHAAEAAQABAAAAFAAAAAoAAQAAAAAAAAAUAAAADQABAAEAAAAAABQAAAAQAAEAAAABAAAANAAAAAQAAQABAAEAAAA0AAAABwABAAAAAAAAADQAAAAKAAEAAQAAAAAANAAAAA0AAQAAAAEAAAA0AAAAEAABAAEAAQAAAFQAAAAEAAEAAAAAAAAAVAAAAAcAAQABAAAAAABUAAAACgABAAAAAQAAAFQAAAANAAEAAQABAAAAVAAAABAAAQAAAAAAAAA=")
+tile_set = SubResource("TileSet_stage2_bg")
+
+[node name="Stage2BackgroundTilePanels" type="Node2D" parent="."]
+z_index = -8
+
+[node name="BackWallFill" type="Polygon2D" parent="Stage2BackgroundTilePanels"]
+color = Color(0.13, 0.145, 0.175, 1)
+polygon = PackedVector2Array(-96, 32, 3520, 32, 3520, 720, -96, 720)
+
+[node name="TilePanelBandUpper" type="Polygon2D" parent="Stage2BackgroundTilePanels"]
+color = Color(0.17, 0.19, 0.23, 0.78)
+polygon = PackedVector2Array(-96, 96, 3520, 96, 3520, 144, -96, 144)
+
+[node name="TilePanelBandMiddle" type="Polygon2D" parent="Stage2BackgroundTilePanels"]
+color = Color(0.11, 0.13, 0.16, 0.84)
+polygon = PackedVector2Array(-96, 326, 3520, 326, 3520, 348, -96, 348)
+
+[node name="TilePanelBandLower" type="Polygon2D" parent="Stage2BackgroundTilePanels"]
+color = Color(0.18, 0.185, 0.21, 0.72)
+polygon = PackedVector2Array(-96, 604, 3520, 604, 3520, 656, -96, 656)
+
+[node name="TilePanelColumn01" type="Polygon2D" parent="Stage2BackgroundTilePanels"]
+color = Color(0.08, 0.095, 0.12, 0.86)
+polygon = PackedVector2Array(352, 64, 368, 64, 368, 672, 352, 672)
+
+[node name="TilePanelColumn02" type="Polygon2D" parent="Stage2BackgroundTilePanels"]
+color = Color(0.08, 0.095, 0.12, 0.86)
+polygon = PackedVector2Array(912, 64, 928, 64, 928, 672, 912, 672)
+
+[node name="TilePanelColumn03" type="Polygon2D" parent="Stage2BackgroundTilePanels"]
+color = Color(0.08, 0.095, 0.12, 0.86)
+polygon = PackedVector2Array(1504, 64, 1520, 64, 1520, 672, 1504, 672)
+
+[node name="TilePanelColumn04" type="Polygon2D" parent="Stage2BackgroundTilePanels"]
+color = Color(0.08, 0.095, 0.12, 0.86)
+polygon = PackedVector2Array(2064, 64, 2080, 64, 2080, 672, 2064, 672)
+
+[node name="TilePanelColumn05" type="Polygon2D" parent="Stage2BackgroundTilePanels"]
+color = Color(0.08, 0.095, 0.12, 0.86)
+polygon = PackedVector2Array(2704, 64, 2720, 64, 2720, 672, 2704, 672)
+
+[node name="Stage2PipeEnclosure" type="Node2D" parent="."]
+z_index = -3
+
+[node name="PipeBackPanel" type="Polygon2D" parent="Stage2PipeEnclosure"]
+color = Color(0.045, 0.08, 0.095, 0.9)
+polygon = PackedVector2Array(1120, 72, 2396, 72, 2396, 694, 1120, 694)
+
+[node name="PipeInnerGlow" type="Polygon2D" parent="Stage2PipeEnclosure"]
+color = Color(0.02, 0.22, 0.27, 0.22)
+polygon = PackedVector2Array(1192, 136, 2324, 136, 2324, 628, 1192, 628)
+
+[node name="PipeCeilingPlate" type="Polygon2D" parent="Stage2PipeEnclosure"]
+color = Color(0.12, 0.16, 0.18, 1)
+polygon = PackedVector2Array(1088, 72, 2428, 72, 2428, 132, 1088, 132)
+
+[node name="PipeFloorPlate" type="Polygon2D" parent="Stage2PipeEnclosure"]
+color = Color(0.12, 0.16, 0.18, 1)
+polygon = PackedVector2Array(1088, 632, 2428, 632, 2428, 694, 1088, 694)
+
+[node name="PipeLeftFrame" type="Polygon2D" parent="Stage2PipeEnclosure"]
+color = Color(0.08, 0.105, 0.12, 1)
+polygon = PackedVector2Array(1088, 72, 1164, 72, 1164, 694, 1088, 694)
+
+[node name="PipeRightFrame" type="Polygon2D" parent="Stage2PipeEnclosure"]
+color = Color(0.08, 0.105, 0.12, 1)
+polygon = PackedVector2Array(2352, 72, 2428, 72, 2428, 694, 2352, 694)
+
+[node name="PipeRib01" type="Polygon2D" parent="Stage2PipeEnclosure"]
+color = Color(0.16, 0.2, 0.22, 0.92)
+polygon = PackedVector2Array(1360, 88, 1392, 88, 1392, 678, 1360, 678)
+
+[node name="PipeRib02" type="Polygon2D" parent="Stage2PipeEnclosure"]
+color = Color(0.16, 0.2, 0.22, 0.92)
+polygon = PackedVector2Array(1736, 88, 1768, 88, 1768, 678, 1736, 678)
+
+[node name="PipeRib03" type="Polygon2D" parent="Stage2PipeEnclosure"]
+color = Color(0.16, 0.2, 0.22, 0.92)
+polygon = PackedVector2Array(2112, 88, 2144, 88, 2144, 678, 2112, 678)
+
+[node name="PipeTopSlitA" type="Polygon2D" parent="Stage2PipeEnclosure"]
+color = Color(0.12, 0.72, 0.86, 0.35)
+polygon = PackedVector2Array(1216, 112, 1328, 112, 1328, 122, 1216, 122)
+
+[node name="PipeTopSlitB" type="Polygon2D" parent="Stage2PipeEnclosure"]
+color = Color(0.12, 0.72, 0.86, 0.35)
+polygon = PackedVector2Array(1588, 112, 1700, 112, 1700, 122, 1588, 122)
+
+[node name="PipeTopSlitC" type="Polygon2D" parent="Stage2PipeEnclosure"]
+color = Color(0.12, 0.72, 0.86, 0.35)
+polygon = PackedVector2Array(1960, 112, 2072, 112, 2072, 122, 1960, 122)
+
+[node name="Stage2LightLayer" type="Node2D" parent="."]
+z_index = 3
+
+[node name="EntryColdLight" type="PointLight2D" parent="Stage2LightLayer"]
+position = Vector2(486, 300)
+scale = Vector2(0.34, 0.42)
+energy = 0.62
+color = Color(0.72, 0.84, 1, 1)
+texture = ExtResource("14_light_cone")
+
+[node name="PipeWarningLightA" type="PointLight2D" parent="Stage2LightLayer"]
+position = Vector2(1508, 114)
+scale = Vector2(0.22, 0.3)
+energy = 0.8
+color = Color(0.2, 0.9, 1, 1)
+texture = ExtResource("15_light_spot")
+
+[node name="PipeWarningLightB" type="PointLight2D" parent="Stage2LightLayer"]
+position = Vector2(1890, 112)
+scale = Vector2(0.2, 0.3)
+energy = 0.74
+color = Color(0.8, 0.28, 1, 1)
+texture = ExtResource("15_light_spot")
+
+[node name="CrystalPurpleLight" type="PointLight2D" parent="Stage2LightLayer"]
+position = Vector2(2700, 246)
+scale = Vector2(0.3, 0.36)
+energy = 0.7
+color = Color(0.78, 0.36, 1, 1)
+texture = ExtResource("15_light_spot")
 
 [node name="PhantomCamera2D" type="Node2D" parent="CameraZone" parent_id_path=PackedInt32Array(1250612962) index="0" unique_id=968185717]
 top_level = true
@@ -60,98 +206,10 @@ position = Vector2(2590.5, 357)
 shape = SubResource("RectangleShape2D_5lpxs")
 debug_color = Color(0, 0.6, 0.69803923, 0)
 
-[node name="FloatingPlatforms" type="Node2D" parent="."]
-
-[node name="EntryLedge" type="StaticBody2D" parent="FloatingPlatforms"]
-position = Vector2(242, 584)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/EntryLedge"]
-shape = SubResource("RectangleShape2D_float_platform")
-
-[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/EntryLedge"]
-color = Color(0.1, 0.14, 0.18, 1)
-polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
-
-[node name="EyeSpikeLedgeA" type="StaticBody2D" parent="FloatingPlatforms"]
-position = Vector2(536, 482)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/EyeSpikeLedgeA"]
-shape = SubResource("RectangleShape2D_float_platform")
-
-[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/EyeSpikeLedgeA"]
-color = Color(0.1, 0.14, 0.18, 1)
-polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
-
-[node name="UnlockLedge" type="StaticBody2D" parent="FloatingPlatforms"]
-position = Vector2(942, 540)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/UnlockLedge"]
-shape = SubResource("RectangleShape2D_float_platform")
-
-[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/UnlockLedge"]
-color = Color(0.12, 0.16, 0.21, 1)
-polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
-
-[node name="TunnelStepA" type="StaticBody2D" parent="FloatingPlatforms"]
-position = Vector2(1330, 430)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/TunnelStepA"]
-shape = SubResource("RectangleShape2D_float_platform")
-
-[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/TunnelStepA"]
-color = Color(0.08, 0.13, 0.17, 1)
-polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
-
-[node name="TunnelStepB" type="StaticBody2D" parent="FloatingPlatforms"]
-position = Vector2(1750, 356)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/TunnelStepB"]
-shape = SubResource("RectangleShape2D_float_platform")
-
-[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/TunnelStepB"]
-color = Color(0.08, 0.13, 0.17, 1)
-polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
-
-[node name="TunnelStepC" type="StaticBody2D" parent="FloatingPlatforms"]
-position = Vector2(2170, 470)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/TunnelStepC"]
-shape = SubResource("RectangleShape2D_float_platform")
-
-[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/TunnelStepC"]
-color = Color(0.08, 0.13, 0.17, 1)
-polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
-
-[node name="CrystalApproach" type="StaticBody2D" parent="FloatingPlatforms"]
-position = Vector2(2530, 388)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/CrystalApproach"]
-shape = SubResource("RectangleShape2D_float_platform")
-
-[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/CrystalApproach"]
-color = Color(0.12, 0.12, 0.19, 1)
-polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
-
-[node name="BossEntryLedge" type="StaticBody2D" parent="FloatingPlatforms"]
-position = Vector2(3240, 544)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/BossEntryLedge"]
-shape = SubResource("RectangleShape2D_float_platform")
-
-[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/BossEntryLedge"]
-color = Color(0.14, 0.13, 0.18, 1)
-polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
-
-[node name="Hazards" type="Node2D" parent="."]
-
-[node name="LaserDeathZone" parent="Hazards" instance=ExtResource("7_death_zone")]
-position = Vector2(2500, 776)
-
-[node name="LaserUnlockPickup" parent="Mechanism" index="0" instance=ExtResource("8_laser_pickup")]
+[node name="LaserUnlockPickup" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="0" unique_id=443366519 instance=ExtResource("8_laser_pickup")]
 position = Vector2(942, 480)
-dialogue_title = "laser_unlock"
 
-[node name="CheckpointAfterEyeSpikes" type="Area2D" parent="Mechanism" index="1"]
+[node name="CheckpointAfterEyeSpikes" type="Area2D" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="1" unique_id=1891997081]
 position = Vector2(840, 488)
 collision_layer = 0
 collision_mask = 2
@@ -159,10 +217,10 @@ script = ExtResource("12_checkpoint")
 checkpoint_id = &"stage2_after_eye_spikes"
 level_id = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/CheckpointAfterEyeSpikes"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/CheckpointAfterEyeSpikes" index="0" unique_id=1704885569]
 shape = SubResource("RectangleShape2D_checkpoint")
 
-[node name="CheckpointAfterCrystalPuzzle" type="Area2D" parent="Mechanism" index="2"]
+[node name="CheckpointAfterCrystalPuzzle" type="Area2D" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="2" unique_id=1488991790]
 position = Vector2(2960, 390)
 collision_layer = 0
 collision_mask = 2
@@ -170,109 +228,109 @@ script = ExtResource("12_checkpoint")
 checkpoint_id = &"stage2_after_crystal_puzzle"
 level_id = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/CheckpointAfterCrystalPuzzle"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/CheckpointAfterCrystalPuzzle" index="0" unique_id=1473060699]
 shape = SubResource("RectangleShape2D_checkpoint")
 
-[node name="PolygonCrystal01" parent="Mechanism" index="3" instance=ExtResource("11_crystal")]
+[node name="PolygonCrystal01" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="3" unique_id=120968262 instance=ExtResource("11_crystal")]
 position = Vector2(2440, 312)
 
-[node name="PolygonCrystal02" parent="Mechanism" index="4" instance=ExtResource("11_crystal")]
+[node name="PolygonCrystal02" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="4" unique_id=1506749618 instance=ExtResource("11_crystal")]
 position = Vector2(2760, 248)
 rotation = 0.32
 
-[node name="Stage2EyePlatforms" type="Node2D" parent="Mechanism" index="5"]
+[node name="Stage2EyePlatforms" type="Node2D" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="5" unique_id=1760625261]
 
-[node name="EyePlatformPre01" parent="Mechanism/Stage2EyePlatforms" instance=ExtResource("9_eye_platform")]
+[node name="EyePlatformPre01" parent="Mechanism/Stage2EyePlatforms" index="0" unique_id=1236189714 instance=ExtResource("9_eye_platform")]
 position = Vector2(482, 398)
 teleport_point_id = &"stage2_pre_01"
 
-[node name="EyePlatformPre02" parent="Mechanism/Stage2EyePlatforms" instance=ExtResource("9_eye_platform")]
+[node name="EyePlatformPre02" parent="Mechanism/Stage2EyePlatforms" index="1" unique_id=266623330 instance=ExtResource("9_eye_platform")]
 position = Vector2(690, 336)
 teleport_point_id = &"stage2_pre_02"
 
-[node name="EyePlatformTunnel01" parent="Mechanism/Stage2EyePlatforms" instance=ExtResource("9_eye_platform")]
+[node name="EyePlatformTunnel01" parent="Mechanism/Stage2EyePlatforms" index="2" unique_id=932154473 instance=ExtResource("9_eye_platform")]
 position = Vector2(1420, 336)
 teleport_point_id = &"stage2_tunnel_01"
 
-[node name="EyePlatformTunnel02" parent="Mechanism/Stage2EyePlatforms" instance=ExtResource("9_eye_platform")]
+[node name="EyePlatformTunnel02" parent="Mechanism/Stage2EyePlatforms" index="3" unique_id=2123398056 instance=ExtResource("9_eye_platform")]
 position = Vector2(1780, 272)
 teleport_point_id = &"stage2_tunnel_02"
 
-[node name="EyePlatformTunnel03" parent="Mechanism/Stage2EyePlatforms" instance=ExtResource("9_eye_platform")]
+[node name="EyePlatformTunnel03" parent="Mechanism/Stage2EyePlatforms" index="4" unique_id=1053359555 instance=ExtResource("9_eye_platform")]
 position = Vector2(2130, 378)
 teleport_point_id = &"stage2_tunnel_03"
 
-[node name="EyePlatformCrystal" parent="Mechanism/Stage2EyePlatforms" instance=ExtResource("9_eye_platform")]
+[node name="EyePlatformCrystal" parent="Mechanism/Stage2EyePlatforms" index="5" unique_id=528283806 instance=ExtResource("9_eye_platform")]
 position = Vector2(2680, 340)
 teleport_point_id = &"stage2_crystal_01"
 
-[node name="Stage2EyeTeleportPoints" type="Node2D" parent="Mechanism" index="6"]
+[node name="Stage2EyeTeleportPoints" type="Node2D" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="6" unique_id=108435580]
 
-[node name="Pre01Safe" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+[node name="Pre01Safe" parent="Mechanism/Stage2EyeTeleportPoints" index="0" unique_id=1468486839 instance=ExtResource("10_eye_point")]
 position = Vector2(482, 398)
 point_id = &"stage2_pre_01"
 
-[node name="Pre01DangerA" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+[node name="Pre01DangerA" parent="Mechanism/Stage2EyeTeleportPoints" index="1" unique_id=2082784272 instance=ExtResource("10_eye_point")]
 position = Vector2(548, 642)
 point_id = &"stage2_pre_01"
 
-[node name="Pre01DangerB" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+[node name="Pre01DangerB" parent="Mechanism/Stage2EyeTeleportPoints" index="2" unique_id=1229731022 instance=ExtResource("10_eye_point")]
 position = Vector2(708, 642)
 point_id = &"stage2_pre_01"
 
-[node name="Pre02Safe" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+[node name="Pre02Safe" parent="Mechanism/Stage2EyeTeleportPoints" index="3" unique_id=1571100089 instance=ExtResource("10_eye_point")]
 position = Vector2(690, 336)
 point_id = &"stage2_pre_02"
 
-[node name="Pre02DangerA" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+[node name="Pre02DangerA" parent="Mechanism/Stage2EyeTeleportPoints" index="4" unique_id=1984890587 instance=ExtResource("10_eye_point")]
 position = Vector2(820, 656)
 point_id = &"stage2_pre_02"
 
-[node name="Pre02DangerB" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+[node name="Pre02DangerB" parent="Mechanism/Stage2EyeTeleportPoints" index="5" unique_id=28394175 instance=ExtResource("10_eye_point")]
 position = Vector2(612, 650)
 point_id = &"stage2_pre_02"
 
-[node name="Tunnel01Middle" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+[node name="Tunnel01Middle" parent="Mechanism/Stage2EyeTeleportPoints" index="6" unique_id=875708037 instance=ExtResource("10_eye_point")]
 position = Vector2(1420, 336)
 point_id = &"stage2_tunnel_01"
 
-[node name="Tunnel01DangerTop" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+[node name="Tunnel01DangerTop" parent="Mechanism/Stage2EyeTeleportPoints" index="7" unique_id=508739422 instance=ExtResource("10_eye_point")]
 position = Vector2(1510, 118)
 point_id = &"stage2_tunnel_01"
 
-[node name="Tunnel01DangerBottom" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+[node name="Tunnel01DangerBottom" parent="Mechanism/Stage2EyeTeleportPoints" index="8" unique_id=423002536 instance=ExtResource("10_eye_point")]
 position = Vector2(1510, 648)
 point_id = &"stage2_tunnel_01"
 
-[node name="Tunnel02Middle" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+[node name="Tunnel02Middle" parent="Mechanism/Stage2EyeTeleportPoints" index="9" unique_id=1386246641 instance=ExtResource("10_eye_point")]
 position = Vector2(1780, 272)
 point_id = &"stage2_tunnel_02"
 
-[node name="Tunnel02DangerTop" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+[node name="Tunnel02DangerTop" parent="Mechanism/Stage2EyeTeleportPoints" index="10" unique_id=2130756173 instance=ExtResource("10_eye_point")]
 position = Vector2(1890, 112)
 point_id = &"stage2_tunnel_02"
 
-[node name="Tunnel02DangerBottom" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+[node name="Tunnel02DangerBottom" parent="Mechanism/Stage2EyeTeleportPoints" index="11" unique_id=1144749407 instance=ExtResource("10_eye_point")]
 position = Vector2(1890, 652)
 point_id = &"stage2_tunnel_02"
 
-[node name="Tunnel03Middle" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+[node name="Tunnel03Middle" parent="Mechanism/Stage2EyeTeleportPoints" index="12" unique_id=258485280 instance=ExtResource("10_eye_point")]
 position = Vector2(2130, 378)
 point_id = &"stage2_tunnel_03"
 
-[node name="Tunnel03DangerTop" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+[node name="Tunnel03DangerTop" parent="Mechanism/Stage2EyeTeleportPoints" index="13" unique_id=169020871 instance=ExtResource("10_eye_point")]
 position = Vector2(2240, 116)
 point_id = &"stage2_tunnel_03"
 
-[node name="Tunnel03DangerBottom" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+[node name="Tunnel03DangerBottom" parent="Mechanism/Stage2EyeTeleportPoints" index="14" unique_id=1595457161 instance=ExtResource("10_eye_point")]
 position = Vector2(2240, 646)
 point_id = &"stage2_tunnel_03"
 
-[node name="CrystalSafeAfterBreak" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+[node name="CrystalSafeAfterBreak" parent="Mechanism/Stage2EyeTeleportPoints" index="15" unique_id=995596289 instance=ExtResource("10_eye_point")]
 position = Vector2(2680, 340)
 point_id = &"stage2_crystal_01"
 
-[node name="CrystalBlockedByCrystal" parent="Mechanism/Stage2EyeTeleportPoints" instance=ExtResource("10_eye_point")]
+[node name="CrystalBlockedByCrystal" parent="Mechanism/Stage2EyeTeleportPoints" index="16" unique_id=114641957 instance=ExtResource("10_eye_point")]
 position = Vector2(2440, 312)
 point_id = &"stage2_crystal_01"
 
@@ -289,3 +347,144 @@ collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BossArenaTrigger" index="0" unique_id=377068034]
 shape = SubResource("RectangleShape2D_boss_trigger")
+
+[node name="FloatingPlatforms" type="Node2D" parent="." index="7" unique_id=1615710731]
+
+[node name="EntryLedge" type="StaticBody2D" parent="FloatingPlatforms" index="0" unique_id=1677475346]
+position = Vector2(242, 584)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/EntryLedge" index="0" unique_id=970229567]
+shape = SubResource("RectangleShape2D_float_platform")
+
+[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/EntryLedge" index="1" unique_id=899140543]
+color = Color(0.1, 0.14, 0.18, 1)
+polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
+
+[node name="EyeSpikeLedgeA" type="StaticBody2D" parent="FloatingPlatforms" index="1" unique_id=1443225203]
+position = Vector2(536, 482)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/EyeSpikeLedgeA" index="0" unique_id=839458324]
+shape = SubResource("RectangleShape2D_float_platform")
+
+[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/EyeSpikeLedgeA" index="1" unique_id=1309182574]
+color = Color(0.1, 0.14, 0.18, 1)
+polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
+
+[node name="UnlockLedge" type="StaticBody2D" parent="FloatingPlatforms" index="2" unique_id=767593804]
+position = Vector2(942, 540)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/UnlockLedge" index="0" unique_id=726426583]
+shape = SubResource("RectangleShape2D_float_platform")
+
+[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/UnlockLedge" index="1" unique_id=945519947]
+color = Color(0.12, 0.16, 0.21, 1)
+polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
+
+[node name="TunnelStepA" type="StaticBody2D" parent="FloatingPlatforms" index="3" unique_id=870228271]
+position = Vector2(1330, 430)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/TunnelStepA" index="0" unique_id=262697195]
+shape = SubResource("RectangleShape2D_float_platform")
+
+[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/TunnelStepA" index="1" unique_id=1543967630]
+color = Color(0.065, 0.105, 0.12, 1)
+polygon = PackedVector2Array(-108, -18, 108, -18, 108, 18, -108, 18)
+
+[node name="TunnelStepB" type="StaticBody2D" parent="FloatingPlatforms" index="4" unique_id=314861726]
+position = Vector2(1750, 356)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/TunnelStepB" index="0" unique_id=1987328577]
+shape = SubResource("RectangleShape2D_float_platform")
+
+[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/TunnelStepB" index="1" unique_id=1054247334]
+color = Color(0.065, 0.105, 0.12, 1)
+polygon = PackedVector2Array(-108, -18, 108, -18, 108, 18, -108, 18)
+
+[node name="TunnelStepC" type="StaticBody2D" parent="FloatingPlatforms" index="5" unique_id=748672338]
+position = Vector2(2170, 470)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/TunnelStepC" index="0" unique_id=488299826]
+shape = SubResource("RectangleShape2D_float_platform")
+
+[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/TunnelStepC" index="1" unique_id=296605796]
+color = Color(0.065, 0.105, 0.12, 1)
+polygon = PackedVector2Array(-108, -18, 108, -18, 108, 18, -108, 18)
+
+[node name="CrystalApproach" type="StaticBody2D" parent="FloatingPlatforms" index="6" unique_id=1395567982]
+position = Vector2(2530, 388)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/CrystalApproach" index="0" unique_id=1049740252]
+shape = SubResource("RectangleShape2D_float_platform")
+
+[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/CrystalApproach" index="1" unique_id=1244104002]
+color = Color(0.12, 0.12, 0.19, 1)
+polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
+
+[node name="BossEntryLedge" type="StaticBody2D" parent="FloatingPlatforms" index="7" unique_id=404130963]
+position = Vector2(3240, 544)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FloatingPlatforms/BossEntryLedge" index="0" unique_id=988449423]
+shape = SubResource("RectangleShape2D_float_platform")
+
+[node name="Visual" type="Polygon2D" parent="FloatingPlatforms/BossEntryLedge" index="1" unique_id=1657728497]
+color = Color(0.14, 0.13, 0.18, 1)
+polygon = PackedVector2Array(-96, -14, 96, -14, 108, 0, 96, 14, -96, 14, -108, 0)
+
+[node name="Hazards" type="Node2D" parent="." index="8" unique_id=169006989]
+
+[node name="LaserDeathZone" parent="Hazards" index="0" unique_id=295261487 instance=ExtResource("7_death_zone")]
+position = Vector2(2500, 776)
+
+[node name="PipeSpikeTrapTop01" parent="Hazards" instance=ExtResource("13_pipe_spike")]
+position = Vector2(1460, 118)
+rotation = 3.1415927
+scale = Vector2(1, 1)
+
+[node name="PipeSpikeTrapTop02" parent="Hazards" instance=ExtResource("13_pipe_spike")]
+position = Vector2(1510, 118)
+rotation = 3.1415927
+scale = Vector2(1, 1)
+
+[node name="PipeSpikeTrapTop03" parent="Hazards" instance=ExtResource("13_pipe_spike")]
+position = Vector2(1560, 118)
+rotation = 3.1415927
+scale = Vector2(1, 1)
+
+[node name="PipeSpikeTrapBottom01" parent="Hazards" instance=ExtResource("13_pipe_spike")]
+position = Vector2(1460, 648)
+scale = Vector2(1, 1)
+
+[node name="PipeSpikeTrapBottom02" parent="Hazards" instance=ExtResource("13_pipe_spike")]
+position = Vector2(1510, 648)
+scale = Vector2(1, 1)
+
+[node name="PipeSpikeTrapBottom03" parent="Hazards" instance=ExtResource("13_pipe_spike")]
+position = Vector2(1560, 648)
+scale = Vector2(1, 1)
+
+[node name="PipeSpikeTrapTop04" parent="Hazards" instance=ExtResource("13_pipe_spike")]
+position = Vector2(1840, 112)
+rotation = 3.1415927
+scale = Vector2(1, 1)
+
+[node name="PipeSpikeTrapTop05" parent="Hazards" instance=ExtResource("13_pipe_spike")]
+position = Vector2(1890, 112)
+rotation = 3.1415927
+scale = Vector2(1, 1)
+
+[node name="PipeSpikeTrapBottom04" parent="Hazards" instance=ExtResource("13_pipe_spike")]
+position = Vector2(1840, 652)
+scale = Vector2(1, 1)
+
+[node name="PipeSpikeTrapBottom05" parent="Hazards" instance=ExtResource("13_pipe_spike")]
+position = Vector2(1890, 652)
+scale = Vector2(1, 1)
+
+[node name="PipeSpikeTrapTop06" parent="Hazards" instance=ExtResource("13_pipe_spike")]
+position = Vector2(2240, 116)
+rotation = 3.1415927
+scale = Vector2(1, 1)
+
+[node name="PipeSpikeTrapBottom06" parent="Hazards" instance=ExtResource("13_pipe_spike")]
+position = Vector2(2240, 646)
+scale = Vector2(1, 1)

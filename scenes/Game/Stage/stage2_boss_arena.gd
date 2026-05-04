@@ -31,12 +31,15 @@ signal camera_pause_sealed(duration: float)
 @onready var phase3_chase_platform_spawner: Node = get_node_or_null("Phase3ChasePlatformSpawner")
 @onready var boss_fall_trail: Node = get_node_or_null("BossFallTrail")
 @onready var exit_door: Area2D = get_node_or_null("ExitDoor") as Area2D
+@onready var bg_layer: CanvasLayer = get_node_or_null("BgLayer") as CanvasLayer
+@onready var bg_rect: ColorRect = get_node_or_null("BgLayer/BgRect") as ColorRect
 
 var _player: Node2D
 var _camera: Node
 var _walls_opened := false
 var _phase3_active := false
 var _defeat_sequence_started := false
+var _bg_layer_tween: Tween
 
 
 
@@ -53,6 +56,8 @@ func _ready() -> void:
 		boss.phase3_boss_stuck_at_camera_border.connect(_on_boss_stuck_at_camera_border)
 		boss.phase3_shockwave_fired.connect(_on_boss_shockwave_fired)
 		_on_boss_health_changed(boss.current_health, boss.max_health)
+
+	_set_boss_bg_visible(false, true)
 
 	if not is_active:
 		modulate.a = 0.0
@@ -78,6 +83,7 @@ func activate() -> void:
 		return
 	is_active = true
 	process_mode = PROCESS_MODE_INHERIT
+	_set_boss_bg_visible(true)
 	boss_hud.show()
 	var tween := create_tween()
 	tween.set_parallel()
@@ -109,6 +115,34 @@ func _on_boss_phase_changed(phase: int) -> void:
 		_:
 			boss_health_bar.modulate = Color(0.82, 0.7, 1.0, 1.0)
 			_begin_phase3_chase()
+
+
+func _set_boss_bg_visible(visible: bool, immediate: bool = false) -> void:
+	if bg_layer == null:
+		return
+	if _bg_layer_tween != null:
+		_bg_layer_tween.kill()
+		_bg_layer_tween = null
+
+	if bg_rect == null:
+		bg_layer.visible = visible
+		return
+
+	var target_alpha := 1.0 if visible else 0.0
+	if immediate:
+		bg_rect.modulate.a = target_alpha
+		bg_layer.visible = visible
+		return
+
+	bg_layer.visible = true
+	_bg_layer_tween = create_tween()
+	_bg_layer_tween.tween_property(bg_rect, "modulate:a", target_alpha, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if not visible:
+		var layer := bg_layer
+		_bg_layer_tween.finished.connect(func() -> void:
+			if is_instance_valid(layer):
+				layer.visible = false
+		)
 
 
 func _on_boss_defeated() -> void:
@@ -262,6 +296,7 @@ func _play_boss_fall_sequence() -> void:
 	if game != null and game.has_method("set_camera_pause_cooldown_seconds"):
 		game.call("set_camera_pause_cooldown_seconds", 0.0)
 
+	_set_boss_bg_visible(false)
 	_set_exit_door_enabled(true)
 	boss_defeated.emit()
 
