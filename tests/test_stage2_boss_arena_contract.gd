@@ -59,6 +59,7 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(arena_script.contains("_set_boss_bg_visible(false, true)") and arena_script.contains("_set_boss_bg_visible(true)") and arena_script.contains("_set_boss_bg_visible(false)"), failures, "Boss arena script should hide BgLayer before/after battle and show it during battle.")
 	_expect(eye_source.contains("_pending_teleport"), failures, "EyeObservedState should wait when every preset point is visible.")
 	_expect(eye_source.contains("_find_unobserved_teleport_point"), failures, "EyeObservedState should choose invisible teleport candidates.")
+	_expect(eye_source.contains("ResolveNodePath") and eye_source.contains("StartsWith(\"/\")") and eye_source.contains("!IsInsideTree()"), failures, "EyeObservedState should not resolve absolute NodePaths while outside the active scene tree.")
 	_expect(laser_source.contains("_clip_ray_to_viewport"), failures, "LaserBeam2D should clip beams to the main viewport.")
 	_expect(laser_source.contains("_segment_intersection"), failures, "LaserBeam2D should stop opposing beams at an intersection.")
 	_expect(player_scene.contains("PlayerLaserBeam"), failures, "Player scene should contain an authored PlayerLaserBeam node.")

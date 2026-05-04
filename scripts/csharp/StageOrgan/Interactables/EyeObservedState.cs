@@ -48,8 +48,8 @@ public partial class EyeObservedState : Node2D
 
     public override void _Ready()
     {
-        _target = GetNodeOrNull<Node2D>(target_path);
-        _visibility = GetNodeOrNull<Node>(visibility_path);
+        _target = ResolveNodePath<Node2D>(target_path);
+        _visibility = ResolveNodePath<Node>(visibility_path);
         if (random_seed == 0)
         {
             _rng.Randomize();
@@ -261,7 +261,7 @@ public partial class EyeObservedState : Node2D
     {
         if (!teleport_points_root_path.IsEmpty)
         {
-            return GetNodeOrNull<Node>(teleport_points_root_path);
+            return ResolveNodePath<Node>(teleport_points_root_path);
         }
 
         var tree = GetTree();
@@ -483,5 +483,20 @@ public partial class EyeObservedState : Node2D
     {
         var shouldEyeOpen = _isInStasis || _isHitByLaserPersistently || !_isObserved;
         EmitSignal(SignalName.visual_update_requested, shouldEyeOpen);
+    }
+
+    private T? ResolveNodePath<T>(NodePath path) where T : Node
+    {
+        if (path.IsEmpty)
+        {
+            return null;
+        }
+
+        if (path.ToString().StartsWith("/") && !IsInsideTree())
+        {
+            return null;
+        }
+
+        return GetNodeOrNull<T>(path);
     }
 }
