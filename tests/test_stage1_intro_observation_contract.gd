@@ -3,6 +3,7 @@ extends SceneTree
 const STAGE1_SCENE := "res://scenes/Game/Stage/stage1.tscn"
 const STAGE1_SCRIPT := "res://scripts/csharp/Game/Stage/Stage1.cs"
 const STAGE1_DIALOGUE := "res://addons/dialogue_manager/dialogue_file/stage1.dialogue"
+const PLAYER_SCENE := "res://scenes/EntityOrgan/Player/player_component.tscn"
 const PLAYER_SCRIPT := "res://scripts/csharp/EntityOrgan/Player/PlayerComponent.cs"
 const ASYNC_OPERATION_SCRIPT := "res://scripts/csharp/CoreOrgan/Async/GodotAsyncOperation.cs"
 
@@ -13,7 +14,7 @@ func _init() -> void:
 	_test_stage_scene_contract(failures)
 	_test_stage_scene_loads(failures)
 	_test_dialogue_contract(failures)
-	_test_generated_vfx_removed_contract(failures)
+	_test_vfx_application_contract(failures)
 	_test_async_operation_contract(failures)
 	_test_player_intro_observation_contract(failures)
 
@@ -42,13 +43,14 @@ func _test_intro_script_contract(failures: Array[String]) -> void:
 	_expect(not source.contains("HelpDialogueMaxWaitSeconds"), failures, "Stage1 should not bypass an active help dialogue with a timeout.")
 	_expect(source.contains("PlayPlayerAnimationAndWaitAsync"), failures, "Stage1 should bound waiting for the start animation so the intro cannot hang.")
 	_expect(source.contains("ReleasePlayerAnimationPriority"), failures, "Stage1 should release the intro animation priority before normal gameplay resumes.")
-	_expect(source.contains("IsCompleted"), failures, "Stage1 should not await an async operation that already completed while the start animation was playing.")
+	_expect(source.contains("PreparePlayerIntroObservationAnimation"), failures, "Stage1 should prepare the observation meter before the authored start animation owns the fill.")
+	_expect(source.contains("CompletePlayerIntroObservationAnimation"), failures, "Stage1 should return observation feedback to normal logic after the start animation.")
+	_expect(not source.contains("PlayPlayerIntroObservationFill"), failures, "Stage1 should not run a separate observation tween beside the authored start animation.")
 	_expect(source.contains("PhantomCamera2D2"), failures, "Stage1 should cache the authored path PhantomCamera2D2.")
 	_expect(source.contains("Path2D"), failures, "Stage1 should use the authored CameraZone/Path2D intro rail.")
 	_expect(source.contains("SetPlayerInputEnabled(false)"), failures, "Stage1 should disable player input before the intro rail completes.")
 	_expect(source.contains("set_stage_intro_logic_locked"), failures, "Stage1 should disable player normal logic during menu preview and intro animation.")
 	_expect(source.contains("set_player_canvas_layers_visible"), failures, "Stage1 should hide player CanvasLayers while in monitor preview.")
-	_expect(source.contains("play_intro_observation_fill"), failures, "Stage1 should let the player observation meter fill through animation logic.")
 
 
 func _test_stage_scene_contract(failures: Array[String]) -> void:
@@ -67,13 +69,13 @@ func _test_dialogue_contract(failures: Array[String]) -> void:
 	_expect(source.contains("砍") or source.contains("切开"), failures, "Stage1 dialogue should point the player back to breaking the fragile door/wall.")
 
 
-func _test_generated_vfx_removed_contract(failures: Array[String]) -> void:
+func _test_vfx_application_contract(failures: Array[String]) -> void:
 	var stage_source := _read_text(STAGE1_SCENE)
 	var player_scene_source := _read_text("res://scenes/EntityOrgan/Player/player_component.tscn")
 	_expect(not stage_source.contains("ElectricFlicker2D"), failures, "Stage1 should not keep the generated electric flicker node.")
 	_expect(not stage_source.contains("electric_burst_particles.tscn"), failures, "Stage1 should not keep the generated electric particle scene.")
 	_expect(not stage_source.contains("stage_foreground_dust_particles.tscn"), failures, "Stage1 should not keep the generated foreground dust scene.")
-	_expect(not stage_source.contains("pixel_slice_burst_scene"), failures, "Stage1 fragile obstacle should not keep the generated pixel slice VFX.")
+	_expect(stage_source.contains("pixel_slice_burst_2d.tscn"), failures, "Stage1 fragile obstacle should use the fixed pixel slice VFX scene when the door breaks.")
 	_expect(not player_scene_source.contains("player_movement_particles_2d.tscn"), failures, "Player should not keep the generated movement particle scene.")
 
 
@@ -89,10 +91,16 @@ func _test_player_intro_observation_contract(failures: Array[String]) -> void:
 	var source := _read_text(PLAYER_SCRIPT)
 	_expect(source.contains("set_stage_intro_logic_locked"), failures, "PlayerComponent should expose a stage intro logic lock.")
 	_expect(source.contains("_stageIntroLogicLocked"), failures, "PlayerComponent should skip normal process/physics while intro-locked.")
+	_expect(source.contains("_introObservationAnimationActive"), failures, "PlayerComponent should suppress normal observation feedback while the start animation owns it.")
 	_expect(source.contains("set_player_canvas_layers_visible"), failures, "PlayerComponent should expose a CanvasLayer visibility API for authored player HUD layers.")
 	_expect(source.contains("show_intro_observation_meter"), failures, "PlayerComponent should expose the observation meter before the intro fill.")
-	_expect(source.contains("play_intro_observation_fill"), failures, "PlayerComponent should animate the observation value instead of using normal observation ticking.")
+	_expect(source.contains("prepare_intro_observation_animation"), failures, "PlayerComponent should expose an intro animation mode for the authored start animation.")
+	_expect(source.contains("complete_intro_observation_animation"), failures, "PlayerComponent should restore normal observation feedback after the authored start animation.")
 	_expect(source.contains("restore_player_canvas_layers"), failures, "PlayerComponent should restore normal player HUD layers after the intro animation.")
+	var scene_source := _read_text(PLAYER_SCENE)
+	_expect(scene_source.contains("resource_name = \"start\""), failures, "Player scene should keep the authored start animation.")
+	_expect(scene_source.contains("CanvasLayer/ProgressBar:material:shader_parameter/progress"), failures, "The authored start animation should fill the observation ball itself.")
+	_expect(scene_source.contains("\"values\": [0.0, 1.0]"), failures, "The authored start animation should drive observation progress from 0 to 1.")
 
 
 func _read_text(path: String) -> String:

@@ -1,6 +1,6 @@
-[gd_scene format=3 uid="uid://dssfsyh7wxs6a"]
+[gd_scene format=4 uid="uid://dssfsyh7wxs6a"]
 
-[ext_resource type="Script" path="res://scenes/StageOrgan/Interactables/laser_unlock_pickup.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://c8ysh2tg8il77" path="res://scripts/csharp/StageOrgan/Interactables/LaserUnlockPickup.cs" id="1_script"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_glow"]
 blend_mode = 1

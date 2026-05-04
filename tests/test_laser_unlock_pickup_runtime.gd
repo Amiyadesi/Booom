@@ -3,7 +3,7 @@ extends SceneTree
 const PLAYER_SCENE := "res://scenes/EntityOrgan/Player/player_component.tscn"
 const PLAYER_SOURCE := "res://scripts/csharp/EntityOrgan/Player/PlayerComponent.cs"
 const PICKUP_SCENE := "res://scenes/StageOrgan/Interactables/laser_unlock_pickup.tscn"
-const PICKUP_SCRIPT := "res://scenes/StageOrgan/Interactables/laser_unlock_pickup.gd"
+const PICKUP_SCRIPT := "res://scripts/csharp/StageOrgan/Interactables/LaserUnlockPickup.cs"
 const AUDIO_CUES_SOURCE := "res://scripts/csharp/CoreOrgan/Audio/AudioCues.cs"
 const STAGE2_DIALOGUE := "res://addons/dialogue_manager/dialogue_file/stage2.dialogue"
 
@@ -13,6 +13,7 @@ func _init() -> void:
 	_test_static_contract(failures)
 	await _test_player_laser_unlock_persistence(failures)
 	await _test_pickup_unlocks_player_laser(failures)
+	await _test_pickup_hides_when_laser_is_already_unlocked(failures)
 	await process_frame
 
 	if failures.is_empty():
@@ -38,13 +39,14 @@ func _test_static_contract(failures: Array[String]) -> void:
 	var pickup_source := _read_text(PICKUP_SCRIPT)
 	_expect(pickup_source.contains("AudioCue.LaserUnlock"), failures, "Laser unlock pickup should play the laser unlock cue.")
 	_expect(pickup_source.contains("unlock_laser"), failures, "Laser unlock pickup should call unlock_laser on the player.")
-	_expect(pickup_source.contains("laser_unlock"), failures, "Laser unlock pickup should request the laser_unlock dialogue.")
+	_expect(pickup_source.contains("IsLaserAlreadyUnlocked"), failures, "Laser unlock pickup should remove itself when laser_unlocked was already saved.")
+	_expect(not ResourceLoader.exists("res://scenes/StageOrgan/Interactables/laser_unlock_pickup.gd"), failures, "Laser unlock pickup should use the C# script directly, not the old GDScript global class.")
 
 	var audio_source := _read_text(AUDIO_CUES_SOURCE)
 	_expect(audio_source.contains("LaserUnlock"), failures, "AudioCues should include the laser unlock cue.")
 
 	var dialogue_source := _read_text(STAGE2_DIALOGUE)
-	_expect(dialogue_source.contains("~ laser_unlock"), failures, "Stage2 dialogue should expose the laser_unlock title.")
+	_expect(dialogue_source.contains("~ stage2_t02_laser_memory"), failures, "Stage2 dialogue should expose the laser memory title owned by Stage2.cs.")
 
 
 func _test_player_laser_unlock_persistence(failures: Array[String]) -> void:
@@ -81,6 +83,23 @@ func _test_pickup_unlocks_player_laser(failures: Array[String]) -> void:
 
 	player.queue_free()
 	pickup.queue_free()
+
+
+func _test_pickup_hides_when_laser_is_already_unlocked(failures: Array[String]) -> void:
+	_reset_laser_unlock_flag()
+	PlayerModule.instance.custom["laser_unlocked"] = true
+	var pickup_packed := load(PICKUP_SCENE) as PackedScene
+	_expect(pickup_packed != null, failures, "Laser unlock pickup scene should load for persistence test.")
+	if pickup_packed == null:
+		return
+
+	var pickup := pickup_packed.instantiate()
+	root.add_child(pickup)
+	await process_frame
+
+	_expect(not is_instance_valid(pickup) or pickup.is_queued_for_deletion(), failures, "Laser unlock pickup should not reappear after the laser ability was saved.")
+	if is_instance_valid(pickup):
+		pickup.queue_free()
 
 
 func _instantiate_player(failures: Array[String]) -> Node:

@@ -1,4 +1,5 @@
 using Godot;
+using Godot.Collections;
 
 [GlobalClass]
 public partial class FragileObstacle2D : StaticBody2D
@@ -21,12 +22,36 @@ public partial class FragileObstacle2D : StaticBody2D
     [Export]
     public AudioStream? destroy_sound;
 
+    [Export]
+    public Array<Node> destroyed_cleanup_nodes = new();
+
+    [ExportGroup("Persistence")]
+    [Export]
+    public bool persist_destroyed = true;
+
+    [Export]
+    public int persistence_stage_id = 0;
+
+    [Export]
+    public StringName destroyed_flag = new("");
+
     private Area2D? hurtbox;
     private bool _destroyed;
+    private bool _failDialogueTriggered;
     private ulong _lastHitAttemptFrame = ulong.MaxValue;
 
     public override void _Ready()
     {
+        if (IsPersistedDestroyed())
+        {
+            _destroyed = true;
+            CollisionLayer = 0;
+            CollisionMask = 0;
+            CleanupDestroyedNodes();
+            QueueFree();
+            return;
+        }
+
         hurtbox = _resolve_hurtbox();
         if (hurtbox != null)
         {
@@ -92,6 +117,12 @@ public partial class FragileObstacle2D : StaticBody2D
 
     public void _trigger_fail_dialogue()
     {
+        if (_failDialogueTriggered)
+        {
+            return;
+        }
+
+        _failDialogueTriggered = true;
         RequestStageDialogue(fail_dialogue_title);
     }
 
@@ -110,6 +141,7 @@ public partial class FragileObstacle2D : StaticBody2D
         _destroyed = true;
         CollisionLayer = 0;
         CollisionMask = 0;
+        PersistDestroyedFlag();
 
         if (hurtbox != null)
         {
@@ -124,17 +156,39 @@ public partial class FragileObstacle2D : StaticBody2D
 
         if (debris_scene != null)
         {
+            var sourceSprite = FindSourceSprite();
             var debris = debris_scene.Instantiate();
             GetParent()?.AddChild(debris);
-            if (debris is Node2D debris2D)
+            if (sourceSprite != null && debris.HasMethod("emit_from_sprite"))
+            {
+                debris.Call("emit_from_sprite", sourceSprite);
+            }
+            else if (debris is Node2D debris2D)
             {
                 debris2D.GlobalPosition = GlobalPosition;
             }
         }
 
+        CleanupDestroyedNodes();
         _trigger_success_dialogue();
         EmitSignal(SignalName.destroyed);
         QueueFree();
+    }
+
+    private Sprite2D? FindSourceSprite()
+    {
+        return GetNodeOrNull<Sprite2D>("Sprite2D") ?? FindChild("Sprite2D", true, false) as Sprite2D;
+    }
+
+    private void CleanupDestroyedNodes()
+    {
+        foreach (var node in destroyed_cleanup_nodes)
+        {
+            if (node != null && GodotObject.IsInstanceValid(node) && node != this)
+            {
+                node.QueueFree();
+            }
+        }
     }
 
     private void RequestStageDialogue(string title)
@@ -145,7 +199,7 @@ public partial class FragileObstacle2D : StaticBody2D
         }
 
         var currentStage = FindStageDialogueEmitter();
-        if (currentStage == null || !HasProperty(currentStage, "dialogue_resource"))
+        if (currentStage == null)
         {
             return;
         }
@@ -155,16 +209,6 @@ public partial class FragileObstacle2D : StaticBody2D
 
     private Node? FindStageDialogueEmitter()
     {
-        var currentScene = GetTree()?.CurrentScene;
-        if (currentScene != null && HasProperty(currentScene, "current_stage"))
-        {
-            var currentStage = currentScene.Get("current_stage").AsGodotObject() as Node;
-            if (currentStage != null && currentStage.HasSignal("dialogue_requested"))
-            {
-                return currentStage;
-            }
-        }
-
         for (Node? node = this; node != null; node = node.GetParent())
         {
             if (node.HasSignal("dialogue_requested"))
@@ -176,16 +220,37 @@ public partial class FragileObstacle2D : StaticBody2D
         return null;
     }
 
-    private static bool HasProperty(GodotObject obj, string propertyName)
+    private bool IsPersistedDestroyed()
     {
-        foreach (var property in obj.GetPropertyList())
+        if (!persist_destroyed)
         {
-            if (property.ContainsKey("name") && property["name"].AsString() == propertyName)
-            {
-                return true;
-            }
+            return false;
         }
 
-        return false;
+        var levelModule = GdAccess.LevelModule;
+        return levelModule != null
+            && levelModule.Call("get_stage_flag", ResolvePersistenceStageId(), ResolveDestroyedFlag(), false).AsBool();
+    }
+
+    private void PersistDestroyedFlag()
+    {
+        if (!persist_destroyed)
+        {
+            return;
+        }
+
+        GdAccess.LevelModule?.Call("set_stage_flag", ResolvePersistenceStageId(), ResolveDestroyedFlag(), true);
+    }
+
+    private int ResolvePersistenceStageId()
+    {
+        return persistence_stage_id > 0 ? persistence_stage_id : GdAccess.GetCurrentLevelId();
+    }
+
+    private StringName ResolveDestroyedFlag()
+    {
+        return destroyed_flag.IsEmpty
+            ? new StringName($"{Name}_destroyed")
+            : destroyed_flag;
     }
 }

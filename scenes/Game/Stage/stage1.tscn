@@ -17,6 +17,7 @@
 [ext_resource type="Texture2D" uid="uid://uqysjqhxv8de" path="res://assets/light/ChatGPT Image 2026年5月3日 14_48_22 (2).png" id="15_q3dqe"]
 [ext_resource type="Texture2D" uid="uid://or7nxy0xdqub" path="res://assets/light/ChatGPT Image 2026年5月3日 14_48_22 (1).png" id="16_slt63"]
 [ext_resource type="PackedScene" uid="uid://bcwp4v00admoy" path="res://scenes/StageOrgan/Interactables/eye_teleport_point.tscn" id="21_eye_point"]
+[ext_resource type="PackedScene" uid="uid://djsvymqungm63" path="res://scenes/VfxOrgan/pixel_slice_burst_2d.tscn" id="22_pixel_slice"]
 
 [sub_resource type="TileMapPattern" id="TileMapPattern_3t88q"]
 tile_data = PackedInt32Array(0, 1, 0, 1, 65537, 0, 2, 131073, 0)
@@ -362,6 +363,13 @@ size = Vector2(43.5, 299)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_fragile_hurtbox"]
 size = Vector2(50, 304)
 
+[sub_resource type="Gradient" id="Gradient_slt63"]
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_ra8mw"]
+gradient = SubResource("Gradient_slt63")
+width = 32
+height = 32
+
 [sub_resource type="CircleShape2D" id="CircleShape2D_item_pickup"]
 radius = 56.0
 
@@ -564,9 +572,11 @@ collision_mask = 2
 position = Vector2(111, -65)
 shape = SubResource("RectangleShape2D_after_spike")
 
-[node name="FragileObstacle2D" parent="Mechanism" unique_id=102491086 instance=ExtResource("9_241lh")]
+[node name="FragileObstacle2D" parent="Mechanism" unique_id=102491086 node_paths=PackedStringArray("destroyed_cleanup_nodes") instance=ExtResource("9_241lh")]
 position = Vector2(943, 422)
 required_item_id = &"rusty_knife"
+debris_scene = ExtResource("22_pixel_slice")
+destroyed_cleanup_nodes = [NodePath("../../LightLayer/PointLight2D2")]
 
 [node name="Sprite2D" type="Sprite2D" parent="Mechanism/FragileObstacle2D" unique_id=101098925]
 position = Vector2(-137, 4)
@@ -595,6 +605,7 @@ collision_mask = 2
 show_image = NodePath("ButtonSprite")
 
 [node name="Sprite2D" type="Sprite2D" parent="Mechanism/ItemPickup" unique_id=858904206]
+texture = SubResource("GradientTexture2D_ra8mw")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/ItemPickup" unique_id=89344889]
 shape = SubResource("CircleShape2D_item_pickup")
@@ -616,7 +627,7 @@ autoplay = &"loop"
 [node name="EyeTeleportPoints" type="Node2D" parent="Mechanism" unique_id=164005134]
 
 [node name="WeaponPointInside" parent="Mechanism/EyeTeleportPoints" unique_id=1929485708 instance=ExtResource("21_eye_point")]
-position = Vector2(635, 155)
+position = Vector2(865, 399)
 point_id = &"stage1"
 
 [node name="WeaponPointMiddle" parent="Mechanism/EyeTeleportPoints" unique_id=143043113 instance=ExtResource("21_eye_point")]
@@ -647,17 +658,18 @@ color = Color(0.62326896, 0.623269, 0.623269, 1)
 [node name="PointLight2D" type="PointLight2D" parent="LightLayer" unique_id=325664455]
 position = Vector2(316, 440.00003)
 scale = Vector2(0.32, 0.445)
-energy = 0.5
+energy = 0.3
 texture = ExtResource("15_q3dqe")
 
 [node name="PointLight2D3" type="PointLight2D" parent="LightLayer" unique_id=246514495]
 position = Vector2(1499, 440.00003)
 scale = Vector2(0.32, 0.445)
-energy = 0.5
+energy = 0.3
 texture = ExtResource("15_q3dqe")
 
 [node name="PointLight2D2" type="PointLight2D" parent="LightLayer" unique_id=339868568]
 position = Vector2(604, 430.99997)
 scale = Vector2(0.32, 0.36)
 color = Color(1, 0, 0, 1)
+energy = 0.3
 texture = ExtResource("16_slt63")

@@ -13,6 +13,7 @@ public partial class PlayerComponent : CharacterComponent
     private const int MainViewportVisibilityNone = 0;
     private const int LethalHitDamage = 999999;
     private const string LaserUnlockedCustomKey = "laser_unlocked";
+    private const string MeleeWeaponItemId = "rusty_knife";
 
     [ExportGroup("Observation")]
     [Export(PropertyHint.Range, "0.1,20.0,0.1,suffix:s")] public float offscreen_survival_seconds = 4.5f;
@@ -56,6 +57,7 @@ public partial class PlayerComponent : CharacterComponent
     private bool _dash_heading_locked = false;
     private bool _laserWasActive = false;
     private bool _stageIntroLogicLocked = false;
+    private bool _introObservationAnimationActive = false;
     private Color _defaultSpriteModulate = Colors.White;
     private Tween? _introObservationTween;
 
@@ -110,6 +112,7 @@ public partial class PlayerComponent : CharacterComponent
         animation_component?.Connect("animation_finished", Callable.From<StringName>(OnAnimationFinished));
 
         LoadLaserUnlockState();
+        RefreshAttackBoxAvailability();
         SetupObservation();
         SetupDialogueLocking();
     }
@@ -129,6 +132,7 @@ public partial class PlayerComponent : CharacterComponent
 
         TickCameraPauseSeal((float)delta);
         TickHitInvulnerable((float)delta);
+        RefreshAttackBoxAvailability();
         tick_observation((float)delta);
         TickPlayerLaser((float)delta);
     }
@@ -251,6 +255,11 @@ public partial class PlayerComponent : CharacterComponent
         if (_attackBox != null)
         {
             _attackBox.Monitoring = active;
+        }
+
+        if (active)
+        {
+            PlayMeleeAttackAnimation();
         }
     }
 
@@ -383,12 +392,41 @@ public partial class PlayerComponent : CharacterComponent
 
     private void OnAttackBoxHitLanded(Area2D hurtbox)
     {
+        PlayMeleeAttackAnimation();
+    }
+
+    private void PlayMeleeAttackAnimation()
+    {
         animation_component?.Call("play_attack");
+    }
+
+    private void RefreshAttackBoxAvailability()
+    {
+        if (_attackBox == null)
+        {
+            return;
+        }
+
+        var shouldMonitor = !_stageIntroLogicLocked && !is_dead && PlayerHasItem(MeleeWeaponItemId);
+        if (_attackBox.Monitoring != shouldMonitor)
+        {
+            _attackBox.Monitoring = shouldMonitor;
+        }
+    }
+
+    private static bool PlayerHasItem(string itemId)
+    {
+        return !string.IsNullOrEmpty(itemId)
+            && GdAccess.PlayerModule?.Call("has_item", itemId).AsBool() == true;
     }
 
     public void set_observed(bool observed)
     {
         _isObserved = observed;
+        if (_introObservationAnimationActive)
+        {
+            return;
+        }
         ApplyObservationFeedback();
     }
 
@@ -397,6 +435,11 @@ public partial class PlayerComponent : CharacterComponent
     public void reset_observation()
     {
         _observationValue = DefaultObservationValue;
+        if (_introObservationAnimationActive)
+        {
+            SetObservationBallProgress(DefaultObservationValue);
+            return;
+        }
         ApplyObservationFeedback();
     }
 
@@ -442,7 +485,35 @@ public partial class PlayerComponent : CharacterComponent
         _introObservationTween = null;
         set_player_canvas_layers_visible(false);
         ShowOnlyObservationMeter(true);
-        SetIntroObservationValue(0.0f);
+        SetIntroObservationProgress(0.0f);
+    }
+
+    public void prepare_intro_observation_animation()
+    {
+        _introObservationTween?.Kill();
+        _introObservationTween = null;
+        _introObservationAnimationActive = true;
+        _isObserved = true;
+        _observationValue = 0.0f;
+        set_player_canvas_layers_visible(false);
+        ShowOnlyObservationMeter(true);
+        SetObservationBallProgress(0.0f);
+        if (_offscreenProjection != null)
+        {
+            _offscreenProjection.Visible = false;
+        }
+        if (_projectionViewport != null)
+        {
+            _projectionViewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+        }
+    }
+
+    public void complete_intro_observation_animation()
+    {
+        _introObservationAnimationActive = false;
+        _isObserved = true;
+        _observationValue = DefaultObservationValue;
+        ApplyObservationFeedback();
     }
 
     public GodotAsyncOperation play_intro_observation_fill(double seconds)
@@ -451,13 +522,13 @@ public partial class PlayerComponent : CharacterComponent
         show_intro_observation_meter();
         if (seconds <= 0.0)
         {
-            SetIntroObservationValue(DefaultObservationValue);
+            SetIntroObservationProgress(DefaultObservationValue);
             operation.Complete();
             return operation;
         }
 
         _introObservationTween = CreateTween();
-        _introObservationTween.TweenMethod(Callable.From<float>(SetIntroObservationValue), 0.0f, DefaultObservationValue, seconds)
+        _introObservationTween.TweenMethod(Callable.From<float>(SetIntroObservationProgress), 0.0f, DefaultObservationValue, seconds)
             .SetTrans(Tween.TransitionType.Sine)
             .SetEase(Tween.EaseType.Out);
         _introObservationTween.Finished += () =>
@@ -472,7 +543,8 @@ public partial class PlayerComponent : CharacterComponent
     {
         _introObservationTween?.Kill();
         _introObservationTween = null;
-        SetIntroObservationValue(DefaultObservationValue);
+        _introObservationAnimationActive = false;
+        SetIntroObservationProgress(DefaultObservationValue);
         set_player_canvas_layers_visible(true);
         GetNodeOrNull<CanvasItem>("CanvasLayer/HBoxContainer")?.Show();
         _observationProgressBar?.Show();
@@ -556,7 +628,7 @@ public partial class PlayerComponent : CharacterComponent
 
     private void ApplyObservationFeedback()
     {
-        _observationBallMaterial?.SetShaderParameter("progress", _observationValue);
+        SetObservationBallProgress(_observationValue);
         if (_errorVfxMaterial != null)
         {
             var instability = 1.0f - _observationValue;
@@ -603,11 +675,20 @@ public partial class PlayerComponent : CharacterComponent
         _observationProgressBar.Visible = visible;
     }
 
-    private void SetIntroObservationValue(float value)
+    private void SetIntroObservationProgress(float value)
     {
         _isObserved = true;
         _observationValue = Mathf.Clamp(value, 0.0f, DefaultObservationValue);
-        ApplyObservationFeedback();
+        SetObservationBallProgress(_observationValue);
+        if (!_introObservationAnimationActive)
+        {
+            ApplyObservationFeedback();
+        }
+    }
+
+    private void SetObservationBallProgress(float value)
+    {
+        _observationBallMaterial?.SetShaderParameter("progress", Mathf.Clamp(value, 0.0f, DefaultObservationValue));
     }
 
     private void UpdateOffscreenProjection()
@@ -702,22 +783,26 @@ public partial class PlayerComponent : CharacterComponent
     private void SetPlayerLaserActive(bool active)
     {
         _playerLaser?.Call("set_active", active);
-        if (active == _laserWasActive)
+        if (active)
+        {
+            if (!_laserWasActive)
+            {
+                AudioCues.Play(AudioCue.PlayerLaserShot);
+            }
+
+            _laserWasActive = true;
+            AudioCues.StartLoop(AudioCue.PlayerLaserLoop, AudioCues.PlayerLaserLoopKey);
+            return;
+        }
+
+        if (!_laserWasActive)
         {
             return;
         }
 
-        _laserWasActive = active;
-        if (active)
-        {
-            AudioCues.Play(AudioCue.PlayerLaserShot);
-            AudioCues.StartLoop(AudioCue.PlayerLaserLoop, AudioCues.PlayerLaserLoopKey);
-        }
-        else
-        {
-            AudioCues.StopLoop(AudioCues.PlayerLaserLoopKey);
-            AudioCues.Play(AudioCue.PlayerLaserShutdown);
-        }
+        _laserWasActive = false;
+        AudioCues.StopLoop(AudioCues.PlayerLaserLoopKey);
+        AudioCues.Play(AudioCue.PlayerLaserShutdown);
     }
 
     public void unlock_laser()

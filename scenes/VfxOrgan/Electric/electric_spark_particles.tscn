@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://bpi3cmk4d2jmx"]
+[gd_scene format=4 uid="uid://bpi3cmk4d2jmx"]
 
 [ext_resource type="Texture2D" uid="uid://c6pv4jdfyabns" path="res://assets/particle_dot.png" id="1_dot"]
 

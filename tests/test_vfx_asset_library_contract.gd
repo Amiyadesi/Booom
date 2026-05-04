@@ -59,7 +59,7 @@ func _test_vfx_library_not_applied_to_authored_flow(failures: Array[String]) -> 
 	var player_source := _read_text(PLAYER_SCENE)
 	_expect(not stage_source.contains("electric_burst_2d.tscn"), failures, "Stage1 should not auto-apply the regenerated electric burst scene yet.")
 	_expect(not stage_source.contains("stage_foreground_dust_particles.tscn"), failures, "Stage1 should not auto-apply regenerated dust yet.")
-	_expect(not stage_source.contains("pixel_slice_burst_2d.tscn"), failures, "Stage1 should not auto-apply regenerated pixel slice yet.")
+	_expect(stage_source.contains("pixel_slice_burst_2d.tscn"), failures, "Stage1 should apply the fixed pixel slice scene only to the breakable door.")
 	_expect(not player_source.contains("player_movement_particles_2d.tscn"), failures, "Player should not auto-apply regenerated movement particles yet.")
 
 

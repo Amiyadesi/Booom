@@ -63,11 +63,13 @@ func _test_audio_cues_source_contract(failures: Array[String]) -> void:
 	_expect(source.contains("StopLoop"), failures, "AudioCues should expose StopLoop for sustained sounds.")
 	_expect(source.contains("PlayerCameraPauseLoopKey"), failures, "AudioCues should name the sustained camera pause loop.")
 	_expect(source.contains("AudioStreamWav") and source.contains("LoopMode"), failures, "AudioCues should force wav loop streams to loop for sustained cues.")
+	_expect(source.contains("player.Finished") and source.contains("LoopPlayers.TryGetValue(key"), failures, "AudioCues should restart sustained loop players if the imported stream still finishes once.")
 	_expect(source.contains("fadeInSeconds") and source.contains("fadeOutSeconds"), failures, "AudioCues loop helpers should support fade in/out.")
 	_expect(source.contains("NathanHoad.SoundManager"), failures, "AudioCues should use the existing C# SoundManager backend.")
 	var game_source := _read_text(GAME_PATH)
 	var player_source := _read_text(PLAYER_COMPONENT_PATH)
 	_expect(game_source.contains("PlayerCameraPauseLoopKey") and game_source.contains("force_camera_pause"), failures, "Game should start/stop the camera pause loop from the actual camera pause state.")
+	_expect(player_source.contains("AudioCues.StartLoop(AudioCue.PlayerLaserLoop, AudioCues.PlayerLaserLoopKey);"), failures, "PlayerComponent should keep the laser loop alive while the laser input is held.")
 	_expect(not player_source.contains("AudioCues.Play(AudioCue.PlayerCameraStop)"), failures, "PlayerComponent should not one-shot the pause sound before Game knows whether Q paused or unpaused the camera.")
 
 

@@ -33,6 +33,8 @@ func _test_game_entry_dialogue_contract(failures: Array[String]) -> void:
 	var dialogue_index := source.find("_play_game_entry_dialogue_once()")
 
 	_expect(source.contains("_gameEntryDialogueChecked") or source.contains("_game_entry_dialogue_checked"), failures, "Game should keep a one-shot flag for the entry dialogue check.")
+	_expect(source.contains("_shouldPlayGameEntryDialogue"), failures, "Game should keep an explicit gate so menu-start sessions do not play resume/unclean-exit dialogue during later stage changes.")
+	_expect(source.contains("_shouldPlayGameEntryDialogue = !start_with_menu"), failures, "Game should only arm the entry dialogue for resume loads that skipped the monitor menu.")
 	_expect(source.contains("_play_game_entry_dialogue_once"), failures, "Game should isolate the entry dialogue decision in one method.")
 	_expect(enter_index >= 0 and dialogue_index > enter_index, failures, "Game should check entry dialogue only after the target stage has entered.")
 	_expect(source.contains("had_unclean_exit"), failures, "Game should use StatsModule.had_unclean_exit() to choose clean/error dialogue.")
@@ -42,6 +44,8 @@ func _test_game_entry_dialogue_contract(failures: Array[String]) -> void:
 	_expect(not source.contains("was_in_game_on_load"), failures, "Game should not add a separate previous-in-game state for entry dialogue.")
 	_expect(not source.contains("mark_session_unclean_until_closed"), failures, "Game should not require an extra StatsModule state wrapper for entry dialogue.")
 	_expect(source.contains("change_stage(current_stage_id, new StringName(\"\"), !start_with_menu)"), failures, "Resume loads should enter the saved stage through the same change_stage path that snaps the camera.")
+	_expect(source.contains("GdAccess.SetCurrentLevelId(nextStageId)"), failures, "Game should update LevelModule.current_level_id before instancing the next stage so child _Ready persistence checks read the correct stage state.")
+	_expect(source.contains("|| _gameEntryDialogueChecked") and source.contains("|| levelModule?.Call(\"has_seen_stage_intro\", 1)"), failures, "Game should skip entry dialogue unless the resume gate is armed and Stage1 intro has already completed.")
 	_expect(enter_index >= 0 and snap_index > enter_index, failures, "Game should snap the camera after the target stage has entered.")
 	_expect(_read_text(GLOBAL_DIALOGUE_PATH).contains("~ open_game"), failures, "global.dialogue should expose open_game.")
 	_expect(_read_text(GLOBAL_DIALOGUE_PATH).contains("~ error_quit"), failures, "global.dialogue should expose error_quit.")

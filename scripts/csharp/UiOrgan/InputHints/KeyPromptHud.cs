@@ -65,7 +65,12 @@ public partial class KeyPromptHud : Control
         FadePrompt(_rightPrompt, false);
     }
 
-    public void show_pause_hint(Vector2 worldPosition, float visibleSeconds = -1.0f)
+    public void show_pause_hint(Vector2 worldPosition)
+    {
+        show_pause_hint_for_seconds(worldPosition, -1.0f);
+    }
+
+    public void show_pause_hint_for_seconds(Vector2 worldPosition, float visibleSeconds)
     {
         refresh_all_icons();
         _pauseHintVersion++;

@@ -24,7 +24,7 @@ public partial class Game : Node2D
     public bool is_camera_pause_flag;
     public bool is_player_reviving;
 
-    private Node? _player;
+    private PlayerComponent? _player;
     private Node? _pauseScreen;
     private Node? _settingScreen;
     private CanvasLayer? _monitorMenuLayer;
@@ -37,6 +37,7 @@ public partial class Game : Node2D
     private Resource? _queuedStageDialogueResource;
     private string _queuedStageDialogueTitle = "";
     private bool _gameEntryDialogueChecked;
+    private bool _shouldPlayGameEntryDialogue;
     private bool _stageDialogueActive;
     private bool _menuStartRequested;
     private Vector2I _lastPhantomCameraScreenSize = Vector2I.Zero;
@@ -50,7 +51,7 @@ public partial class Game : Node2D
         AddToGroup("game");
         GetTree().AutoAcceptQuit = false;
 
-        _player = GetNode<Node>("PlayerComponent");
+        _player = GetNode<PlayerComponent>("PlayerComponent");
         _pauseScreen = GetNode<Node>("CanvasLayer/PauseScreen");
         _settingScreen = GetNode<Node>("CanvasLayer/SettingScreen");
         _monitorMenuLayer = GetNodeOrNull<CanvasLayer>("MonitorMenuLayer");
@@ -59,6 +60,7 @@ public partial class Game : Node2D
         _modularBalloon = GetNode<Node>("ModularBalloon");
         _windowBoundsManager = GetNode<WindowBoundsManager>("WindowBoundsManager");
         _ctr = GetNode<ColorRect>("%CTR");
+        _shouldPlayGameEntryDialogue = !start_with_menu;
 
         if (is_running_in_managed_window())
         {
@@ -195,6 +197,7 @@ public partial class Game : Node2D
             oldStage.Call("exit");
         }
 
+        GdAccess.SetCurrentLevelId(nextStageId);
         var nextStageNode = nextStageScene.Instantiate();
         AddChild(nextStageNode);
         current_stage = nextStageNode as BaseStage;
@@ -287,12 +290,15 @@ public partial class Game : Node2D
     private void _play_game_entry_dialogue_once()
     {
         var levelModule = GdAccess.LevelModule;
-        if (_gameEntryDialogueChecked || levelModule?.Call("has_seen_stage_intro", 1).AsBool() != true)
+        if (!_shouldPlayGameEntryDialogue
+            || _gameEntryDialogueChecked
+            || levelModule?.Call("has_seen_stage_intro", 1).AsBool() != true)
         {
             return;
         }
 
         _gameEntryDialogueChecked = true;
+        _shouldPlayGameEntryDialogue = false;
         var hadUncleanExit = GdAccess.StatsModule?.Call("had_unclean_exit").AsBool() == true;
         var title = hadUncleanExit ? "error_quit" : "open_game";
         var resource = GD.Load<Resource>(GlobalDialogueResourcePath);
@@ -542,7 +548,7 @@ public partial class Game : Node2D
             return null;
         }
 
-        return sceneManager.Call("transition_start", transition, reverse).AsGodotObject() as Tween;
+        return sceneManager.Call("transition_start", transition, reverse, GetWindow()).AsGodotObject() as Tween;
     }
 
     private static void ConnectIfNeeded(Node node, StringName signal, Callable callable)

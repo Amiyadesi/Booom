@@ -4,6 +4,8 @@ const STAGE1_PATH := "res://scenes/Game/Stage/stage1.tscn"
 const STAGE1_DIALOGUE_PATH := "res://addons/dialogue_manager/dialogue_file/stage1.dialogue"
 const ITEM_PICKUP_PATH := "res://scripts/csharp/StageOrgan/Interactables/ItemPickup.cs"
 const FRAGILE_OBSTACLE_PATH := "res://scripts/csharp/StageOrgan/Obstacles/FragileObstacle2D.cs"
+const STAGE1_SCRIPT_PATH := "res://scripts/csharp/Game/Stage/Stage1.cs"
+const EYE_STATE_SCRIPT_PATH := "res://scripts/csharp/StageOrgan/Interactables/EyeObservedState.cs"
 
 
 class StageHost:
@@ -27,8 +29,11 @@ func _init() -> void:
 func _run() -> void:
 	var failures: Array[String] = []
 	_test_stage1_scene_wires_knife_obstacle(failures)
+	_test_stage1_eye_platform_story_contract(failures)
 	_test_stage1_dialogue_narrates_without_broken_inventory_mutation(failures)
 	_test_item_pickup_requests_find_knife_once(failures)
+	await _test_item_pickup_hides_when_knife_already_owned(failures)
+	await _test_fragile_obstacle_hides_when_persisted_destroyed(failures)
 	_test_fragile_obstacle_requires_knife_and_reports_outcome_once(failures)
 
 	if failures.is_empty():
@@ -56,6 +61,24 @@ func _test_stage1_scene_wires_knife_obstacle(failures: Array[String]) -> void:
 	_expect(stage_source.contains("CircleShape2D_item_pickup") and stage_source.contains("collision_mask = 2"), failures, "Stage1 knife pickup should have a player-detecting collision shape.")
 	_expect(stage_source.contains("fail_dialogue_title = \"obstacle_fail\"") or obstacle_source.contains("fail_dialogue_title = \"obstacle_fail\""), failures, "Stage1 fragile obstacle should point missing-knife attempts at obstacle_fail.")
 	_expect(stage_source.contains("success_dialogue_title = \"obstacle_success\"") or obstacle_source.contains("success_dialogue_title = \"obstacle_success\""), failures, "Stage1 fragile obstacle should point successful breaks at obstacle_success.")
+	_expect(stage_source.contains("pixel_slice_burst_2d.tscn") and stage_source.contains("debris_scene"), failures, "Stage1 fragile obstacle should play the fixed pixel slice burst when destroyed.")
+	_expect(obstacle_source.contains("emit_from_sprite"), failures, "FragileObstacle2D should emit pixel slices from its authored Sprite2D texture.")
+	_expect(obstacle_source.contains("destroyed_cleanup_nodes"), failures, "FragileObstacle2D should support authored cleanup nodes such as the door light.")
+	_expect(item_source.contains("hide_when_item_owned") and item_source.contains("pickup_"), failures, "ItemPickup should remove itself on load after its item has already been collected.")
+	_expect(obstacle_source.contains("persist_destroyed") and obstacle_source.contains("set_stage_flag") and obstacle_source.contains("get_stage_flag"), failures, "FragileObstacle2D should persist successful destruction so the door stays gone after loading.")
+
+
+func _test_stage1_eye_platform_story_contract(failures: Array[String]) -> void:
+	var stage_source := _read_text(STAGE1_PATH)
+	var stage_script := _read_text(STAGE1_SCRIPT_PATH)
+	var eye_state_source := _read_text(EYE_STATE_SCRIPT_PATH)
+	_expect(stage_source.contains("WeaponPointOutside") and stage_source.contains("WeaponPointMiddle") and stage_source.contains("WeaponPointInside"), failures, "Stage1 should keep far, near, and room preset points for the weapon platform story.")
+	_expect(stage_script.contains("PlatformTeleDialogueTitle") and stage_script.contains("platfrom_tele"), failures, "Stage1 should request platfrom_tele during the scripted platform sequence.")
+	_expect(stage_script.contains("ConfigureStage1EyePlatformStory"), failures, "Stage1 should configure the weapon platform as a short story sequence before normal behavior.")
+	_expect(stage_script.contains("set_scripted_teleport_points"), failures, "Stage1 should drive the first eye-platform teleports through an authored sequence.")
+	_expect(stage_script.contains("clear_scripted_teleport_sequence"), failures, "Stage1 should restore normal eye-platform behavior after the door is broken.")
+	_expect(eye_state_source.contains("scripted_teleport_points"), failures, "EyeObservedState should support an optional authored teleport sequence before random pooling.")
+	_expect(eye_state_source.contains("TakeScriptedTeleportPoint"), failures, "EyeObservedState should consume scripted points before returning to shuffled preset points.")
 
 
 func _test_stage1_dialogue_narrates_without_broken_inventory_mutation(failures: Array[String]) -> void:
@@ -65,6 +88,7 @@ func _test_stage1_dialogue_narrates_without_broken_inventory_mutation(failures: 
 	_expect(not dialogue_source.contains("PlayerModule.instance.add_item"), failures, "find_knife should let ItemPickup grant inventory instead of mutating a chained PlayerModule instance from dialogue.")
 	_expect(dialogue_source.contains("~ obstacle_fail"), failures, "stage1.dialogue should define obstacle_fail.")
 	_expect(dialogue_source.contains("~ obstacle_success"), failures, "stage1.dialogue should define obstacle_success.")
+	_expect(dialogue_source.contains("~ platfrom_tele"), failures, "stage1.dialogue should define the Stage1 platform teleport hint.")
 
 
 func _test_item_pickup_requests_find_knife_once(failures: Array[String]) -> void:
@@ -82,7 +106,7 @@ func _test_item_pickup_requests_find_knife_once(failures: Array[String]) -> void
 	var prompt_sprite := Sprite2D.new()
 	pickup.add_child(prompt_sprite)
 	pickup.set("show_image", prompt_sprite)
-	root.add_child(pickup)
+	stage.add_child(pickup)
 
 	var player := Node2D.new()
 	player.add_to_group("player")
@@ -99,6 +123,41 @@ func _test_item_pickup_requests_find_knife_once(failures: Array[String]) -> void
 	_free_stage_context(context)
 
 
+func _test_item_pickup_hides_when_knife_already_owned(failures: Array[String]) -> void:
+	var context := _make_stage_context()
+	var stage := context["stage"] as DummyStage
+	PlayerModule.new()
+	PlayerModule.instance.add_item("rusty_knife", 1)
+
+	var pickup := Area2D.new()
+	pickup.set_script(load(ITEM_PICKUP_PATH))
+	pickup.set("item_id", "rusty_knife")
+	stage.add_child(pickup)
+	await process_frame
+
+	_expect(not is_instance_valid(pickup) or pickup.is_queued_for_deletion(), failures, "ItemPickup should not reappear after rusty_knife is already in the saved inventory.")
+
+	_free_stage_context(context)
+
+
+func _test_fragile_obstacle_hides_when_persisted_destroyed(failures: Array[String]) -> void:
+	var context := _make_stage_context()
+	var stage := context["stage"] as DummyStage
+	LevelModule.new()
+	LevelModule.instance.current_level_id = 1
+	LevelModule.instance.set_stage_flag(1, &"FragileObstacle2D_destroyed", true)
+
+	var obstacle := StaticBody2D.new()
+	obstacle.name = "FragileObstacle2D"
+	obstacle.set_script(load(FRAGILE_OBSTACLE_PATH))
+	stage.add_child(obstacle)
+	await process_frame
+
+	_expect(not is_instance_valid(obstacle) or obstacle.is_queued_for_deletion(), failures, "FragileObstacle2D should stay removed after its destroyed flag was saved.")
+
+	_free_stage_context(context)
+
+
 func _test_fragile_obstacle_requires_knife_and_reports_outcome_once(failures: Array[String]) -> void:
 	var context := _make_stage_context()
 	var stage := context["stage"] as DummyStage
@@ -108,11 +167,14 @@ func _test_fragile_obstacle_requires_knife_and_reports_outcome_once(failures: Ar
 	)
 
 	PlayerModule.new()
+	LevelModule.new()
+	LevelModule.instance.current_level_id = 1
 	var obstacle := StaticBody2D.new()
 	obstacle.set_script(load(FRAGILE_OBSTACLE_PATH))
 	obstacle.set("required_item_id", &"rusty_knife")
-	root.add_child(obstacle)
+	stage.add_child(obstacle)
 
+	obstacle.call("attempt_destroy")
 	obstacle.call("attempt_destroy")
 	_expect(requested == ["obstacle_fail"], failures, "FragileObstacle2D should request obstacle_fail when rusty_knife is missing.")
 	_expect(not obstacle.is_queued_for_deletion(), failures, "FragileObstacle2D should stay in place after a failed break attempt.")

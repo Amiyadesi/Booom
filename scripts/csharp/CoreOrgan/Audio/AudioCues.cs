@@ -58,6 +58,14 @@ public static class AudioCues
         {
             return existing;
         }
+        if (LoopPlayers.TryGetValue(key, out existing))
+        {
+            LoopPlayers.Remove(key);
+            if (GodotObject.IsInstanceValid(existing))
+            {
+                existing.Stop();
+            }
+        }
 
         var stream = Load(cue);
         if (stream == null)
@@ -75,6 +83,15 @@ public static class AudioCues
         }
 
         LoopPlayers[key] = player;
+        player.Finished += () =>
+        {
+            if (LoopPlayers.TryGetValue(key, out var current)
+                && GodotObject.IsInstanceValid(current)
+                && current == player)
+            {
+                player.Play();
+            }
+        };
         return player;
     }
 

@@ -57,8 +57,8 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(arena_source.contains("BgLayer") and arena_source.contains("BgRect"), failures, "Boss arena should keep the authored battle background layer.")
 	_expect(arena_source.contains("Color(0.95, 0.05, 0.12, 1)") and arena_source.contains("Color(0.45, 0.08, 0.9, 1)"), failures, "Boss arena background shader should use boss red and purple colors.")
 	_expect(arena_script.contains("_set_boss_bg_visible(false, true)") and arena_script.contains("_set_boss_bg_visible(true)") and arena_script.contains("_set_boss_bg_visible(false)"), failures, "Boss arena script should hide BgLayer before/after battle and show it during battle.")
-	_expect(eye_source.contains("_pending_teleport"), failures, "EyeObservedState should wait when every preset point is visible.")
-	_expect(eye_source.contains("_find_unobserved_teleport_point"), failures, "EyeObservedState should choose invisible teleport candidates.")
+	_expect(eye_source.contains("_pointPool"), failures, "EyeObservedState should keep a shuffled point pool for non-repeating preset teleports.")
+	_expect(eye_source.contains("_find_teleport_point_from_pool"), failures, "EyeObservedState should choose preset teleport candidates from the shuffled pool.")
 	_expect(eye_source.contains("ResolveNodePath") and eye_source.contains("StartsWith(\"/\")") and eye_source.contains("!IsInsideTree()"), failures, "EyeObservedState should not resolve absolute NodePaths while outside the active scene tree.")
 	_expect(laser_source.contains("_clip_ray_to_viewport"), failures, "LaserBeam2D should clip beams to the main viewport.")
 	_expect(laser_source.contains("_segment_intersection"), failures, "LaserBeam2D should stop opposing beams at an intersection.")
@@ -120,7 +120,7 @@ func _test_eye_platform_runtime(failures: Array[String]) -> void:
 
 	state.call("_on_visibility_state_changed", MainViewportVisibility2D.VisibilityState.FULL, MainViewportVisibility2D.VisibilityState.NONE)
 	state.call("_on_visibility_state_changed", MainViewportVisibility2D.VisibilityState.NONE, MainViewportVisibility2D.VisibilityState.FULL)
-	_expect(target.global_position == hidden_point.global_position, failures, "EyeObservedState should teleport only to a preset point outside the main viewport.")
+	_expect([visible_point.global_position, hidden_point.global_position].has(target.global_position), failures, "EyeObservedState should teleport to a shuffled authored preset point even when it is visible.")
 
 	target.queue_free()
 	points_root.queue_free()
@@ -148,10 +148,8 @@ func _test_eye_platform_runtime(failures: Array[String]) -> void:
 
 	pending_state.call("_on_visibility_state_changed", MainViewportVisibility2D.VisibilityState.FULL, MainViewportVisibility2D.VisibilityState.NONE)
 	pending_state.call("_on_visibility_state_changed", MainViewportVisibility2D.VisibilityState.NONE, MainViewportVisibility2D.VisibilityState.FULL)
-	_expect(pending_state.is_pending_teleport(), failures, "EyeObservedState should stay pending when all matching preset points are visible.")
-	pending_point.global_position = Vector2(4000, 4000)
-	pending_state.call("_try_teleport_unobserved")
-	_expect(pending_target.global_position == pending_point.global_position, failures, "Pending EyeObservedState should teleport once a hidden preset point appears.")
+	_expect(not pending_state.is_pending_teleport(), failures, "EyeObservedState should not wait for an outside-view point when authored presets are available.")
+	_expect(pending_target.global_position == pending_point.global_position, failures, "EyeObservedState should accept visible preset points and let observation resume after the animation.")
 
 	pending_target.queue_free()
 	pending_points_root.queue_free()

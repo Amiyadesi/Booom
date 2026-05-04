@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://djsvymqungm63"]
+[gd_scene format=4 uid="uid://djsvymqungm63"]
 
 [ext_resource type="Script" uid="uid://bbjw7pouhhygs" path="res://scripts/csharp/VfxOrgan/PixelSliceBurst2D.cs" id="1_script"]
 

@@ -11,6 +11,7 @@ const BOOT_STRAP_SCRIPT := "res://scripts/csharp/Game/BootStrap.cs"
 const BOOT_STRAP_SCENE := "res://scenes/Game/boot_strap.tscn"
 const GAME_SCRIPT := "res://scripts/csharp/Game/Game.cs"
 const GAME_SCENE := "res://scenes/Game/Game.tscn"
+const SCENE_MANAGER_SCRIPT := "res://addons/scene_manager/autoload/scene_manager.gd"
 const WINDOW_BOUNDS_MANAGER_SCRIPT := "res://scripts/csharp/CoreOrgan/Window/WindowBoundsManager.cs"
 const FINAL_BOSS_SCRIPT := "res://scripts/csharp/EntityOrgan/FinalBoss/FinalBoss.cs"
 const FINAL_BOSS_SCENE := "res://scenes/EntityOrgan/FinalBoss/final_boss.tscn"
@@ -22,6 +23,7 @@ func _init() -> void:
 	_test_menu_and_bootstrap_route_to_window_manager(failures)
 	_test_clickthrough_contract(failures)
 	_test_window_manager_contract(failures)
+	_test_scene_manager_target_window_transition_contract(failures)
 	_test_window_bounds_manager_window_id_contract(failures)
 	_test_final_boss_window_contract(failures)
 	_test_project_settings_contract(failures)
@@ -45,6 +47,7 @@ func _test_static_resources(failures: Array[String]) -> void:
 	_expect(ResourceLoader.exists(WINDOW_MANAGER_SCRIPT) and load(WINDOW_MANAGER_SCRIPT) != null, failures, "WindowManager script should load.")
 	_expect(ResourceLoader.exists(MANAGED_WINDOW_CONTROLLER_SCRIPT) and load(MANAGED_WINDOW_CONTROLLER_SCRIPT) != null, failures, "ManagedWindowController script should load.")
 	_expect(ResourceLoader.exists(WINDOW_MANAGER_SCENE) and load(WINDOW_MANAGER_SCENE) != null, failures, "WindowManager shell scene should load.")
+	_expect(ResourceLoader.exists(SCENE_MANAGER_SCRIPT), failures, "SceneManager script should exist.")
 
 
 func _test_menu_and_bootstrap_route_to_window_manager(failures: Array[String]) -> void:
@@ -105,6 +108,17 @@ func _test_window_manager_contract(failures: Array[String]) -> void:
 	_expect(controller_source.contains("shake"), failures, "ManagedWindowController should expose a window shake helper.")
 	_expect(controller_source.contains("restore_base_rect"), failures, "ManagedWindowController should restore the authored base rect.")
 	_expect(scene_source.contains("WindowManager"), failures, "WindowManager shell scene should attach the WindowManager script.")
+
+
+func _test_scene_manager_target_window_transition_contract(failures: Array[String]) -> void:
+	var scene_manager_source := _read_text(SCENE_MANAGER_SCRIPT)
+	var game_source := _read_text(GAME_SCRIPT)
+
+	_expect(scene_manager_source.contains("target_window: Window"), failures, "SceneManager transition API should accept a target Window.")
+	_expect(scene_manager_source.contains("_get_transition_canvas_item"), failures, "SceneManager should resolve a per-window transition canvas item.")
+	_expect(scene_manager_source.contains("target_window.add_child"), failures, "SceneManager should attach target transitions inside the requested window.")
+	_expect(scene_manager_source.contains("_window_transition_items"), failures, "SceneManager should keep separate transition overlays per game window.")
+	_expect(game_source.contains("transition_start\", transition, reverse, GetWindow()"), failures, "Game stage transitions should target the current game subwindow instead of the root overlay.")
 
 
 func _test_window_bounds_manager_window_id_contract(failures: Array[String]) -> void:

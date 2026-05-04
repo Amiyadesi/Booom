@@ -81,6 +81,7 @@ func _test_stage1_prompt_dialogue_contract(failures: Array[String]) -> void:
 	var dialogue_source := _read_text(STAGE1_DIALOGUE)
 	_expect(stage_source.contains("ShowIntroKeyHints"), failures, "Stage1 should show key prompts during intro camera movement.")
 	_expect(stage_source.contains("ShowPauseHintNearPlayer"), failures, "Stage1 should show the Q pause prompt after walk_edge.")
+	_expect(stage_source.contains("CallKeyPromptHud") and stage_source.contains("HasMethod"), failures, "Stage1 should only call KeyPromptHud methods after checking the screen-space HUD exposes them.")
 	_expect(stage_source.contains("FirstPauseDialogueTitle"), failures, "Stage1 should request first_pause after the first partial-intersection pause.")
 	_expect(stage_source.contains("AfterSpikeDialogueTitle"), failures, "Stage1 should request after_spike after the spike crossing and camera return.")
 	_expect(stage_source.contains("visibility_state_changed"), failures, "Stage1 should listen to the player's main viewport visibility.")

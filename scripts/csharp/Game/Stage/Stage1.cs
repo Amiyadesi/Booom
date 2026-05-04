@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using Godot;
+using Godot.Collections;
 
 [GlobalClass]
 public partial class Stage1 : BaseStage
@@ -9,6 +10,7 @@ public partial class Stage1 : BaseStage
     private const string HelpDialogueTitle = "help";
     private const string StartDialogueTitle = "start";
     private const string WalkEdgeDialogueTitle = "walk_edge";
+    private const string PlatformTeleDialogueTitle = "platfrom_tele";
     private const string FirstPauseDialogueTitle = "first_pause";
     private const string AfterSpikeDialogueTitle = "after_spike";
     private const int MainViewportVisibilityPartial = 1;
@@ -19,10 +21,16 @@ public partial class Stage1 : BaseStage
     private const double IntroCameraSweepSeconds = 1.45;
     private const double SlowIntroSweepSeconds = 5.2;
     private const double FastIntroSweepSeconds = 0.75;
-    private const double IntroObservationFillSeconds = 1.15;
     private const double IntroStartAnimationMaxWaitSeconds = 6.25;
     private static readonly StringName FirstPauseSeenFlag = new("first_pause_seen");
     private static readonly StringName AfterSpikeSeenFlag = new("after_spike_seen");
+    private static readonly StringName PlatformTeleSeenFlag = new("platfrom_tele_seen");
+    private static readonly StringName WeaponPlatformStoryCompleteFlag = new("weapon_platform_story_complete");
+    private static readonly StringName HideAllPromptsMethod = new("hide_all_prompts");
+    private static readonly StringName ShowIntroBasicsMethod = new("show_intro_basics");
+    private static readonly StringName HideIntroBasicsMethod = new("hide_intro_basics");
+    private static readonly StringName ShowPauseHintMethod = new("show_pause_hint");
+    private static readonly StringName HidePauseHintMethod = new("hide_pause_hint");
 
     [Export]
     public bool monitor_preview_requested = false;
@@ -39,6 +47,11 @@ public partial class Stage1 : BaseStage
     private Area2D? _walkEdgeArea;
     private Area2D? _afterSpikeArea;
     private Marker2D? _aniMarkPoint;
+    private EyeObservedState? _stage1EyeState;
+    private EyeTeleportPoint? _weaponPointInside;
+    private EyeTeleportPoint? _weaponPointMiddle;
+    private EyeTeleportPoint? _weaponPointOutside;
+    private FragileObstacle2D? _fragileObstacle;
     private Node? _playerVisibility;
     private bool _walkEdgeDialogueActive;
     private bool _firstEntryDialogueActive;
@@ -49,6 +62,8 @@ public partial class Stage1 : BaseStage
     private bool _firstPauseDialogueActive;
     private bool _afterSpikeAreaReached;
     private bool _afterSpikeDialogueActive;
+    private bool _stage1EyeStoryActive;
+    private int _stage1EyeTeleportCount;
 
     public override void _Ready()
     {
@@ -61,6 +76,11 @@ public partial class Stage1 : BaseStage
         _walkEdgeArea = GetNodeOrNull<Area2D>("Mechanism/WalkEdgeArea");
         _afterSpikeArea = GetNodeOrNull<Area2D>("Mechanism/AfterSpikeArea");
         _aniMarkPoint = GetNodeOrNull<Marker2D>("AniMarkPoint");
+        _stage1EyeState = GetNodeOrNull<EyeObservedState>("Mechanism/EyeTeleportPlatform/EyeObservedState");
+        _weaponPointInside = GetNodeOrNull<EyeTeleportPoint>("Mechanism/EyeTeleportPoints/WeaponPointInside");
+        _weaponPointMiddle = GetNodeOrNull<EyeTeleportPoint>("Mechanism/EyeTeleportPoints/WeaponPointMiddle");
+        _weaponPointOutside = GetNodeOrNull<EyeTeleportPoint>("Mechanism/EyeTeleportPoints/WeaponPointOutside");
+        _fragileObstacle = GetNodeOrNull<FragileObstacle2D>("Mechanism/FragileObstacle2D");
 
         if (_walkEdgeArea != null)
         {
@@ -69,6 +89,22 @@ public partial class Stage1 : BaseStage
         if (_afterSpikeArea != null)
         {
             _afterSpikeArea.BodyEntered += OnAfterSpikeEntered;
+        }
+        if (_stage1EyeState != null)
+        {
+            var teleportedCallable = Callable.From<EyeTeleportPoint>(OnStage1EyeTeleported);
+            if (!_stage1EyeState.IsConnected("teleported", teleportedCallable))
+            {
+                _stage1EyeState.Connect("teleported", teleportedCallable);
+            }
+        }
+        if (_fragileObstacle != null)
+        {
+            var destroyedCallable = Callable.From(OnStage1FragileObstacleDestroyed);
+            if (!_fragileObstacle.IsConnected("destroyed", destroyedCallable))
+            {
+                _fragileObstacle.Connect("destroyed", destroyedCallable);
+            }
         }
 
         Connect(SignalName.dialogue_finished, Callable.From<string>(OnDialogueFinished));
@@ -86,6 +122,7 @@ public partial class Stage1 : BaseStage
             }
             ConnectPlayerTutorialSignals();
         }
+        ConfigureStage1EyePlatformStory();
         if (monitor_preview_requested)
         {
             enter_monitor_preview();
@@ -115,7 +152,7 @@ public partial class Stage1 : BaseStage
         SetPlayerCanPause(false);
         SetPlayerInputEnabled(false);
         SetPlayerGravityEnabled(false);
-        GetKeyPromptHud()?.Call("hide_all_prompts");
+        CallKeyPromptHud(HideAllPromptsMethod);
         PlacePlayerAtIntroMark();
         PrepareIntroPathCamera(0.0f);
     }
@@ -141,9 +178,9 @@ public partial class Stage1 : BaseStage
         await PlayMenuIntroSweepAsync();
         HideIntroKeyHints();
         start_observation_burst();
-        var observationFill = PlayPlayerIntroObservationFill();
+        PreparePlayerIntroObservationAnimation();
         await PlayPlayerAnimationAndWaitAsync(new StringName("start"), IntroAnimationPriority, true, IntroStartAnimationMaxWaitSeconds);
-        await WaitForOperationAsync(observationFill);
+        CompletePlayerIntroObservationAnimation();
 
         finish_intro_lock();
         if (dialogue_resource != null)
@@ -166,9 +203,9 @@ public partial class Stage1 : BaseStage
         start_observation_burst();
         await PlayIntroCameraSweepAsync();
         HideIntroKeyHints();
-        var observationFill = PlayPlayerIntroObservationFill();
+        PreparePlayerIntroObservationAnimation();
         await PlayPlayerAnimationAndWaitAsync(new StringName("start"), IntroAnimationPriority, true, IntroStartAnimationMaxWaitSeconds);
-        await WaitForOperationAsync(observationFill);
+        CompletePlayerIntroObservationAnimation();
 
         finish_intro_lock();
         if (dialogue_resource != null)
@@ -335,6 +372,8 @@ public partial class Stage1 : BaseStage
             case WalkEdgeDialogueTitle:
                 FinishWalkEdgeDialogue();
                 break;
+            case PlatformTeleDialogueTitle:
+                break;
             case FirstPauseDialogueTitle:
                 FinishFirstPauseDialogue();
                 break;
@@ -403,7 +442,7 @@ public partial class Stage1 : BaseStage
 
         _firstPauseDialogueActive = true;
         _waitingFirstPausePartial = false;
-        GetKeyPromptHud()?.Call("hide_pause_hint");
+        CallKeyPromptHud(HidePauseHintMethod);
         player?.Call("freeze");
         SetPlayerCanPause(false);
         if (dialogue_resource != null)
@@ -548,12 +587,12 @@ public partial class Stage1 : BaseStage
 
     private void ShowIntroKeyHints()
     {
-        GetKeyPromptHud()?.Call("show_intro_basics");
+        CallKeyPromptHud(ShowIntroBasicsMethod);
     }
 
     private void HideIntroKeyHints()
     {
-        GetKeyPromptHud()?.Call("hide_intro_basics");
+        CallKeyPromptHud(HideIntroBasicsMethod);
     }
 
     private void ShowPauseHintNearPlayer()
@@ -563,12 +602,120 @@ public partial class Stage1 : BaseStage
             return;
         }
 
-        GetKeyPromptHud()?.Call("show_pause_hint", player.GlobalPosition);
+        CallKeyPromptHud(ShowPauseHintMethod, player.GlobalPosition);
     }
 
-    private Node? GetKeyPromptHud()
+    private void CallKeyPromptHud(StringName method, params Variant[] args)
     {
-        return GetTree()?.GetFirstNodeInGroup("key_prompt_hud");
+        var hud = GetKeyPromptHud(method);
+        if (hud != null)
+        {
+            hud.Call(method, args);
+        }
+    }
+
+    private Node? GetKeyPromptHud(StringName requiredMethod)
+    {
+        var tree = GetTree();
+        if (tree == null)
+        {
+            return null;
+        }
+
+        foreach (var node in tree.GetNodesInGroup("key_prompt_hud"))
+        {
+            if (node is Node hud && hud.HasMethod(requiredMethod))
+            {
+                return hud;
+            }
+        }
+
+        return null;
+    }
+
+    private void ConfigureStage1EyePlatformStory()
+    {
+        _stage1EyeTeleportCount = 0;
+        if (_stage1EyeState == null)
+        {
+            return;
+        }
+
+        if (GetStageFlag(WeaponPlatformStoryCompleteFlag) || PlayerHasItem("rusty_knife"))
+        {
+            _stage1EyeStoryActive = false;
+            _stage1EyeState.clear_scripted_teleport_sequence();
+            _stage1EyeState.teleport_when_unobserved = true;
+            return;
+        }
+
+        _stage1EyeStoryActive = true;
+        _stage1EyeState.teleport_when_unobserved = true;
+        var points = new Array<EyeTeleportPoint>();
+        if (_weaponPointMiddle != null)
+        {
+            points.Add(_weaponPointMiddle);
+        }
+        if (_weaponPointInside != null)
+        {
+            points.Add(_weaponPointInside);
+        }
+
+        _stage1EyeState.set_scripted_teleport_points(points);
+        if (_weaponPointOutside != null)
+        {
+            PlaceStage1EyePlatformAtPoint(_weaponPointOutside);
+        }
+    }
+
+    private void PlaceStage1EyePlatformAtPoint(EyeTeleportPoint point)
+    {
+        if (_stage1EyeState == null)
+        {
+            return;
+        }
+
+        var target = _stage1EyeState.GetParent<Node2D>();
+        if (target == null)
+        {
+            return;
+        }
+
+        _stage1EyeState._perform_teleport(target.GlobalPosition, point.GlobalPosition);
+    }
+
+    private void OnStage1EyeTeleported(EyeTeleportPoint targetPoint)
+    {
+        if (!_stage1EyeStoryActive)
+        {
+            return;
+        }
+
+        _stage1EyeTeleportCount++;
+        if (_stage1EyeTeleportCount == 1 && !GetStageFlag(PlatformTeleSeenFlag))
+        {
+            SetStageFlag(PlatformTeleSeenFlag);
+            if (dialogue_resource != null)
+            {
+                EmitSignal(SignalName.dialogue_requested, dialogue_resource, PlatformTeleDialogueTitle);
+            }
+        }
+
+        if (targetPoint == _weaponPointInside && _stage1EyeState != null)
+        {
+            _stage1EyeState.teleport_when_unobserved = false;
+        }
+    }
+
+    private void OnStage1FragileObstacleDestroyed()
+    {
+        _stage1EyeStoryActive = false;
+        SetStageFlag(WeaponPlatformStoryCompleteFlag);
+        if (_stage1EyeState != null)
+        {
+            _stage1EyeState.clear_scripted_teleport_sequence();
+            _stage1EyeState.teleport_when_unobserved = true;
+        }
     }
 
     private void SetPlayerStageIntroLogicLocked(bool locked, bool allowAnimation)
@@ -587,22 +734,30 @@ public partial class Stage1 : BaseStage
         }
     }
 
-    private GodotObject? PlayPlayerIntroObservationFill()
+    private void PreparePlayerIntroObservationAnimation()
     {
         if (player == null)
         {
-            return null;
+            return;
         }
 
         SetPlayerStageIntroLogicLocked(true, true);
-        if (player.HasMethod("show_intro_observation_meter"))
+        if (player.HasMethod("prepare_intro_observation_animation"))
+        {
+            player.Call("prepare_intro_observation_animation");
+        }
+        else if (player.HasMethod("show_intro_observation_meter"))
         {
             player.Call("show_intro_observation_meter");
         }
+    }
 
-        return player.HasMethod("play_intro_observation_fill")
-            ? player.Call("play_intro_observation_fill", IntroObservationFillSeconds).AsGodotObject()
-            : null;
+    private void CompletePlayerIntroObservationAnimation()
+    {
+        if (player?.HasMethod("complete_intro_observation_animation") == true)
+        {
+            player.Call("complete_intro_observation_animation");
+        }
     }
 
     private void RestorePlayerCanvasLayers()
@@ -614,19 +769,6 @@ public partial class Stage1 : BaseStage
         else
         {
             SetPlayerCanvasLayersVisible(true);
-        }
-    }
-
-    private async Task WaitForOperationAsync(GodotObject? operation)
-    {
-        if (operation is GodotAsyncOperation asyncOperation && asyncOperation.IsCompleted)
-        {
-            return;
-        }
-
-        if (operation != null && operation.HasSignal("completed"))
-        {
-            await ToSignal(operation, "completed");
         }
     }
 
@@ -678,6 +820,11 @@ public partial class Stage1 : BaseStage
     private bool GetStageFlag(StringName flag)
     {
         return GdAccess.LevelModule?.Call("get_stage_flag", StageLevelId, flag, false).AsBool() == true;
+    }
+
+    private static bool PlayerHasItem(string itemId)
+    {
+        return GdAccess.PlayerModule?.Call("has_item", itemId).AsBool() == true;
     }
 
     private void SetStageFlag(StringName flag)

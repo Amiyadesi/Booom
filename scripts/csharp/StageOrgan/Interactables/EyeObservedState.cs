@@ -32,6 +32,9 @@ public partial class EyeObservedState : Node2D
     [Export] public float laser_stasis_duration = 0.0f;
     [Export] public bool laser_force_eye_open = true;
 
+    [ExportGroup("Scripted Teleport")]
+    [Export] public Array<EyeTeleportPoint> scripted_teleport_points = new();
+
     private Node2D? _target;
     private Node? _visibility;
     private bool _isObserved = true;
@@ -45,6 +48,7 @@ public partial class EyeObservedState : Node2D
     private bool _isInStasis;
     private bool _teleportInFlight;
     private Color _lastLaserColor = new(0.2f, 0.95f, 1.0f, 0.92f);
+    private int _scriptedTeleportIndex;
 
     public override void _Ready()
     {
@@ -123,6 +127,22 @@ public partial class EyeObservedState : Node2D
     public bool is_pending_teleport() => _pendingTeleport;
     public bool is_in_stasis() => _isInStasis;
 
+    public void set_scripted_teleport_points(Array<EyeTeleportPoint> points)
+    {
+        scripted_teleport_points = points;
+        _scriptedTeleportIndex = 0;
+        _pendingTeleport = false;
+        _pointPool.Clear();
+    }
+
+    public void clear_scripted_teleport_sequence()
+    {
+        scripted_teleport_points.Clear();
+        _scriptedTeleportIndex = 0;
+        _pendingTeleport = false;
+        _pointPool.Clear();
+    }
+
     public void _on_visibility_state_changed(int state, int previousState)
     {
         var nextObserved = state != VisibilityNone;
@@ -171,7 +191,7 @@ public partial class EyeObservedState : Node2D
             return;
         }
 
-        var point = _find_unobserved_teleport_point_from_pool();
+        var point = _find_teleport_point_from_pool();
         if (point == null)
         {
             if (!_pendingTeleport)
@@ -194,6 +214,17 @@ public partial class EyeObservedState : Node2D
 
     public EyeTeleportPoint? _find_unobserved_teleport_point_from_pool()
     {
+        return _find_teleport_point_from_pool();
+    }
+
+    public EyeTeleportPoint? _find_teleport_point_from_pool()
+    {
+        var scriptedPoint = TakeScriptedTeleportPoint();
+        if (scriptedPoint != null)
+        {
+            return scriptedPoint;
+        }
+
         if (_pointPool.Count == 0)
         {
             var allPoints = _find_teleport_points();
@@ -206,18 +237,55 @@ public partial class EyeObservedState : Node2D
             ShufflePointPool();
         }
 
-        while (_pointPool.Count > 0)
+        if (_pointPool.Count > 0)
         {
-            var index = _pointPool.Count - 1;
-            var chosen = _pointPool[index];
-            _pointPool.RemoveAt(index);
-            if (_is_point_fully_outside_main_viewport(chosen))
+            for (var index = _pointPool.Count - 1; index >= 0; index--)
             {
-                return chosen;
+                var candidate = _pointPool[index];
+                if (_pointPool.Count > 1 && IsCurrentTargetPoint(candidate))
+                {
+                    continue;
+                }
+
+                _pointPool.RemoveAt(index);
+                return candidate;
+            }
+
+            var fallback = _pointPool[^1];
+            _pointPool.RemoveAt(_pointPool.Count - 1);
+            return fallback;
+        }
+
+        return null;
+    }
+
+    private EyeTeleportPoint? TakeScriptedTeleportPoint()
+    {
+        while (_scriptedTeleportIndex < scripted_teleport_points.Count)
+        {
+            var point = scripted_teleport_points[_scriptedTeleportIndex];
+            _scriptedTeleportIndex++;
+            if (IsTeleportPointUsable(point))
+            {
+                return point;
             }
         }
 
         return null;
+    }
+
+    private bool IsTeleportPointUsable(EyeTeleportPoint? point)
+    {
+        return point != null
+            && GodotObject.IsInstanceValid(point)
+            && (teleport_point_id.IsEmpty || point.point_id == teleport_point_id);
+    }
+
+    private bool IsCurrentTargetPoint(EyeTeleportPoint? point)
+    {
+        return point != null
+            && _target != null
+            && point.GlobalPosition.DistanceSquaredTo(_target.GlobalPosition) <= 1.0f;
     }
 
     public EyeTeleportPoint? _find_teleport_point()
@@ -228,21 +296,8 @@ public partial class EyeObservedState : Node2D
 
     public EyeTeleportPoint? _find_unobserved_teleport_point()
     {
-        var candidates = new List<EyeTeleportPoint>();
-        foreach (var point in _find_teleport_points())
-        {
-            if (_is_point_fully_outside_main_viewport(point))
-            {
-                candidates.Add(point);
-            }
-        }
-
-        if (candidates.Count == 0)
-        {
-            return null;
-        }
-
-        return candidates[_rng.RandiRange(0, candidates.Count - 1)];
+        var points = _find_teleport_points();
+        return points.Count == 0 ? null : points[_rng.RandiRange(0, points.Count - 1)];
     }
 
     public Array<EyeTeleportPoint> _find_teleport_points()
@@ -423,6 +478,11 @@ public partial class EyeObservedState : Node2D
             {
                 node2d.GlobalPosition += delta;
             }
+        }
+
+        if (_visibility?.HasMethod("force_refresh") == true)
+        {
+            _visibility.CallDeferred("force_refresh");
         }
     }
 

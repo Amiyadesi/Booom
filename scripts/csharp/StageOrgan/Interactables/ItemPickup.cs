@@ -12,11 +12,27 @@ public partial class ItemPickup : Area2D
     [Export]
     public Sprite2D? show_image;
 
+    [ExportGroup("Persistence")]
+    [Export]
+    public bool hide_when_item_owned = true;
+
+    [Export]
+    public int persistence_stage_id = 0;
+
+    [Export]
+    public StringName collected_flag = new("");
+
     private bool _inRange;
     private bool _collected;
 
     public override void _Ready()
     {
+        if (IsAlreadyCollected())
+        {
+            HideCollectedPickup();
+            return;
+        }
+
         BodyEntered += _on_body_entered;
         BodyExited += _on_body_exited;
     }
@@ -70,6 +86,7 @@ public partial class ItemPickup : Area2D
             GdAccess.PlayerModule?.Call("add_item", item_id, 1);
         }
 
+        PersistCollectedFlag();
         RequestStageDialogue(dialogue_title);
         QueueFree();
     }
@@ -87,7 +104,7 @@ public partial class ItemPickup : Area2D
         }
 
         var currentStage = FindStageDialogueEmitter();
-        if (currentStage == null || !HasProperty(currentStage, "dialogue_resource"))
+        if (currentStage == null)
         {
             return;
         }
@@ -97,16 +114,6 @@ public partial class ItemPickup : Area2D
 
     private Node? FindStageDialogueEmitter()
     {
-        var currentScene = GetTree()?.CurrentScene;
-        if (currentScene != null && HasProperty(currentScene, "current_stage"))
-        {
-            var currentStage = currentScene.Get("current_stage").AsGodotObject() as Node;
-            if (currentStage != null && currentStage.HasSignal("dialogue_requested"))
-            {
-                return currentStage;
-            }
-        }
-
         for (Node? node = this; node != null; node = node.GetParent())
         {
             if (node.HasSignal("dialogue_requested"))
@@ -118,16 +125,50 @@ public partial class ItemPickup : Area2D
         return null;
     }
 
-    private static bool HasProperty(GodotObject obj, string propertyName)
+    private bool IsAlreadyCollected()
     {
-        foreach (var property in obj.GetPropertyList())
+        if (hide_when_item_owned && !string.IsNullOrEmpty(item_id))
         {
-            if (property.ContainsKey("name") && property["name"].AsString() == propertyName)
+            var playerModule = GdAccess.PlayerModule;
+            if (playerModule != null && playerModule.Call("has_item", item_id).AsBool())
             {
                 return true;
             }
         }
 
-        return false;
+        var levelModule = GdAccess.LevelModule;
+        return levelModule != null
+            && levelModule.Call("get_stage_flag", ResolvePersistenceStageId(), ResolveCollectedFlag(), false).AsBool();
+    }
+
+    private void PersistCollectedFlag()
+    {
+        GdAccess.LevelModule?.Call("set_stage_flag", ResolvePersistenceStageId(), ResolveCollectedFlag(), true);
+    }
+
+    private int ResolvePersistenceStageId()
+    {
+        return persistence_stage_id > 0 ? persistence_stage_id : GdAccess.GetCurrentLevelId();
+    }
+
+    private StringName ResolveCollectedFlag()
+    {
+        if (!collected_flag.IsEmpty)
+        {
+            return collected_flag;
+        }
+
+        var stableId = string.IsNullOrEmpty(item_id) ? Name.ToString() : item_id;
+        return new StringName($"pickup_{stableId}_collected");
+    }
+
+    private void HideCollectedPickup()
+    {
+        _collected = true;
+        _inRange = false;
+        show_image?.Hide();
+        Monitoring = false;
+        Monitorable = false;
+        QueueFree();
     }
 }
