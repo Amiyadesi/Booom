@@ -9,6 +9,7 @@ public partial class ElectricFlicker2D : Node2D
     [Export] public PackedScene? burst_particles_scene;
     [Export] public PackedScene? observation_burst_scene;
     [Export] public NodePath burst_anchor_path = new("");
+    [Export] public NodePath observation_anchor_path = new("");
     [Export(PropertyHint.Range, "0.02,1.0,0.01,suffix:s")] public float pulse_interval = 0.055f;
     [Export(PropertyHint.Range, "0.0,8.0,0.05")] public float min_energy = 0.15f;
     [Export(PropertyHint.Range, "0.0,8.0,0.05")] public float max_energy = 1.55f;
@@ -65,9 +66,10 @@ public partial class ElectricFlicker2D : Node2D
 
     public void emit_burst()
     {
-        SpawnParticles(burst_particles_scene, GlobalPosition);
-        var anchor = !burst_anchor_path.IsEmpty ? GetNodeOrNull<Node2D>(burst_anchor_path) : null;
-        SpawnParticles(observation_burst_scene, anchor?.GlobalPosition ?? GlobalPosition);
+        var burstAnchor = !burst_anchor_path.IsEmpty ? GetNodeOrNull<Node2D>(burst_anchor_path) : null;
+        var observationAnchor = !observation_anchor_path.IsEmpty ? GetNodeOrNull<Node2D>(observation_anchor_path) : null;
+        SpawnParticles(burst_particles_scene, burstAnchor?.GlobalPosition ?? GlobalPosition);
+        SpawnParticles(observation_burst_scene, observationAnchor?.GlobalPosition ?? burstAnchor?.GlobalPosition ?? GlobalPosition);
     }
 
     private void CacheLights()

@@ -17,10 +17,12 @@ public partial class Stage1 : BaseStage
     private const int FollowCameraPriority = 10;
     private const int IntroCameraPriority = 30;
     private const double IntroCameraSweepSeconds = 1.45;
-    private const double SlowIntroSweepSeconds = 2.35;
-    private const double FastIntroSweepSeconds = 0.55;
+    private const double SlowIntroSweepSeconds = 5.2;
+    private const double FastIntroSweepSeconds = 0.75;
     private const double IntroElectricSeconds = 1.9;
     private const double IntroObservationFillSeconds = 1.15;
+    private const double HelpDialogueMaxWaitSeconds = 8.0;
+    private const double IntroStartAnimationMaxWaitSeconds = 6.25;
     private static readonly StringName FirstPauseSeenFlag = new("first_pause_seen");
     private static readonly StringName AfterSpikeSeenFlag = new("after_spike_seen");
 
@@ -43,6 +45,7 @@ public partial class Stage1 : BaseStage
     private Node? _playerVisibility;
     private bool _walkEdgeDialogueActive;
     private bool _firstEntryDialogueActive;
+    private bool _helpDialogueActive;
     private bool _menuIntroStarted;
     private bool _pauseTutorialArmed;
     private bool _waitingFirstPausePartial;
@@ -110,6 +113,7 @@ public partial class Stage1 : BaseStage
         monitor_preview_requested = false;
         _menuIntroStarted = false;
         _firstEntryDialogueActive = false;
+        _helpDialogueActive = false;
         SetPlayerStageIntroLogicLocked(true, false);
         SetPlayerCanvasLayersVisible(false);
         SetPlayerCanPause(false);
@@ -129,6 +133,7 @@ public partial class Stage1 : BaseStage
 
         _menuIntroStarted = true;
         _firstEntryDialogueActive = true;
+        _helpDialogueActive = false;
         SetPlayerStageIntroLogicLocked(true, false);
         SetPlayerCanvasLayersVisible(false);
         SetPlayerCanPause(false);
@@ -141,15 +146,7 @@ public partial class Stage1 : BaseStage
         HideIntroKeyHints();
         start_observation_burst();
         var observationFill = PlayPlayerIntroObservationFill();
-
-        if (PlayPlayerAnimation(new StringName("start"), IntroAnimationPriority, true))
-        {
-            var animationComponent = GetPlayerAnimationComponent();
-            if (animationComponent != null)
-            {
-                await ToSignal(animationComponent, "animation_finished");
-            }
-        }
+        await PlayPlayerAnimationAndWaitAsync(new StringName("start"), IntroAnimationPriority, true, IntroStartAnimationMaxWaitSeconds);
         await WaitForOperationAsync(observationFill);
 
         finish_intro_lock();
@@ -174,15 +171,7 @@ public partial class Stage1 : BaseStage
         await PlayIntroCameraSweepAsync();
         HideIntroKeyHints();
         var observationFill = PlayPlayerIntroObservationFill();
-
-        if (PlayPlayerAnimation(new StringName("start"), IntroAnimationPriority, true))
-        {
-            var animationComponent = GetPlayerAnimationComponent();
-            if (animationComponent != null)
-            {
-                await ToSignal(animationComponent, "animation_finished");
-            }
-        }
+        await PlayPlayerAnimationAndWaitAsync(new StringName("start"), IntroAnimationPriority, true, IntroStartAnimationMaxWaitSeconds);
         await WaitForOperationAsync(observationFill);
 
         finish_intro_lock();
@@ -206,6 +195,7 @@ public partial class Stage1 : BaseStage
     {
         SetPlayerStageIntroLogicLocked(false, true);
         RestorePlayerCanvasLayers();
+        ReleasePlayerAnimationPriority(IntroAnimationPriority);
         SetPlayerGravityEnabled(true);
         SetPlayerInputEnabled(false);
         SetPlayerCanPause(false);
@@ -251,10 +241,7 @@ public partial class Stage1 : BaseStage
             .SetEase(Tween.EaseType.InOut);
         await ToSignal(slowTween, Tween.SignalName.Finished);
 
-        if (dialogue_resource != null)
-        {
-            EmitSignal(SignalName.dialogue_requested, dialogue_resource, HelpDialogueTitle);
-        }
+        await RequestHelpDialogueAndWaitAsync();
 
         var fastTween = CreateTween();
         fastTween.TweenProperty(_introPathFollow, "progress_ratio", 1.0f, FastIntroSweepSeconds)
@@ -344,6 +331,9 @@ public partial class Stage1 : BaseStage
     {
         switch (title)
         {
+            case HelpDialogueTitle:
+                _helpDialogueActive = false;
+                break;
             case StartDialogueTitle:
                 FinishFirstEntryDialogue();
                 break;
@@ -479,6 +469,70 @@ public partial class Stage1 : BaseStage
     private bool PlayPlayerAnimation(StringName animationName, int priority, bool force)
     {
         return GetPlayerAnimationComponent()?.Call("play", animationName, priority, force).AsBool() == true;
+    }
+
+    private async Task RequestHelpDialogueAndWaitAsync()
+    {
+        if (dialogue_resource == null)
+        {
+            return;
+        }
+
+        _helpDialogueActive = true;
+        EmitSignal(SignalName.dialogue_requested, dialogue_resource, HelpDialogueTitle);
+        var elapsed = 0.0;
+        while (_helpDialogueActive && elapsed < HelpDialogueMaxWaitSeconds)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            elapsed += GetProcessDeltaTime();
+        }
+
+        _helpDialogueActive = false;
+    }
+
+    private async Task PlayPlayerAnimationAndWaitAsync(StringName animationName, int priority, bool force, double maxWaitSeconds)
+    {
+        var animationComponent = GetPlayerAnimationComponent();
+        if (animationComponent == null)
+        {
+            return;
+        }
+
+        var finished = false;
+        var finishedCallable = Callable.From<StringName>(finishedName =>
+        {
+            if (finishedName == animationName)
+            {
+                finished = true;
+            }
+        });
+        animationComponent.Connect("animation_finished", finishedCallable);
+
+        var played = animationComponent.Call("play", animationName, priority, force).AsBool();
+        if (played)
+        {
+            var elapsed = 0.0;
+            while (!finished && elapsed < maxWaitSeconds)
+            {
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                elapsed += GetProcessDeltaTime();
+            }
+        }
+
+        if (GodotObject.IsInstanceValid(animationComponent)
+            && animationComponent.IsConnected("animation_finished", finishedCallable))
+        {
+            animationComponent.Disconnect("animation_finished", finishedCallable);
+        }
+    }
+
+    private void ReleasePlayerAnimationPriority(int priority)
+    {
+        var animationComponent = GetPlayerAnimationComponent();
+        if (animationComponent?.HasMethod("release_priority") == true)
+        {
+            animationComponent.Call("release_priority", priority);
+        }
     }
 
     private GodotObject? GetPlayerAnimationComponent()

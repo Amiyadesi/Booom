@@ -66,6 +66,7 @@ func _test_bootstrap_and_window_manager_menu_flag(failures: Array[String]) -> vo
 	_expect(window_source.contains("_gameInstance.Set(\"start_with_menu\", start_with_menu)"), failures, "WindowManager should pass start_with_menu into Game before adding it.")
 	_expect(window_source.contains("Mode = Window.ModeEnum.Windowed"), failures, "WindowManager should keep the menu-backed game window as a native windowed child.")
 	_expect(window_source.contains("Borderless = false"), failures, "WindowManager should start the menu-backed game as a normal draggable child window.")
+	_expect(window_source.contains("Unresizable = true"), failures, "WindowManager should prevent manual resizing of the initial game window.")
 	_expect(window_source.contains("var initialSize = game_window_size"), failures, "WindowManager should use the base game size even for menu preview.")
 	_expect(window_source.contains("_center_position_for_size(initialSize)"), failures, "WindowManager should initially center the menu-backed game window.")
 
@@ -96,6 +97,9 @@ func _test_stage1_monitor_intro_contract(failures: Array[String]) -> void:
 	_expect(stage_source.contains("SlowIntroSweepSeconds"), failures, "Stage1 should separate the slow monitor sweep duration.")
 	_expect(stage_source.contains("FastIntroSweepSeconds"), failures, "Stage1 should separate the fast push-in duration.")
 	_expect(stage_source.contains("EmitSignal(SignalName.dialogue_requested, dialogue_resource, HelpDialogueTitle)"), failures, "Stage1 should emit help dialogue while the camera moves.")
+	_expect(stage_source.contains("RequestHelpDialogueAndWaitAsync"), failures, "Stage1 should wait for the help dialogue before the fast push-in and observation burst.")
+	_expect(stage_source.contains("PlayPlayerAnimationAndWaitAsync"), failures, "Stage1 should wait for the authored start animation with a bounded helper.")
+	_expect(stage_source.contains("ReleasePlayerAnimationPriority"), failures, "Stage1 should release INTRO animation priority after the intro lock.")
 	_expect(stage_scene.contains("IntroHelpMarker"), failures, "Stage1 should expose an authored marker for the help trigger.")
 	_expect(stage_scene.contains("ForegroundDust"), failures, "Stage1 should contain fixed foreground dust particles.")
 	_expect(stage_scene.contains("stage_foreground_dust_particles.tscn"), failures, "Stage1 should instance the adjustable foreground dust scene.")

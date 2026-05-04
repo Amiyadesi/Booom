@@ -69,7 +69,7 @@ public partial class WindowManager : Node
             Mode = Window.ModeEnum.Windowed,
             Borderless = false,
             AlwaysOnTop = true,
-            Unresizable = false,
+            Unresizable = true,
             MaximizeDisabled = true,
             MinimizeDisabled = false,
             TransparentBg = false,

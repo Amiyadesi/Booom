@@ -93,6 +93,7 @@ func _test_window_manager_contract(failures: Array[String]) -> void:
 	_expect(source.contains("get_window_by_id"), failures, "WindowManager should expose windows by id.")
 	_expect(source.contains("get_controller_by_id"), failures, "WindowManager should expose controllers by id.")
 	_expect(source.contains("new Window"), failures, "WindowManager should create the game subwindow as a Window node.")
+	_expect(source.contains("Unresizable = true"), failures, "WindowManager should prevent manual resizing of the managed game window.")
 	_expect(source.contains("canvas_item_default_texture_filter"), failures, "WindowManager should force managed subwindow viewports to Nearest texture filtering.")
 	_expect(source.contains("CloseRequested"), failures, "WindowManager should wire native window close requests.")
 	_expect(source.contains("instantiate_game_window"), failures, "WindowManager should have a focused game-window creation path.")

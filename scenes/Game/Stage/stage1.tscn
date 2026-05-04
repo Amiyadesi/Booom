@@ -663,6 +663,8 @@ script = ExtResource("18_flicker")
 light_paths = [NodePath("../PointLight2D"), NodePath("../PointLight2D2")]
 burst_particles_scene = ExtResource("19_electric")
 observation_burst_scene = ExtResource("20_observe")
+burst_anchor_path = NodePath("../PointLight2D2")
+observation_anchor_path = NodePath("../../AniMarkPoint")
 
 [node name="ForegroundDust" parent="." unique_id=1122553224 instance=ExtResource("22_dust")]
 position = Vector2(877, 309)

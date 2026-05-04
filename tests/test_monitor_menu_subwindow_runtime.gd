@@ -46,6 +46,7 @@ func _run() -> void:
 		_expect(monitor_layer.get_window() == game_window, failures, "The monitor menu HUD should render in the managed game subwindow, not the root overlay.")
 	_expect(game_window.mode == Window.MODE_WINDOWED, failures, "The monitor menu subwindow should stay Windowed.")
 	_expect(not game_window.borderless, failures, "The monitor menu subwindow should start as a normal draggable game window.")
+	_expect(game_window.unresizable, failures, "The initial game subwindow should block manual resizing.")
 	_expect(game_window.size == Vector2i(1280, 720), failures, "The monitor menu should start at the base game size instead of screen-cover size.")
 	_expect(game_window != root.get_window(), failures, "The monitor menu should not be rendered in the root window.")
 
