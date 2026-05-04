@@ -14,6 +14,8 @@ class_name Stage2BossArena
 # =============================================================================
 
 signal boss_defeated
+signal boss_death_started
+signal boss_fall_started
 signal arena_walls_opened
 signal camera_pause_sealed(duration: float)
 
@@ -50,6 +52,7 @@ func _ready() -> void:
 	if boss != null:
 		boss.health_changed.connect(_on_boss_health_changed)
 		boss.phase_changed.connect(_on_boss_phase_changed)
+		boss.boss_death_started.connect(_on_boss_death_started)
 		boss.boss_defeated.connect(_on_boss_defeated)
 		boss.phase3_arena_open_requested.connect(_on_phase3_arena_open_requested)
 		boss.camera_pause_seal_requested.connect(_on_camera_pause_seal_requested)
@@ -115,6 +118,10 @@ func _on_boss_phase_changed(phase: int) -> void:
 		_:
 			boss_health_bar.modulate = Color(0.82, 0.7, 1.0, 1.0)
 			_begin_phase3_chase()
+
+
+func _on_boss_death_started() -> void:
+	boss_death_started.emit()
 
 
 func _set_boss_bg_visible(visible: bool, immediate: bool = false) -> void:
@@ -261,6 +268,7 @@ func get_phase3_respawn_position(player_node: Node = null) -> Vector2:
 
 func _play_boss_fall_sequence() -> void:
 	_phase3_active = false
+	boss_fall_started.emit()
 	if phase3_chase_platform_spawner != null and phase3_chase_platform_spawner.has_method("deactivate"):
 		phase3_chase_platform_spawner.call("deactivate")
 

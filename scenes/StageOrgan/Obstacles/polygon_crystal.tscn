@@ -1,13 +1,24 @@
 [gd_scene format=3 uid="uid://beesfkpgfsl1d"]
 
-[ext_resource type="Script" path="res://scenes/StageOrgan/Obstacles/polygon_crystal.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://el47o0erkvo" path="res://scenes/StageOrgan/Obstacles/polygon_crystal.gd" id="1_script"]
 [ext_resource type="Script" uid="uid://dp66ds17cm8so" path="res://scenes/CoreOrgan/Visibility/main_viewport_visibility_2d.gd" id="2_visibility"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_crystal"]
+radius = 40.0
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
 blend_mode = 1
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_crystal"]
-radius = 40.0
+[sub_resource type="Gradient" id="Gradient_crystal_light"]
+colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_crystal_light"]
+gradient = SubResource("Gradient_crystal_light")
+width = 192
+height = 192
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
 
 [sub_resource type="Curve" id="Curve_particles"]
 _data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
@@ -27,36 +38,42 @@ scale_max = 0.18
 scale_curve = SubResource("CurveTexture_particles")
 color = Color(1, 0.28, 0.9, 0.95)
 
-[node name="PolygonCrystal" type="Area2D"]
+[node name="PolygonCrystal" type="Area2D" unique_id=1973975701]
 collision_layer = 16
 collision_mask = 4
 script = ExtResource("1_script")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1165414141]
 shape = SubResource("CircleShape2D_crystal")
 
-[node name="Shell" type="Polygon2D" parent="."]
+[node name="Shell" type="Polygon2D" parent="." unique_id=871976553]
 color = Color(0.38, 0.16, 0.8, 0.9)
 polygon = PackedVector2Array(0, -42, 28, -24, 42, 7, 19, 38, -19, 38, -42, 7, -28, -24)
 
-[node name="Core" type="Polygon2D" parent="."]
+[node name="Core" type="Polygon2D" parent="." unique_id=1554628880]
 material = SubResource("CanvasItemMaterial_add")
 color = Color(1, 0.18, 0.72, 0.95)
 polygon = PackedVector2Array(0, -21, 18, -4, 11, 19, -11, 19, -18, -4)
 
-[node name="Glint" type="Line2D" parent="."]
+[node name="Glint" type="Line2D" parent="." unique_id=998958233]
 material = SubResource("CanvasItemMaterial_add")
 points = PackedVector2Array(-26, -8, 26, 8)
 width = 3.0
 default_color = Color(1, 1, 1, 0.55)
 
-[node name="MainViewportVisibility2D" type="Node2D" parent="."]
+[node name="MainViewportVisibility2D" type="Node2D" parent="." unique_id=537778803]
 script = ExtResource("2_visibility")
 rect = Rect2(-44, -44, 88, 88)
 
-[node name="BreakParticles" type="GPUParticles2D" parent="."]
+[node name="BreakParticles" type="GPUParticles2D" parent="." unique_id=990165671]
 emitting = false
 amount = 28
 lifetime = 0.55
 one_shot = true
 process_material = SubResource("ParticleProcessMaterial_break")
+
+[node name="PointLight2D" type="PointLight2D" parent="." unique_id=221501584]
+color = Color(0.72, 0.25, 1, 1)
+energy = 0.52
+texture = SubResource("GradientTexture2D_crystal_light")
+texture_scale = 1.05

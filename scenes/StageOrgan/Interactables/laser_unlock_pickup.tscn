@@ -5,6 +5,17 @@
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_glow"]
 blend_mode = 1
 
+[sub_resource type="Gradient" id="Gradient_pickup_light"]
+colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_pickup_light"]
+gradient = SubResource("Gradient_pickup_light")
+width = 192
+height = 192
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
 [sub_resource type="CircleShape2D" id="CircleShape2D_pickup"]
 radius = 42.0
 
@@ -17,6 +28,12 @@ script = ExtResource("1_script")
 shape = SubResource("CircleShape2D_pickup")
 
 [node name="VisualRoot" type="Node2D" parent="."]
+
+[node name="UnlockPointLight" type="PointLight2D" parent="VisualRoot"]
+color = Color(0.42, 0.94, 1, 1)
+energy = 0.72
+texture = SubResource("GradientTexture2D_pickup_light")
+texture_scale = 1.15
 
 [node name="Halo" type="Polygon2D" parent="VisualRoot"]
 material = SubResource("CanvasItemMaterial_glow")

@@ -61,16 +61,6 @@ shape = SubResource("RectangleShape2D_wall_horizontal")
 color = Color(0.06, 0.07, 0.09, 1)
 polygon = PackedVector2Array(-640, -16, 640, -16, 640, 16, -640, 16)
 
-[node name="Floor" type="StaticBody2D" parent="Bounds" unique_id=954243594]
-position = Vector2(640, 704)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Bounds/Floor" unique_id=473526413]
-shape = SubResource("RectangleShape2D_wall_horizontal")
-
-[node name="Visual" type="Polygon2D" parent="Bounds/Floor" unique_id=96256021]
-color = Color(0.06, 0.07, 0.09, 1)
-polygon = PackedVector2Array(-640, -16, 640, -16, 640, 16, -640, 16)
-
 [node name="LeftWall" type="StaticBody2D" parent="Bounds" unique_id=618149220]
 position = Vector2(16, 360)
 
@@ -316,14 +306,14 @@ show_percentage = false
 process_mode = 4
 visible = false
 position = Vector2(720, 664)
-door_id = &"stage2_exit"
+door_id = &"stage2_end"
 target_stage_id = 3
-target_door_id = &"stage3_entry"
+target_door_id = &"stage3_enter"
 spawn_offset = Vector2(0, -76)
 
 [node name="BgLayer" type="CanvasLayer" parent="." unique_id=1858466577]
-visible = false
 layer = -10
+visible = false
 
 [node name="BgRect" type="ColorRect" parent="BgLayer" unique_id=446458431]
 material = SubResource("ShaderMaterial_usap5")

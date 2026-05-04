@@ -157,6 +157,8 @@ public partial class LaserBeam2D : Area2D
     private GpuParticles2D? _muzzleStreamParticles;
     private GpuParticles2D? _edgeImpactParticles;
     private GpuParticles2D? _clashParticles;
+    private PointLight2D? _muzzleLight;
+    private PointLight2D? _impactLight;
 
     public override void _Ready()
     {
@@ -169,6 +171,8 @@ public partial class LaserBeam2D : Area2D
         _muzzleStreamParticles = GetNodeOrNull<GpuParticles2D>("MuzzleStreamParticles");
         _edgeImpactParticles = GetNodeOrNull<GpuParticles2D>("EdgeImpactParticles");
         _clashParticles = GetNodeOrNull<GpuParticles2D>("ClashParticles");
+        _muzzleLight = GetNodeOrNull<PointLight2D>("MuzzleLight");
+        _impactLight = GetNodeOrNull<PointLight2D>("ImpactLight");
 
         ApplyTeamCollisionMask();
         ApplyVisualColors();
@@ -609,6 +613,14 @@ public partial class LaserBeam2D : Area2D
             _clashParticles.Position = localEnd;
             _clashParticles.Rotation = beamAngle + Mathf.Pi;
         }
+        if (_muzzleLight != null)
+        {
+            _muzzleLight.Position = localStart;
+        }
+        if (_impactLight != null)
+        {
+            _impactLight.Position = localEnd;
+        }
     }
 
     private void UpdateImpactFx(float delta)
@@ -732,6 +744,16 @@ public partial class LaserBeam2D : Area2D
         if (_glowLineFar != null)
         {
             _glowLineFar.DefaultColor = ColorWithAlphaFactor(beam_color, glow_far_alpha * alphaMultiplier);
+        }
+        if (_muzzleLight != null)
+        {
+            _muzzleLight.Color = new Color(beam_color.R, beam_color.G, beam_color.B, 1.0f);
+            _muzzleLight.Energy = 0.58f * alphaMultiplier;
+        }
+        if (_impactLight != null)
+        {
+            _impactLight.Color = new Color(beam_color.R, beam_color.G, beam_color.B, 1.0f);
+            _impactLight.Energy = _active || _isClosing ? 0.38f * alphaMultiplier : 0.0f;
         }
     }
 

@@ -1,19 +1,55 @@
+using System.Threading.Tasks;
 using Godot;
 
 [GlobalClass]
 public partial class Stage2 : BaseStage
 {
+    private const int StageLevelId = 2;
+    private const string T01Opening = "stage2_t01_opening";
+    private const string T02LaserMemory = "stage2_t02_laser_memory";
+    private const string T03TunnelEntrance = "stage2_t03_tunnel_entrance";
+    private const string T04CrystalFirst = "stage2_t04_crystal_first";
+    private const string T05CrystalMemory = "stage2_t05_crystal_memory";
+    private const string T06CrystalDestroyed = "stage2_t06_crystal_destroyed";
+    private const string T07BossEntrance = "stage2_t07_boss_entrance";
+    private const string T08BossPre = "stage2_t08_boss_pre";
+    private const string T09BossFall = "stage2_t09_boss_fall";
+    private const string D01Death4Encourage = "stage2_d01_death4_encourage";
+    private const string D01Death5Encourage = "stage2_d01_death5_encourage";
+    private const string D03BossVictoryPride = "stage2_d03_boss_victory_pride";
+    private const string StageDeathCountFlag = "stage2_death_count";
+    private const string DeathSnarkCountFlag = "stage2_d02_death_snark_count";
+    private const float DeathSnarkChance = 0.4f;
+
+    private static readonly string[] DeathSnarkTitles =
+    {
+        "stage2_d02_death_snark_01",
+        "stage2_d02_death_snark_02",
+        "stage2_d02_death_snark_03",
+    };
+
+    private readonly RandomNumberGenerator _rng = new();
     private Node? _phantomCamera2D;
     private Node? _bossArena;
     private Node? _laserUnlockPickup;
     private bool _triggerConnected;
+    private bool _dialogueTriggersConnected;
     private bool _laserUnlockConnected;
+    private bool _crystalSignalsConnected;
+    private bool _bossArenaSignalsConnected;
+    private bool _playerDeathConnected;
+    private bool _bossSequenceStarted;
+    private bool _bossPreDialogueActive;
+    private bool _deathDialogueCheckRunning;
 
     public override void _Ready()
     {
         _phantomCamera2D = GetNodeOrNull<Node>("CameraZone/PhantomCamera2D");
         _bossArena = GetNodeOrNull<Node>("Stage2BossArena");
         _laserUnlockPickup = GetNodeOrNull<Node>("Mechanism/LaserUnlockPickup");
+        _rng.Randomize();
+        ConnectDialogueTriggers();
+        Connect(SignalName.dialogue_finished, Callable.From<string>(OnDialogueFinished));
     }
 
     public override void enter(StringName spawnDoorId, bool restoreSavedPosition)
@@ -30,7 +66,10 @@ public partial class Stage2 : BaseStage
         }
 
         RegisterPhase3RespawnProvider();
+        ConnectPlayerDeathSignal();
         ConnectLaserUnlockPickup();
+        ConnectCrystalSignals();
+        ConnectBossArenaSignals();
 
         var trigger = GetNodeOrNull<Area2D>("BossArenaTrigger");
         if (trigger != null && !_triggerConnected)
@@ -38,6 +77,13 @@ public partial class Stage2 : BaseStage
             trigger.BodyEntered += OnBossTriggerEntered;
             _triggerConnected = true;
         }
+
+        CallDeferred(nameof(request_stage2_opening_dialogue));
+    }
+
+    public void request_stage2_opening_dialogue()
+    {
+        RequestStage2DialogueOnce(T01Opening);
     }
 
     private void OnBossTriggerEntered(Node body)
@@ -47,8 +93,20 @@ public partial class Stage2 : BaseStage
             return;
         }
 
-        _bossArena?.Call("activate");
-        GetNodeOrNull<Area2D>("BossArenaTrigger")?.QueueFree();
+        if (_bossSequenceStarted)
+        {
+            return;
+        }
+
+        _bossSequenceStarted = true;
+        var trigger = GetNodeOrNull<Area2D>("BossArenaTrigger");
+        if (trigger != null)
+        {
+            trigger.SetDeferred(Area2D.PropertyName.Monitoring, false);
+            trigger.SetDeferred(Area2D.PropertyName.Monitorable, false);
+            trigger.QueueFree();
+        }
+        _ = RunBossPreDialogueAndActivateAsync();
     }
 
     public override void exit()
@@ -61,6 +119,18 @@ public partial class Stage2 : BaseStage
         base.exit();
     }
 
+    private async Task RunBossPreDialogueAndActivateAsync()
+    {
+        SetPlayerGameplayLocked(true);
+        _bossPreDialogueActive = RequestStage2DialogueOnce(T08BossPre);
+        while (_bossPreDialogueActive)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+        SetPlayerGameplayLocked(false);
+        _bossArena?.Call("activate");
+    }
+
     private void RegisterPhase3RespawnProvider()
     {
         var game = GetTree().GetFirstNodeInGroup("game");
@@ -68,6 +138,41 @@ public partial class Stage2 : BaseStage
         {
             game.Call("register_phase3_respawn_provider", _bossArena);
         }
+    }
+
+    private void ConnectDialogueTriggers()
+    {
+        if (_dialogueTriggersConnected)
+        {
+            return;
+        }
+
+        ConnectDialogueArea("DialogueTriggers/T01_Opening", T01Opening);
+        ConnectDialogueArea("DialogueTriggers/T03_TunnelEntrance", T03TunnelEntrance);
+        ConnectDialogueArea("DialogueTriggers/T04_CrystalFirst", T04CrystalFirst);
+        ConnectDialogueArea("DialogueTriggers/T07_BossEntrance", T07BossEntrance);
+        _dialogueTriggersConnected = true;
+    }
+
+    private void ConnectDialogueArea(string nodePath, string title)
+    {
+        var area = GetNodeOrNull<Area2D>(nodePath);
+        if (area == null)
+        {
+            return;
+        }
+
+        area.BodyEntered += body => OnDialogueAreaEntered(body, title);
+    }
+
+    private void OnDialogueAreaEntered(Node2D body, string title)
+    {
+        if (!BodyIsPlayer(body))
+        {
+            return;
+        }
+
+        RequestStage2DialogueOnce(title);
     }
 
     private void ConnectLaserUnlockPickup()
@@ -87,5 +192,241 @@ public partial class Stage2 : BaseStage
         {
             playerNode.Call("unlock_laser");
         }
+
+        RequestStage2DialogueOnce(T02LaserMemory);
+    }
+
+    private void ConnectCrystalSignals()
+    {
+        if (_crystalSignalsConnected)
+        {
+            return;
+        }
+
+        foreach (var child in GetNodeOrNull<Node>("Mechanism")?.GetChildren() ?? new Godot.Collections.Array<Node>())
+        {
+            if (child is Node node && node.HasSignal("crystal_destroyed"))
+            {
+                var callable = Callable.From<Node2D>(OnCrystalDestroyed);
+                if (!node.IsConnected("crystal_destroyed", callable))
+                {
+                    node.Connect("crystal_destroyed", callable);
+                }
+            }
+        }
+
+        _crystalSignalsConnected = true;
+    }
+
+    private void OnCrystalDestroyed(Node2D crystal)
+    {
+        RequestStage2DialogueOnce(T06CrystalDestroyed);
+    }
+
+    private void ConnectBossArenaSignals()
+    {
+        if (_bossArena == null || _bossArenaSignalsConnected)
+        {
+            return;
+        }
+
+        ConnectSignalIfNeeded(_bossArena, "boss_death_started", Callable.From(OnBossDeathStarted));
+        ConnectSignalIfNeeded(_bossArena, "boss_fall_started", Callable.From(OnBossFallStarted));
+        _bossArenaSignalsConnected = true;
+    }
+
+    private void OnBossDeathStarted()
+    {
+        RequestStage2DialogueOnce(D03BossVictoryPride);
+    }
+
+    private void OnBossFallStarted()
+    {
+        RequestStage2DialogueOnce(T09BossFall);
+    }
+
+    private void ConnectPlayerDeathSignal()
+    {
+        if (player == null || _playerDeathConnected || !player.HasSignal("died"))
+        {
+            return;
+        }
+
+        var callable = Callable.From(OnPlayerDied);
+        if (!player.IsConnected("died", callable))
+        {
+            player.Connect("died", callable);
+        }
+        _playerDeathConnected = true;
+    }
+
+    private async void OnPlayerDied()
+    {
+        if (_deathDialogueCheckRunning)
+        {
+            return;
+        }
+
+        _deathDialogueCheckRunning = true;
+        var stageDeathCount = IncrementStageFlagCounter(StageDeathCountFlag);
+        while (player != null && player.Get("is_dead").AsBool())
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        TryRequestDeathDialogue(stageDeathCount);
+        _deathDialogueCheckRunning = false;
+    }
+
+    private void TryRequestDeathDialogue(int stageDeathCount)
+    {
+        if (HasDialogueSeen(T04CrystalFirst) && !HasDialogueSeen(T05CrystalMemory))
+        {
+            RequestStage2DialogueOnce(T05CrystalMemory);
+            return;
+        }
+
+        if (stageDeathCount == 4)
+        {
+            RequestStage2DialogueOnce(D01Death4Encourage);
+            return;
+        }
+
+        if (stageDeathCount == 5)
+        {
+            RequestStage2DialogueOnce(D01Death5Encourage);
+            return;
+        }
+
+        if (stageDeathCount <= 6 || _rng.Randf() > DeathSnarkChance)
+        {
+            return;
+        }
+
+        var title = DeathSnarkTitles[_rng.RandiRange(0, DeathSnarkTitles.Length - 1)];
+        if (RequestStage2Dialogue(title, rememberOnce: false))
+        {
+            IncrementStageFlagCounter(DeathSnarkCountFlag);
+        }
+    }
+
+    private void OnDialogueFinished(string title)
+    {
+        if (title == T04CrystalFirst)
+        {
+            RequestStage2DialogueOnce(T05CrystalMemory);
+            return;
+        }
+
+        if (title == T08BossPre)
+        {
+            _bossPreDialogueActive = false;
+        }
+    }
+
+    private bool RequestStage2DialogueOnce(string title)
+    {
+        return RequestStage2Dialogue(title, rememberOnce: true);
+    }
+
+    private bool RequestStage2Dialogue(string title, bool rememberOnce)
+    {
+        if (rememberOnce && HasDialogueSeen(title))
+        {
+            return false;
+        }
+
+        if (dialogue_resource == null)
+        {
+            GD.PushWarning("Stage2: dialogue_resource is not assigned.");
+            return false;
+        }
+
+        if (rememberOnce)
+        {
+            SetStageFlag(DialogueSeenFlag(title), true);
+        }
+        EmitSignal(SignalName.dialogue_requested, dialogue_resource, title);
+        return true;
+    }
+
+    private bool HasDialogueSeen(string title)
+    {
+        return GetStageFlag(DialogueSeenFlag(title), false).AsBool();
+    }
+
+    private static StringName DialogueSeenFlag(string title)
+    {
+        return new StringName($"dialogue_seen_{title}");
+    }
+
+    private int IncrementStageFlagCounter(string flag)
+    {
+        var nextValue = GetStageFlag(new StringName(flag), 0).AsInt32() + 1;
+        SetStageFlag(new StringName(flag), nextValue);
+        return nextValue;
+    }
+
+    private Variant GetStageFlag(StringName flag, Variant defaultValue)
+    {
+        var levelModule = GdAccess.LevelModule;
+        return levelModule != null
+            ? levelModule.Call("get_stage_flag", StageLevelId, flag, defaultValue)
+            : defaultValue;
+    }
+
+    private void SetStageFlag(StringName flag, Variant value)
+    {
+        GdAccess.LevelModule?.Call("set_stage_flag", StageLevelId, flag, value);
+    }
+
+    private void SetPlayerGameplayLocked(bool locked)
+    {
+        SetPlayerCanPause(!locked);
+        SetPlayerInputEnabled(!locked);
+        if (locked)
+        {
+            player?.Call("freeze");
+        }
+        else
+        {
+            player?.Call("set_paused", false);
+        }
+    }
+
+    private void SetPlayerCanPause(bool enabled)
+    {
+        player?.Set("can_pause", enabled);
+    }
+
+    private void SetPlayerInputEnabled(bool enabled)
+    {
+        SetPlayerComponentEnabled("InputComponent", enabled);
+        SetPlayerComponentEnabled("MoveComponent", enabled);
+        SetPlayerComponentEnabled("JumpComponent", enabled);
+        SetPlayerComponentEnabled("DashComponent", enabled);
+        SetPlayerComponentEnabled("WallClimbComponent", enabled);
+    }
+
+    private void SetPlayerComponentEnabled(string componentName, bool enabled)
+    {
+        var component = player?.GetNodeOrNull<Node>($"Components/{componentName}");
+        component?.Set("enabled", enabled);
+    }
+
+    private bool BodyIsPlayer(Node body)
+    {
+        return body == player || body.IsInGroup("player") || body.Name == "PlayerComponent";
+    }
+
+    private static void ConnectSignalIfNeeded(Node node, string signalName, Callable callable)
+    {
+        if (!node.HasSignal(signalName) || node.IsConnected(signalName, callable))
+        {
+            return;
+        }
+
+        node.Connect(signalName, callable);
     }
 }

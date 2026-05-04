@@ -164,6 +164,17 @@ _bundled = {
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_ekm4k"]
 blend_mode = 1
 
+[sub_resource type="Gradient" id="Gradient_boss_light"]
+colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_boss_light"]
+gradient = SubResource("Gradient_boss_light")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_ihi0l"]
 load_path = "res://.godot/imported/particle_dot.png-5081c82a2eb5aa3283d8df9ab658c8d3.ctex"
 
@@ -175,6 +186,18 @@ attack_cooldown_phase_1 = 2.5
 attack_cooldown_phase_2 = 1.8
 attack_cooldown_phase_3 = 1.0
 phase3_minion_scene = ExtResource("7_3eg6o")
+
+[node name="BossPointLight" type="PointLight2D" parent="."]
+color = Color(0.96, 0.16, 0.45, 1)
+energy = 0.68
+texture = SubResource("GradientTexture2D_boss_light")
+texture_scale = 1.45
+
+[node name="BossIrregularLight" type="Polygon2D" parent="."]
+z_index = -1
+material = SubResource("CanvasItemMaterial_ekm4k")
+color = Color(0.94, 0.08, 0.32, 0.22)
+polygon = PackedVector2Array(-92, -32, -46, -88, 34, -76, 96, -24, 78, 44, 22, 86, -62, 70, -112, 10)
 
 [node name="Body" type="Polygon2D" parent="." unique_id=1460855339]
 material = SubResource("CanvasItemMaterial_ekm4k")

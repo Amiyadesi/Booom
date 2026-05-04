@@ -60,5 +60,5 @@ import "res://addons/dialogue_manager/dialogue_file/global.dialogue" as global
 ~ after_spike
 澄息: 我...真的走过去了。
 澄息: 你又看见我了，对吧？
-澄息: 刚才很害怕，但是我好像可以相信你。
+澄息: *w*，谢谢你！
 => END

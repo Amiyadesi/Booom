@@ -2,6 +2,7 @@ extends SceneTree
 
 const STAGE2_SCENE := "res://scenes/Game/Stage/stage2.tscn"
 const STAGE2_SCRIPT := "res://scripts/csharp/Game/Stage/Stage2.cs"
+const STAGE1_SCENE := "res://scenes/Game/Stage/stage1.tscn"
 const STAGE3_SCENE := "res://scenes/Game/Stage/stage3.tscn"
 const STAGE3_SCRIPT := "res://scripts/csharp/Game/Stage/Stage3.cs"
 const ARENA_SCENE := "res://scenes/Game/Stage/Stage2BossArena.tscn"
@@ -36,6 +37,7 @@ func _test_static_contract(failures: Array[String]) -> void:
 
 	var stage2_source := _read_text(STAGE2_SCENE)
 	_expect(stage2_source.contains("LaserDeathZone"), failures, "Stage2 should include a visible bottom LaserDeathZone.")
+	_expect(stage2_source.contains("doors = [NodePath(\"Door\"), NodePath(\"Door2\")]"), failures, "Stage2 exported doors should include both enter and end doors.")
 	_expect(stage2_source.contains("LaserUnlockPickup"), failures, "Stage2 should include the laser unlock pickup.")
 	_expect(stage2_source.contains("CheckpointAfterEyeSpikes"), failures, "Stage2 should include the first checkpoint after eye/spike play.")
 	_expect(stage2_source.contains("CheckpointAfterCrystalPuzzle"), failures, "Stage2 should include the second checkpoint after crystal puzzle.")
@@ -53,6 +55,8 @@ func _test_static_contract(failures: Array[String]) -> void:
 	var stage2_script := _read_text(STAGE2_SCRIPT)
 	_expect(stage2_script.contains("LaserUnlockPickup"), failures, "Stage2 script should wire the laser unlock pickup.")
 	_expect(stage2_script.contains("register_phase3_respawn_provider"), failures, "Stage2 script should register the boss arena as the Phase3 respawn provider.")
+	_expect(not stage2_script.contains("door_id") and not stage2_script.contains("target_door_id") and not stage2_script.contains("target_stage_id"), failures, "Stage2 script should not assign door routing; exported door fields own routing.")
+	_test_regular_door_names(failures)
 
 
 func _test_stage2_scene_contract(failures: Array[String]) -> void:
@@ -101,8 +105,26 @@ func _test_boss_arena_scene_contract(failures: Array[String]) -> void:
 	_expect(arena.get_node_or_null("ExitDoor") != null, failures, "Boss arena should include an ExitDoor.")
 	var exit_door := arena.get_node_or_null("ExitDoor")
 	_expect(exit_door != null and int(exit_door.get("target_stage_id")) == 3, failures, "Boss arena exit should lead to Stage3.")
+	_expect(exit_door != null and exit_door.get("door_id") == &"stage2_end" and exit_door.get("target_door_id") == &"stage3_enter", failures, "Boss arena exit should use regular stageN_end -> stageN+1_enter naming.")
 
 	arena.free()
+
+
+func _test_regular_door_names(failures: Array[String]) -> void:
+	var stage1_source := _read_text(STAGE1_SCENE)
+	var stage2_source := _read_text(STAGE2_SCENE)
+	var stage3_source := _read_text(STAGE3_SCENE)
+	var arena_source := _read_text(ARENA_SCENE)
+	var all_stage_sources := stage1_source + "\n" + stage2_source + "\n" + stage3_source + "\n" + arena_source
+
+	_expect(not all_stage_sources.contains("stage1_exit"), failures, "Regular doors should use stage1_end instead of stage1_exit.")
+	_expect(not all_stage_sources.contains("stage2_entry"), failures, "Regular doors should use stage2_enter instead of stage2_entry.")
+	_expect(not all_stage_sources.contains("stage2_exit"), failures, "Regular doors should use stage2_end instead of stage2_exit.")
+	_expect(not all_stage_sources.contains("stage3_entry"), failures, "Regular doors should use stage3_enter instead of stage3_entry.")
+	_expect(stage1_source.contains("door_id = &\"stage1_end\"") and stage1_source.contains("target_door_id = &\"stage2_enter\""), failures, "Stage1 end door should target Stage2 enter.")
+	_expect(stage2_source.contains("door_id = &\"stage2_enter\"") and stage2_source.contains("target_door_id = &\"stage1_end\""), failures, "Stage2 enter door should target Stage1 end.")
+	_expect(stage2_source.contains("door_id = &\"stage2_end\"") and stage2_source.contains("target_door_id = &\"stage3_enter\""), failures, "Stage2 end door should target Stage3 enter.")
+	_expect(stage3_source.contains("door_id = &\"stage3_enter\"") and stage3_source.contains("target_door_id = &\"stage2_end\""), failures, "Stage3 enter door should target Stage2 end.")
 
 
 func _read_text(path: String) -> String:
