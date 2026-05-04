@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3 uid="uid://bjn4fnqlyrdu0"]
+[gd_scene format=3 uid="uid://bjn4fnqlyrdu0"]
 
 [ext_resource type="Texture2D" uid="uid://ct5wpw4lr765h" path="res://assets/slash.png" id="1_slash"]
 

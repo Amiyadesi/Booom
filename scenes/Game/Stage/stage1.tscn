@@ -354,13 +354,13 @@ point_count = 3
 size = Vector2(73, 557)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_after_spike"]
-size = Vector2(260, 220)
+size = Vector2(33, 408)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_fragile_obstacle"]
-size = Vector2(96, 96)
+size = Vector2(43.5, 299)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_fragile_hurtbox"]
-size = Vector2(112, 112)
+size = Vector2(50, 304)
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_item_pickup"]
 radius = 56.0
@@ -561,6 +561,7 @@ collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/AfterSpikeArea" unique_id=1990955990]
+position = Vector2(111, -65)
 shape = SubResource("RectangleShape2D_after_spike")
 
 [node name="FragileObstacle2D" parent="Mechanism" unique_id=102491086 instance=ExtResource("9_241lh")]
@@ -575,7 +576,7 @@ hframes = 66
 frame = 65
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/FragileObstacle2D" unique_id=123235817]
-position = Vector2(-137, 4)
+position = Vector2(-153.75, -0.5)
 shape = SubResource("RectangleShape2D_fragile_obstacle")
 
 [node name="Hurtbox2D" parent="Mechanism/FragileObstacle2D" unique_id=1314731609 instance=ExtResource("11_vtr2r")]
@@ -584,7 +585,7 @@ collision_mask = 4
 receiver_path = NodePath("..")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/FragileObstacle2D/Hurtbox2D" unique_id=937566308]
-position = Vector2(-137, 4)
+position = Vector2(-155, -2)
 shape = SubResource("RectangleShape2D_fragile_hurtbox")
 
 [node name="ItemPickup" parent="Mechanism" unique_id=354883052 node_paths=PackedStringArray("show_image") instance=ExtResource("12_ysdxi")]

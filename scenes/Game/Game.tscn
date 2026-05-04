@@ -22,14 +22,14 @@ shader_parameter/grille_opacity = 0.0
 shader_parameter/resolution = Vector2(640, 480)
 shader_parameter/pixelate = true
 shader_parameter/roll = false
-shader_parameter/roll_speed = 1.0
+shader_parameter/roll_speed = 8.0
 shader_parameter/roll_size = 0.0
 shader_parameter/roll_variation = 1.8
 shader_parameter/distort_intensity = 0.05
 shader_parameter/noise_opacity = 0.4
-shader_parameter/noise_speed = 5.0
-shader_parameter/static_noise_intensity = 0.06
-shader_parameter/aberration = 0.03
+shader_parameter/noise_speed = 0.0
+shader_parameter/static_noise_intensity = 0.010000000475
+shader_parameter/aberration = 0.0050000477375000685
 shader_parameter/brightness = 1.5
 shader_parameter/discolor = false
 shader_parameter/warp_amount = 0.1670000079325
@@ -52,11 +52,11 @@ window_id = &"game"
 
 [node name="GameCamera" type="Camera2D" parent="." unique_id=1679520245]
 top_level = true
-position = Vector2(310, 181)
+position = Vector2(630, 387)
 zoom = Vector2(2, 2)
 limit_enabled = false
 limit_left = -10
-limit_top = 1
+limit_top = 207
 limit_right = 1998
 limit_bottom = 713
 
@@ -80,14 +80,14 @@ visible = false
 color = Color(0, 0, 0, 0)
 modal_offset = Vector2(0, 0)
 
-[node name="KeyPromptLayer" type="CanvasLayer" parent="."]
+[node name="KeyPromptLayer" type="CanvasLayer" parent="." unique_id=2008838386]
 layer = 20
 
-[node name="KeyPromptHud" parent="KeyPromptLayer" instance=ExtResource("12_key_hud")]
+[node name="KeyPromptHud" parent="KeyPromptLayer" unique_id=1933417792 instance=ExtResource("12_key_hud")]
 
 [node name="MonitorMenuLayer" type="CanvasLayer" parent="." unique_id=214493891]
-visible = false
 layer = 30
+visible = false
 
 [node name="Menu" parent="MonitorMenuLayer" unique_id=1181037987 instance=ExtResource("11_menu")]
 
@@ -96,7 +96,6 @@ layer = 2
 
 [node name="CTR" type="ColorRect" parent="CanvasLayer2" unique_id=901060425]
 unique_name_in_owner = true
-visible = false
 material = SubResource("ShaderMaterial_4i46p")
 anchors_preset = 15
 anchor_right = 1.0

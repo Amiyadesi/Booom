@@ -20,13 +20,13 @@ config/icon="res://icon.svg"
 [autoload]
 
 DevConsole="*uid://ccoijpiv8l45j"
-DialogueManager="*uid://c3rodes2l3gxb"
 PhantomCameraManager="*uid://duq6jhf6unyis"
 SceneManager="*uid://byv4kvn38ec7g"
 GuiTransitions="*uid://lbwvyqfdnu7x"
 SaveSystem="*uid://bv1y5o6lgq7yi"
 SoundManager="*uid://b2wllo35vbjaj"
 GameEvents="*res://scripts/csharp/CoreOrgan/Events/GameEvents.cs"
+DialogueManager="*uid://c3rodes2l3gxb"
 
 [debug]
 

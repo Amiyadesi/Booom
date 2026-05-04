@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3 uid="uid://chcys16si64cc"]
+[gd_scene format=3 uid="uid://chcys16si64cc"]
 
 [ext_resource type="Texture2D" uid="uid://c6pv4jdfyabns" path="res://assets/particle_dot.png" id="1_dot"]
 

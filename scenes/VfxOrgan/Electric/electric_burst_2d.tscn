@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3 uid="uid://c3hrrnduht4ax"]
+[gd_scene format=3 uid="uid://c3hrrnduht4ax"]
 
 [ext_resource type="Script" uid="uid://dli0hjfdkdru0" path="res://scripts/csharp/VfxOrgan/Electric/ElectricBurst2D.cs" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://bpi3cmk4d2jmx" path="res://scenes/VfxOrgan/Electric/electric_spark_particles.tscn" id="2_spark"]

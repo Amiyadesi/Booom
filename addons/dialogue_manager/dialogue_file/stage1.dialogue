@@ -1,7 +1,7 @@
 import "res://addons/dialogue_manager/dialogue_file/global.dialogue" as global
 
 ~ help
-???: 好难受...谁来救救我...[wait=2].[next=auto]
+???: 好难受...谁来救救我......[next=auto]
 => END
 
 ~ start

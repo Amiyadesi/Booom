@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3 uid="uid://d3buvy16xuyeu"]
+[gd_scene format=3 uid="uid://d3buvy16xuyeu"]
 
 [ext_resource type="Script" uid="uid://cs6alo35xgje5" path="res://scripts/csharp/VfxOrgan/PlayerMovementParticles2D.cs" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://c6pv4jdfyabns" path="res://assets/particle_dot.png" id="2_dot"]
