@@ -61,11 +61,13 @@ func _test_hurtbox_kills_player(player, failures: Array[String]) -> void:
 	
 	# 1. 测试普通受击（扣除观测值）
 	var old_observation = player.get_observation_value()
+	var old_health = player.health_component.current_health
 	var hitbox = HITBOX_SCRIPT.new()
 	hurtbox.receive_hit(hitbox)
 	await process_frame
 	_expect(not player.is_dead, failures, "Normal hit should not kill player anymore.")
 	_expect(player.get_observation_value() < old_observation, failures, "Normal hit should reduce observation value.")
+	_expect(player.health_component.current_health == old_health, failures, "Normal hit should not reduce the legacy HealthComponent.")
 	
 	# 2. 测试秒杀受击
 	hitbox.set("is_lethal", true)

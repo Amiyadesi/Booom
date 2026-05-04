@@ -1,6 +1,7 @@
 extends SceneTree
 
 const GAME_PATH := "res://scripts/csharp/Game/Game.cs"
+const PROJECT_PATH := "res://project.godot"
 const STATS_MODULE_PATH := "res://addons/enhance_save_system/Modules/stats_module.gd"
 const GLOBAL_DIALOGUE_PATH := "res://addons/dialogue_manager/dialogue_file/global.dialogue"
 const BASE_STAGE_PATH := "res://scripts/csharp/Game/BaseStage.cs"
@@ -9,6 +10,7 @@ const BASE_STAGE_PATH := "res://scripts/csharp/Game/BaseStage.cs"
 func _init() -> void:
 	var failures: Array[String] = []
 	_test_game_entry_dialogue_contract(failures)
+	_test_dialogue_manager_autoload_contract(failures)
 	_test_stats_entry_state_contract(failures)
 	_test_base_stage_door_reference_contract(failures)
 
@@ -44,6 +46,13 @@ func _test_game_entry_dialogue_contract(failures: Array[String]) -> void:
 	_expect(_read_text(GLOBAL_DIALOGUE_PATH).contains("~ open_game"), failures, "global.dialogue should expose open_game.")
 	_expect(_read_text(GLOBAL_DIALOGUE_PATH).contains("~ error_quit"), failures, "global.dialogue should expose error_quit.")
 	_test_camera_snap_contract(failures)
+
+
+func _test_dialogue_manager_autoload_contract(failures: Array[String]) -> void:
+	var project_source := _read_text(PROJECT_PATH)
+	_expect(project_source.contains('DialogueManager="*uid://c3rodes2l3gxb"'), failures, "DialogueManager autoload should point at dialogue_manager.gd, the Node singleton wrapper.")
+	_expect(not project_source.contains('DialogueManager="*uid://c4c5lsrwy3opj"'), failures, "DialogueManager.cs is a RefCounted .NET helper and must not be used as the autoload.")
+	_expect(not project_source.contains("DialogueManager.cs\""), failures, "Project settings should not autoload DialogueManager.cs directly.")
 
 
 func _test_stats_entry_state_contract(failures: Array[String]) -> void:

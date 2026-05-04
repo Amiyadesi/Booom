@@ -1,0 +1,16 @@
+[gd_scene load_steps=5 format=3 uid="uid://c3hrrnduht4ax"]
+
+[ext_resource type="Script" uid="uid://dli0hjfdkdru0" path="res://scripts/csharp/VfxOrgan/Electric/ElectricBurst2D.cs" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://bpi3cmk4d2jmx" path="res://scenes/VfxOrgan/Electric/electric_spark_particles.tscn" id="2_spark"]
+[ext_resource type="PackedScene" uid="uid://bjn4fnqlyrdu0" path="res://scenes/VfxOrgan/Electric/electric_burst_particles.tscn" id="3_arc"]
+[ext_resource type="PackedScene" uid="uid://bi3y88skgxsgu" path="res://scenes/VfxOrgan/Electric/observation_burst_particles.tscn" id="4_obs"]
+
+[node name="ElectricBurst2D" type="Node2D"]
+script = ExtResource("1_script")
+lifetime = 0.95
+
+[node name="Sparks" parent="." instance=ExtResource("2_spark")]
+
+[node name="ArcScratches" parent="." instance=ExtResource("3_arc")]
+
+[node name="ObservationDust" parent="." instance=ExtResource("4_obs")]

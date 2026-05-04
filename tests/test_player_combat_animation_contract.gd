@@ -51,6 +51,7 @@ func _test_combat_box_contract(failures: Array[String]) -> void:
 	_expect(player_scene.contains(HURTBOX_PATH), failures, "Player Hurtbox should use Hurtbox2D.")
 	_expect(spike_scene.contains("Hitbox"), failures, "VisualSpike should include a Hitbox Area2D.")
 	_expect(spike_scene.contains(HITBOX_PATH), failures, "VisualSpike Hitbox should use Hitbox2D.")
+	_expect(not spike_scene.contains("is_lethal = true"), failures, "VisualSpike should damage observation value instead of bypassing it with a lethal health hit.")
 	_expect(not spike_script.contains("body_entered.connect(on_body_entered)"), failures, "VisualSpike should not damage players through body_entered.")
 	_expect(not spike_script.contains("body.died.emit()"), failures, "VisualSpike should not bypass PlayerComponent death handling.")
 

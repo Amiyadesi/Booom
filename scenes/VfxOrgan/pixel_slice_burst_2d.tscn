@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://djsvymqungm63"]
+
+[ext_resource type="Script" uid="uid://bbjw7pouhhygs" path="res://scripts/csharp/VfxOrgan/PixelSliceBurst2D.cs" id="1_script"]
+
+[node name="PixelSliceBurst2D" type="Node2D"]
+script = ExtResource("1_script")
