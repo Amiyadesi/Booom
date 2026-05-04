@@ -256,7 +256,7 @@ public partial class Game : Node2D
             _monitorMenuLayer.Visible = false;
         }
 
-        _windowBoundsManager?.animate_from_screen_cover_to_base_window(BaseGameWindowSize);
+        _windowBoundsManager?.recenter_base_window(BaseGameWindowSize);
         GdAccess.StatsModule?.Set("is_in_game_flag", true);
         _mark_active_session_unclean();
         _windowBoundsManager?.set_level_id(1);

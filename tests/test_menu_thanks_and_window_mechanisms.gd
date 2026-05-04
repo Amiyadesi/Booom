@@ -179,7 +179,7 @@ func _test_level_module_window_edges(failures: Array[String]) -> void:
 func _test_window_manager_timeline_and_tween_contract(failures: Array[String]) -> void:
 	_expect(ResourceLoader.exists(WINDOW_MANAGER_SCRIPT), failures, "WindowBoundsManager script should exist.")
 	_expect(_read_text(GAME_SCENE).contains("WindowBoundsManager"), failures, "Game scene should contain a WindowBoundsManager node.")
-	_expect(_read_text(GAME_SCRIPT).contains("animate_from_screen_cover_to_base_window"), failures, "Game should animate the menu-entry window into its base size.")
+	_expect(_read_text(GAME_SCRIPT).contains("recenter_base_window"), failures, "Game should recenter the menu-entry window into its base size.")
 	if not ResourceLoader.exists(WINDOW_MANAGER_SCRIPT):
 		return
 

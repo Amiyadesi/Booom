@@ -117,9 +117,11 @@ func _test_window_bounds_manager_window_id_contract(failures: Array[String]) -> 
 	_expect(source.contains("get_controller_by_id"), failures, "WindowBoundsManager should use ManagedWindowController when available.")
 	_expect(source.contains("shift_window"), failures, "WindowBoundsManager should expose relative window shifting for Boss attacks.")
 	_expect(source.contains("restore_base_window"), failures, "WindowBoundsManager should expose a base-window restore helper.")
+	_expect(source.contains("recenter_base_window"), failures, "WindowBoundsManager should expose a start-game recenter helper for dragged menu windows.")
 	_expect(game_scene.contains("window_id = &\"game\""), failures, "Game scene WindowBoundsManager should target the managed game window.")
 	_expect(game_source.contains("is_running_in_managed_window"), failures, "Game should detect managed-window mode.")
 	_expect(game_source.contains("capture_base_window"), failures, "Game should capture the managed subwindow base rect.")
+	_expect(game_source.contains("recenter_base_window(BaseGameWindowSize)"), failures, "Game should recenter the managed menu window when starting play.")
 	_expect(game_source.contains("SnapCameraToPlayerAsync"), failures, "Game should await the camera snap helper after stage entry.")
 
 

@@ -94,6 +94,24 @@ public partial class WindowBoundsManager : Node
         _set_base_window(targetPosition, resolvedBaseSize);
     }
 
+    public void recenter_base_window(Vector2I? baseSize = null, Rect2I? screenRect = null)
+    {
+        _window = _resolve_window();
+        if (_window == null)
+        {
+            return;
+        }
+
+        var resolvedBaseSize = baseSize ?? _baseSize;
+        var resolvedScreenRect = _resolve_screen_rect(screenRect ?? new Rect2I());
+        var targetPosition = resolvedScreenRect.Position + new Vector2I(
+            (int)((resolvedScreenRect.Size.X - resolvedBaseSize.X) * 0.5f),
+            (int)((resolvedScreenRect.Size.Y - resolvedBaseSize.Y) * 0.5f));
+        _window.Mode = Window.ModeEnum.Windowed;
+        _window.Borderless = false;
+        _set_base_window(targetPosition, resolvedBaseSize);
+    }
+
     public void set_level_id(int nextLevelId)
     {
         level_id = nextLevelId;

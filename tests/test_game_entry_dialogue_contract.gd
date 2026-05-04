@@ -39,6 +39,7 @@ func _test_game_entry_dialogue_contract(failures: Array[String]) -> void:
 	_expect(source.contains("\"clean_exit\", false"), failures, "Game should reuse clean_exit to mark the active session dirty while it is running.")
 	_expect(not source.contains("was_in_game_on_load"), failures, "Game should not add a separate previous-in-game state for entry dialogue.")
 	_expect(not source.contains("mark_session_unclean_until_closed"), failures, "Game should not require an extra StatsModule state wrapper for entry dialogue.")
+	_expect(source.contains("change_stage(current_stage_id, new StringName(\"\"), !start_with_menu)"), failures, "Resume loads should enter the saved stage through the same change_stage path that snaps the camera.")
 	_expect(enter_index >= 0 and snap_index > enter_index, failures, "Game should snap the camera after the target stage has entered.")
 	_expect(_read_text(GLOBAL_DIALOGUE_PATH).contains("~ open_game"), failures, "global.dialogue should expose open_game.")
 	_expect(_read_text(GLOBAL_DIALOGUE_PATH).contains("~ error_quit"), failures, "global.dialogue should expose error_quit.")

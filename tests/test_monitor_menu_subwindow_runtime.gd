@@ -44,13 +44,16 @@ func _run() -> void:
 	_expect(monitor_layer != null and monitor_layer.visible, failures, "Game should show the monitor menu layer inside the game subwindow.")
 	if monitor_layer != null:
 		_expect(monitor_layer.get_window() == game_window, failures, "The monitor menu HUD should render in the managed game subwindow, not the root overlay.")
-	_expect(game_window.mode == Window.MODE_WINDOWED, failures, "The monitor menu subwindow should stay Windowed so it can shrink later.")
-	_expect(game_window.borderless, failures, "The monitor menu subwindow should be borderless while it covers the screen.")
+	_expect(game_window.mode == Window.MODE_WINDOWED, failures, "The monitor menu subwindow should stay Windowed.")
+	_expect(not game_window.borderless, failures, "The monitor menu subwindow should start as a normal draggable game window.")
+	_expect(game_window.size == Vector2i(1280, 720), failures, "The monitor menu should start at the base game size instead of screen-cover size.")
 	_expect(game_window != root.get_window(), failures, "The monitor menu should not be rendered in the root window.")
 
 	var bounds := game.get_node_or_null("WindowBoundsManager")
 	if bounds != null:
 		bounds.set("animation_duration", 0.0)
+	var expected_center := _center_position(game_window.size)
+	game_window.position = expected_center + Vector2i(91, 53)
 	var menu := game.get_node_or_null("MonitorMenuLayer/Menu")
 	if menu != null:
 		menu.set("start_fade_seconds", 0.05)
@@ -62,7 +65,8 @@ func _run() -> void:
 
 	_expect(game_window.mode == Window.MODE_WINDOWED, failures, "Starting from the monitor menu should keep the game as a native subwindow.")
 	_expect(not game_window.borderless, failures, "Starting the game should restore a normal bordered game subwindow.")
-	_expect(game_window.size == Vector2i(1280, 720), failures, "Starting the game should shrink the screen-cover subwindow to the base game size.")
+	_expect(game_window.size == Vector2i(1280, 720), failures, "Starting the game should keep the base game window size.")
+	_expect(game_window.position == expected_center, failures, "Starting the game should recenter the dragged menu subwindow before the intro.")
 
 	shell.queue_free()
 	await process_frame
@@ -83,3 +87,13 @@ func _finish(failures: Array[String]) -> void:
 func _expect(condition: bool, failures: Array[String], message: String) -> void:
 	if not condition:
 		failures.append(message)
+
+
+func _center_position(size: Vector2i) -> Vector2i:
+	var screen_index := DisplayServer.window_get_current_screen()
+	var screen_position := DisplayServer.screen_get_position(screen_index)
+	var screen_size := DisplayServer.screen_get_size(screen_index)
+	return screen_position + Vector2i(
+		int((screen_size.x - size.x) * 0.5),
+		int((screen_size.y - size.y) * 0.5)
+	)

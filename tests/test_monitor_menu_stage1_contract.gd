@@ -65,8 +65,9 @@ func _test_bootstrap_and_window_manager_menu_flag(failures: Array[String]) -> vo
 	_expect(window_source.contains("public bool start_with_menu"), failures, "WindowManager should export start_with_menu.")
 	_expect(window_source.contains("_gameInstance.Set(\"start_with_menu\", start_with_menu)"), failures, "WindowManager should pass start_with_menu into Game before adding it.")
 	_expect(window_source.contains("Mode = Window.ModeEnum.Windowed"), failures, "WindowManager should keep the menu-backed game window as a native windowed child.")
-	_expect(window_source.contains("Borderless = start_with_menu"), failures, "WindowManager should make the menu-backed child window borderless while it covers the screen.")
-	_expect(window_source.contains("start_with_menu ?"), failures, "WindowManager should size/position the game window differently for menu preview and resumed play.")
+	_expect(window_source.contains("Borderless = false"), failures, "WindowManager should start the menu-backed game as a normal draggable child window.")
+	_expect(window_source.contains("var initialSize = game_window_size"), failures, "WindowManager should use the base game size even for menu preview.")
+	_expect(window_source.contains("_center_position_for_size(initialSize)"), failures, "WindowManager should initially center the menu-backed game window.")
 
 
 func _test_game_menu_mode_contract(failures: Array[String]) -> void:
@@ -78,7 +79,7 @@ func _test_game_menu_mode_contract(failures: Array[String]) -> void:
 	_expect(game_source.contains("begin_menu_intro_sequence"), failures, "Game should ask Stage1 to begin the menu intro after UI fade.")
 	_expect(game_source.contains("start_requested"), failures, "Game should connect Menu.start_requested.")
 	_expect(game_source.contains("play_start_fade"), failures, "Game should await the menu HUD fade before starting the intro.")
-	_expect(game_source.contains("animate_from_screen_cover_to_base_window(BaseGameWindowSize)"), failures, "Game should shrink/window the fullscreen menu only after start is requested.")
+	_expect(game_source.contains("recenter_base_window(BaseGameWindowSize)"), failures, "Game should recenter the draggable menu window before the intro starts.")
 	_expect(game_source.contains("if (!start_with_menu)") or game_source.contains("if (start_with_menu)"), failures, "Game should keep the initial menu preview out of the window-shrink path.")
 	_expect(game_scene.contains("MonitorMenuLayer"), failures, "Game scene should contain a screen-space monitor menu CanvasLayer.")
 	_expect(game_scene.contains("menu.tscn"), failures, "Game scene should instance the authored Menu scene.")

@@ -57,9 +57,8 @@ public partial class WindowManager : Node
 
     public Window instantiate_game_window()
     {
-        var screenRect = _resolve_screen_rect();
-        var initialSize = start_with_menu ? screenRect.Size : game_window_size;
-        var initialPosition = start_with_menu ? screenRect.Position : _center_position_for_size(game_window_size);
+        var initialSize = game_window_size;
+        var initialPosition = _center_position_for_size(initialSize);
         var gameWindow = new Window
         {
             Name = "GameWindow",
@@ -68,7 +67,7 @@ public partial class WindowManager : Node
             MinSize = min_game_window_size,
             Position = initialPosition,
             Mode = Window.ModeEnum.Windowed,
-            Borderless = start_with_menu,
+            Borderless = false,
             AlwaysOnTop = true,
             Unresizable = false,
             MaximizeDisabled = true,
