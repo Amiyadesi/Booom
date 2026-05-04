@@ -19,9 +19,7 @@ public partial class Stage1 : BaseStage
     private const double IntroCameraSweepSeconds = 1.45;
     private const double SlowIntroSweepSeconds = 5.2;
     private const double FastIntroSweepSeconds = 0.75;
-    private const double IntroElectricSeconds = 1.9;
     private const double IntroObservationFillSeconds = 1.15;
-    private const double HelpDialogueMaxWaitSeconds = 8.0;
     private const double IntroStartAnimationMaxWaitSeconds = 6.25;
     private static readonly StringName FirstPauseSeenFlag = new("first_pause_seen");
     private static readonly StringName AfterSpikeSeenFlag = new("after_spike_seen");
@@ -41,7 +39,6 @@ public partial class Stage1 : BaseStage
     private Area2D? _walkEdgeArea;
     private Area2D? _afterSpikeArea;
     private Marker2D? _aniMarkPoint;
-    private ElectricFlicker2D? _electricFlicker;
     private Node? _playerVisibility;
     private bool _walkEdgeDialogueActive;
     private bool _firstEntryDialogueActive;
@@ -64,7 +61,6 @@ public partial class Stage1 : BaseStage
         _walkEdgeArea = GetNodeOrNull<Area2D>("Mechanism/WalkEdgeArea");
         _afterSpikeArea = GetNodeOrNull<Area2D>("Mechanism/AfterSpikeArea");
         _aniMarkPoint = GetNodeOrNull<Marker2D>("AniMarkPoint");
-        _electricFlicker = GetNodeOrNull<ElectricFlicker2D>("LightLayer/ElectricFlicker2D");
 
         if (_walkEdgeArea != null)
         {
@@ -188,7 +184,6 @@ public partial class Stage1 : BaseStage
 
     public void start_observation_burst()
     {
-        _electricFlicker?.start_flicker(IntroElectricSeconds);
     }
 
     public void finish_intro_lock()
@@ -480,14 +475,10 @@ public partial class Stage1 : BaseStage
 
         _helpDialogueActive = true;
         EmitSignal(SignalName.dialogue_requested, dialogue_resource, HelpDialogueTitle);
-        var elapsed = 0.0;
-        while (_helpDialogueActive && elapsed < HelpDialogueMaxWaitSeconds)
+        while (_helpDialogueActive)
         {
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            elapsed += GetProcessDeltaTime();
         }
-
-        _helpDialogueActive = false;
     }
 
     private async Task PlayPlayerAnimationAndWaitAsync(StringName animationName, int priority, bool force, double maxWaitSeconds)
@@ -628,6 +619,11 @@ public partial class Stage1 : BaseStage
 
     private async Task WaitForOperationAsync(GodotObject? operation)
     {
+        if (operation is GodotAsyncOperation asyncOperation && asyncOperation.IsCompleted)
+        {
+            return;
+        }
+
         if (operation != null && operation.HasSignal("completed"))
         {
             await ToSignal(operation, "completed");
