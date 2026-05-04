@@ -46,7 +46,7 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(audio_source.contains("LaserUnlock"), failures, "AudioCues should include the laser unlock cue.")
 
 	var dialogue_source := _read_text(STAGE2_DIALOGUE)
-	_expect(dialogue_source.contains("~ stage2_t02_laser_memory"), failures, "Stage2 dialogue should expose the laser memory title owned by Stage2.cs.")
+	_expect(dialogue_source.contains("~ stage2_t02_laser_memory"), failures, "Stage2 dialogue should expose the laser memory title used by the pickup event.")
 
 
 func _test_player_laser_unlock_persistence(failures: Array[String]) -> void:

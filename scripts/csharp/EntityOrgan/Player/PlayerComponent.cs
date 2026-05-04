@@ -13,6 +13,7 @@ public partial class PlayerComponent : CharacterComponent
     private const int MainViewportVisibilityNone = 0;
     private const int LethalHitDamage = 999999;
     private const string LaserUnlockedCustomKey = "laser_unlocked";
+    private const string WindowExpandUnlockedCustomKey = "window_expand_unlocked";
     private const string MeleeWeaponItemId = "rusty_knife";
 
     [ExportGroup("Observation")]
@@ -30,6 +31,14 @@ public partial class PlayerComponent : CharacterComponent
     [Export] public bool can_laser = false;
     [Export] public Vector2 laser_source_offset = new(0.0f, -26.0f);
     [Export(PropertyHint.Range, "0.0,1.0,0.01")] public float laser_observation_cost_per_second = 0.18f;
+
+    [ExportGroup("Window Expand")]
+    [Export] public bool can_window_expand = false;
+    [Export(PropertyHint.Range, "0.0,1.0,0.01")] public float window_expand_observation_cost_per_second = 0.22f;
+    [Export] public int window_expand_left = 320;
+    [Export] public int window_expand_right = 320;
+    [Export] public int window_expand_top = 180;
+    [Export] public int window_expand_bottom = 180;
 
     [ExportGroup("Offscreen Projection")]
     [Export] public bool show_offscreen_projection = true;
@@ -56,6 +65,7 @@ public partial class PlayerComponent : CharacterComponent
     private bool _inputLockedByDialogue = false;
     private bool _dash_heading_locked = false;
     private bool _laserWasActive = false;
+    private int _windowExpandTemporaryToken;
     private bool _stageIntroLogicLocked = false;
     private bool _introObservationAnimationActive = false;
     private Color _defaultSpriteModulate = Colors.White;
@@ -112,6 +122,7 @@ public partial class PlayerComponent : CharacterComponent
         animation_component?.Connect("animation_finished", Callable.From<StringName>(OnAnimationFinished));
 
         LoadLaserUnlockState();
+        LoadWindowExpandUnlockState();
         RefreshAttackBoxAvailability();
         SetupObservation();
         SetupDialogueLocking();
@@ -121,12 +132,14 @@ public partial class PlayerComponent : CharacterComponent
     {
         if (_stageIntroLogicLocked)
         {
+            EndWindowExpand();
             return;
         }
 
         base._Process(delta);
         if (is_dead)
         {
+            EndWindowExpand();
             return;
         }
 
@@ -135,6 +148,7 @@ public partial class PlayerComponent : CharacterComponent
         RefreshAttackBoxAvailability();
         tick_observation((float)delta);
         TickPlayerLaser((float)delta);
+        TickWindowExpand((float)delta);
     }
 
     public override void _PhysicsProcess(double delta)
@@ -336,6 +350,7 @@ public partial class PlayerComponent : CharacterComponent
 
         is_dead = true;
         SetPlayerLaserActive(false);
+        EndWindowExpand();
         freeze();
         EmitSignal(SignalName.died);
     }
@@ -822,6 +837,93 @@ public partial class PlayerComponent : CharacterComponent
 
     public bool is_laser_unlocked() => can_laser;
 
+    public void unlock_window_expand()
+    {
+        set_window_expand_unlocked(true);
+    }
+
+    public void set_window_expand_unlocked(bool unlocked)
+    {
+        can_window_expand = unlocked;
+        PersistWindowExpandUnlockState(unlocked);
+        if (!unlocked)
+        {
+            EndWindowExpand();
+        }
+    }
+
+    public bool is_window_expand_unlocked() => can_window_expand;
+
+    private void TickWindowExpand(float delta)
+    {
+        if (!can_window_expand || is_dead || _inputLockedByDialogue || !IsWindowExpandInputPressed())
+        {
+            EndWindowExpand();
+            return;
+        }
+
+        var manager = ResolveWindowBoundsManager();
+        if (manager == null)
+        {
+            EndWindowExpand();
+            return;
+        }
+
+        if (!spend_observation(window_expand_observation_cost_per_second * delta))
+        {
+            EndWindowExpand(manager);
+            return;
+        }
+
+        BeginWindowExpandIfNeeded(manager);
+    }
+
+    private static bool IsWindowExpandInputPressed()
+    {
+        return InputMap.HasAction("window_expand") && Input.IsActionPressed("window_expand");
+    }
+
+    private void BeginWindowExpandIfNeeded(Node manager)
+    {
+        if (_windowExpandTemporaryToken != 0)
+        {
+            return;
+        }
+
+        _windowExpandTemporaryToken = manager.Call(
+            "begin_temporary_edges",
+            WindowExpandEdges(),
+            (int)GetInstanceId()
+        ).AsInt32();
+    }
+
+    private void EndWindowExpand(Node? manager = null)
+    {
+        if (_windowExpandTemporaryToken == 0)
+        {
+            return;
+        }
+
+        (manager ?? ResolveWindowBoundsManager())?.Call("end_temporary_edges", _windowExpandTemporaryToken);
+        _windowExpandTemporaryToken = 0;
+    }
+
+    private Dictionary WindowExpandEdges()
+    {
+        return new Dictionary
+        {
+            ["left"] = window_expand_left,
+            ["top"] = window_expand_top,
+            ["right"] = window_expand_right,
+            ["bottom"] = window_expand_bottom,
+        };
+    }
+
+    private Node? ResolveWindowBoundsManager()
+    {
+        return GetTree()?.GetFirstNodeInGroup(WindowBoundsManager.GROUP_NAME);
+    }
+
     private void LoadLaserUnlockState()
     {
         var custom = GetPlayerCustomData();
@@ -833,10 +935,28 @@ public partial class PlayerComponent : CharacterComponent
         can_laser = custom[LaserUnlockedCustomKey].AsBool();
     }
 
+    private void LoadWindowExpandUnlockState()
+    {
+        var custom = GetPlayerCustomData();
+        if (!custom.ContainsKey(WindowExpandUnlockedCustomKey))
+        {
+            return;
+        }
+
+        can_window_expand = custom[WindowExpandUnlockedCustomKey].AsBool();
+    }
+
     private static void PersistLaserUnlockState(bool unlocked)
     {
         var custom = GetPlayerCustomData();
         custom[LaserUnlockedCustomKey] = unlocked;
+        GdAccess.PlayerModule?.Set("custom", custom);
+    }
+
+    private static void PersistWindowExpandUnlockState(bool unlocked)
+    {
+        var custom = GetPlayerCustomData();
+        custom[WindowExpandUnlockedCustomKey] = unlocked;
         GdAccess.PlayerModule?.Set("custom", custom);
     }
 

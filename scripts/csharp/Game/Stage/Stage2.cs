@@ -192,8 +192,6 @@ public partial class Stage2 : BaseStage
         {
             playerNode.Call("unlock_laser");
         }
-
-        RequestStage2DialogueOnce(T02LaserMemory);
     }
 
     private void ConnectCrystalSignals()

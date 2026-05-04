@@ -1,6 +1,6 @@
 # AGENT.md - Boundary Window 项目 AI 协作规则
 
-最后更新：2026-05-04
+最后更新：2026-05-05
 
 ## 协作原则
 
@@ -18,7 +18,7 @@
 - Godot 项目名：`Boundary Window`
 - 主入口：`scenes/Game/boot_strap.tscn`
 - 游戏主场景：`scenes/Game/Game.tscn`
-- 当前已有关卡：`scenes/Game/Stage/stage1.tscn`、`scenes/Game/Stage/stage2.tscn`、最小出口占位 `scenes/Game/Stage/stage3.tscn`
+- 当前已有关卡：`scenes/Game/Stage/stage1.tscn`、`scenes/Game/Stage/stage2.tscn`、Stage3 初步灰盒 `scenes/Game/Stage/stage3.tscn`
 - 设计设定笔记：`D:\tools\obsidian\notes\littel-story\小故事的笔记\其他项目\Booom Jam\Boundary Window_设定_2026-04-28.md`
 - 项目内交接文档：`docs/current-state.md`
 
@@ -58,6 +58,8 @@
 - PhantomCamera2D 使用插件自身 damping / lookahead，不叠加 Godot 原生相机平滑。
 - 空中冲刺结束要保留滞空手感，但必须释放跳跃曲线的 `NO_GRAVITY` 覆盖，让 `GravityComponent` 回到 `NORMAL`。不要强制塞一个立即下落速度。
 - Stage2 激光能力默认锁定，拾取 `LaserUnlockPickup` 后写入 `PlayerModule.custom["laser_unlocked"]`；右键激光逻辑由 `PlayerComponent.can_laser` 门槛控制。
+- Stage3 进入后解锁 F 键窗口扩展能力，写入 `PlayerModule.custom["window_expand_unlocked"]`；按住 F 只使用 `WindowBoundsManager.begin_temporary_edges/end_temporary_edges` 临时扩展，不保存临时窗口尺寸。
+- Stage2 对话合同允许机制事件自己触发对白：激光拾取使用 `LaserUnlockPickup.dialogue_title = "stage2_t02_laser_memory"`，不再要求额外信号型 marker 节点或全局 `[#interactive]`。
 - Stage2 普通眼睛平台谜题仍使用 `EyeTeleportPoint`；Boss 三阶段追逐专用平台独立于点位系统，由 `Phase3ChasePlatformSpawner` 回收生成。
 - Polygon Boss 受击规则继续只认 `MainViewportPolygonVisibility2D.VisibilityState.PARTIAL`，不要改 `MainViewportVisibility` 判定本身。
 
@@ -78,7 +80,9 @@
 & 'D:\Hopes_and_Dream\Godot_v4.6.2-stable_mono_win64\Godot_v4.6.2-stable_mono_win64_console.exe' --headless --path . --script tests/test_menu_thanks_and_window_mechanisms.gd
 & 'D:\Hopes_and_Dream\Godot_v4.6.2-stable_mono_win64\Godot_v4.6.2-stable_mono_win64_console.exe' --headless --path . --script tests/test_stage2_flow_contract.gd
 & 'D:\Hopes_and_Dream\Godot_v4.6.2-stable_mono_win64\Godot_v4.6.2-stable_mono_win64_console.exe' --headless --path . --script tests/test_stage2_boss_arena_contract.gd
+& 'D:\Hopes_and_Dream\Godot_v4.6.2-stable_mono_win64\Godot_v4.6.2-stable_mono_win64_console.exe' --headless --path . --script tests/test_stage2_dialogue_triggers_contract.gd
 & 'D:\Hopes_and_Dream\Godot_v4.6.2-stable_mono_win64\Godot_v4.6.2-stable_mono_win64_console.exe' --headless --path . --script tests/test_laser_unlock_pickup_runtime.gd
+& 'D:\Hopes_and_Dream\Godot_v4.6.2-stable_mono_win64\Godot_v4.6.2-stable_mono_win64_console.exe' --headless --path . --script tests/test_stage3_window_expand_contract.gd
 ```
 
 已知噪声：
@@ -94,4 +98,4 @@
 2. `docs/current-state.md`
 3. Obsidian 设定文档中的“当前实现状态（2026-04-29）”
 
-如果要继续做功能，优先做 Stage2 实机走查与调参：检查浮空间距、激光解锁提示、晶体 PARTIAL 破坏窗口、Boss Phase3 追逐平台密度和坠落滑道手感。
+如果要继续做功能，优先做 Stage2/Stage3 实机走查与调参：检查 Stage2 浮空间距、激光解锁提示、晶体 PARTIAL 破坏窗口、Boss Phase3 追逐平台密度、坠落滑道手感，以及 Stage3 F 键窗口扩展和挤压谜题是否可读。

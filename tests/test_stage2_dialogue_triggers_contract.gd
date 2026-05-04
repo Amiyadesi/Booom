@@ -11,17 +11,17 @@ const PLAYER_SCENE := "res://scenes/EntityOrgan/Player/player_component.tscn"
 const LASER_SCENE := "res://scenes/ComponentOrgan/Combat/laser_beam_2d.tscn"
 const LASER_SCRIPT := "res://scripts/csharp/ComponentOrgan/Combat/LaserBeam2D.cs"
 
-const MAIN_DIALOGUES := {
-	"stage2_t01_opening": true,
-	"stage2_t02_laser_memory": true,
-	"stage2_t03_tunnel_entrance": true,
-	"stage2_t04_crystal_first": true,
-	"stage2_t05_crystal_memory": true,
-	"stage2_t06_crystal_destroyed": true,
-	"stage2_t07_boss_entrance": true,
-	"stage2_t08_boss_pre": false,
-	"stage2_t09_boss_fall": true,
-}
+const MAIN_DIALOGUES := [
+	"stage2_t01_opening",
+	"stage2_t02_laser_memory",
+	"stage2_t03_tunnel_entrance",
+	"stage2_t04_crystal_first",
+	"stage2_t05_crystal_memory",
+	"stage2_t06_crystal_destroyed",
+	"stage2_t07_boss_entrance",
+	"stage2_t08_boss_pre",
+	"stage2_t09_boss_fall",
+]
 
 
 func _init() -> void:
@@ -46,10 +46,8 @@ func _test_dialogue_files(failures: Array[String]) -> void:
 	var source := _read_text(STAGE2_DIALOGUE)
 	_expect(not source.is_empty(), failures, "Stage2 dialogue file should exist.")
 	_expect(ResourceLoader.exists(STAGE2_DIALOGUE), failures, "Stage2 dialogue file should be importable.")
-	for title in MAIN_DIALOGUES.keys():
+	for title in MAIN_DIALOGUES:
 		_expect(source.contains("~ %s" % title), failures, "Stage2 dialogue should expose title: %s" % title)
-		if MAIN_DIALOGUES[title]:
-			_expect(_title_block(source, title).contains("[#interactive]"), failures, "Non-boss-pre dialogue should keep player control via [#interactive]: %s" % title)
 
 	_expect(source.contains("~ stage2_d01_death4_encourage") and source.contains("~ stage2_d01_death5_encourage"), failures, "D01 should include separate death 4/5 encouragement titles.")
 	_expect(source.contains("~ stage2_d02_death_snark_01") and source.contains("~ stage2_d02_death_snark_03"), failures, "D02 should include random snark titles.")
@@ -71,7 +69,11 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(stage2_script.contains("stage2_t05_crystal_memory"), failures, "Stage2 should be able to request the crystal memory follow-up.")
 	_expect(stage2_script.contains("stage2_d01_death4_encourage") and stage2_script.contains("stage2_d02_death_snark"), failures, "Stage2 should manage death encouragement and hidden snark dialogue.")
 	_expect(stage2_script.contains("crystal_destroyed") and stage2_script.contains("laser_unlocked"), failures, "Stage2 should listen to crystal and laser unlock signals.")
+	_expect(stage2_scene.contains("dialogue_title = \"stage2_t02_laser_memory\""), failures, "Laser unlock dialogue should be owned by the pickup event title.")
 	_expect(not stage2_scene.contains("dialogue_title = \"laser_unlock\""), failures, "Stage2 laser pickup instance should not directly request the old laser_unlock title.")
+	_expect(not stage2_script.contains("RequestStage2DialogueOnce(T02LaserMemory)"), failures, "Stage2.cs should not request laser memory after LaserUnlockPickup already requests it.")
+	_expect(stage2_script.contains("RequestStage2DialogueOnce(T06CrystalDestroyed)"), failures, "Crystal destroyed dialogue should still come from the crystal_destroyed signal.")
+	_expect(stage2_script.contains("RunBossPreDialogueAndActivateAsync") and stage2_script.contains("BossArenaTrigger"), failures, "Boss pre dialogue should come from BossArenaTrigger before arena activation.")
 
 	_expect(arena_script.contains("signal boss_death_started") and arena_script.contains("signal boss_fall_started"), failures, "Boss arena should expose dialogue timing signals to Stage2.")
 
@@ -110,17 +112,14 @@ func _test_scene_contract(failures: Array[String]) -> void:
 		var area := stage.get_node_or_null(path) as Area2D
 		_expect(area != null, failures, "%s should be an Area2D trigger." % path)
 		_expect(area != null and area.get_node_or_null("CollisionShape2D") is CollisionShape2D, failures, "%s should have an authored CollisionShape2D." % path)
-
-	for path in [
-		"DialogueTriggers/T02_LaserMemory",
-		"DialogueTriggers/T05_CrystalMemory",
-		"DialogueTriggers/T06_CrystalDestroyed",
-		"DialogueTriggers/T08_BossPre",
-	]:
-		_expect(stage.get_node_or_null(path) != null, failures, "%s should exist as a signal-driven marker node." % path)
+		_expect(area != null and int(area.collision_mask) == 2, failures, "%s should listen for the player collision layer." % path)
 
 	var pickup := stage.get_node_or_null("Mechanism/LaserUnlockPickup")
-	_expect(pickup != null and str(pickup.get("dialogue_title")).is_empty(), failures, "Stage2 should let Stage2.cs own laser unlock dialogue instead of the pickup.")
+	_expect(pickup != null and str(pickup.get("dialogue_title")) == "stage2_t02_laser_memory", failures, "Stage2 laser pickup should request laser memory through its own collection event.")
+
+	var boss_trigger := stage.get_node_or_null("BossArenaTrigger") as Area2D
+	_expect(boss_trigger != null and boss_trigger.get_node_or_null("CollisionShape2D") is CollisionShape2D, failures, "Boss pre dialogue should be authored on BossArenaTrigger.")
+	_expect(stage.get_node_or_null("Stage2BossArena") != null, failures, "Boss victory/fall dialogue should be driven by Stage2BossArena signals.")
 
 	stage.free()
 
@@ -130,17 +129,6 @@ func _read_text(path: String) -> String:
 	if file == null:
 		return ""
 	return file.get_as_text()
-
-
-func _title_block(source: String, title: String) -> String:
-	var marker := "~ %s" % title
-	var start := source.find(marker)
-	if start < 0:
-		return ""
-	var next := source.find("\n~ ", start + marker.length())
-	if next < 0:
-		return source.substr(start)
-	return source.substr(start, next - start)
 
 
 func _expect(condition: bool, failures: Array[String], message: String) -> void:

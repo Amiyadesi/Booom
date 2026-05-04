@@ -35,9 +35,14 @@ This is a meta-narrative platformer developed in Godot 4.6 (Forward Plus). The c
     - Stage2 laser starts locked; `LaserUnlockPickup` sets `PlayerModule.custom["laser_unlocked"]` and `PlayerComponent.can_laser`.
 - **Stage2 Systems (2026-05-04):**
     - `stage2.tscn` is an authored floating-platform greybox with a visible bottom `LaserDeathZone`, laser unlock pickup, two checkpoints, eye-platform sections, polygon crystals, and a Boss arena entrance.
+    - Stage2 laser memory dialogue is owned by `LaserUnlockPickup.dialogue_title = "stage2_t02_laser_memory"`; `Stage2.cs` must not request that dialogue a second time.
     - `PolygonCrystal` only accepts melee or sustained player laser damage while `MainViewportVisibility2D` is `PARTIAL`.
     - Boss Phase3 uses `Phase3ChasePlatformSpawner` and `BossChaseEyePlatform`; these chase platforms do not use `EyeTeleportPoint`.
-    - Boss defeat is handled by `Stage2BossArena`: the Boss collapses, falls, leaves `BossFallTrail`, returns camera control to the player, and enables an exit to minimal `stage3.tscn`.
+    - Boss defeat is handled by `Stage2BossArena`: the Boss collapses, falls, leaves `BossFallTrail`, returns camera control to the player, and enables an exit to `stage3.tscn`.
+- **Stage3 Systems (2026-05-05):**
+    - `stage3.tscn` / `Stage3.cs` are a first playable greybox: entering Stage3 unlocks F-key window expansion, plays one-shot Stage3 dialogue, and provides a squeeze-plate test route.
+    - Window expansion persists only `PlayerModule.custom["window_expand_unlocked"]`; held-F expansion uses `WindowBoundsManager.begin_temporary_edges/end_temporary_edges` and must not persist temporary window size.
+    - The Stage3 return door targets Stage2 `stage2_end`; no Stage4 exit exists yet.
 - **Save System:** Uses `addons/enhance_save_system` with custom modules:
     - `LevelModule`: Level-specific state storage (`levels[id].state`).
     - `PlayerModule`: Player position and stats.
@@ -68,3 +73,5 @@ Tests are run using the Godot console executable in headless mode.
 - `scripts/csharp/Game/Game.cs`: Main game logic controller.
 - `scripts/csharp/EntityOrgan/Player/PlayerComponent.cs`: Main player controller.
 - `scripts/csharp/Game/Stage/Stage2.cs`: Stage2 setup, laser pickup wiring, and Phase3 respawn provider registration.
+- `scripts/csharp/Game/Stage/Stage3.cs`: Stage3 window-expansion unlock and one-shot dialogue wiring.
+- `tests/test_stage3_window_expand_contract.gd`: Contract for the Stage3 window-expansion greybox.

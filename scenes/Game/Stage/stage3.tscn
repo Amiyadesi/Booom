@@ -1,15 +1,39 @@
 [gd_scene format=3 uid="uid://dcygcxauwlxg3"]
 
 [ext_resource type="PackedScene" uid="uid://cjm0ubt3e76uo" path="res://scenes/Game/Stage/base_stage.tscn" id="1_base"]
-[ext_resource type="Script" path="res://scripts/csharp/Game/Stage/Stage3.cs" id="2_script"]
+[ext_resource type="Script" uid="uid://dkhkwp8vgvt3e" path="res://scripts/csharp/Game/Stage/Stage3.cs" id="2_script"]
 [ext_resource type="PackedScene" uid="uid://ry8self3hw8v" path="res://scenes/StageOrgan/Interactables/Door.tscn" id="3_door"]
+[ext_resource type="Resource" uid="uid://d4b34w435sj16" path="res://addons/dialogue_manager/dialogue_file/stage3.dialogue" id="4_dialogue"]
+[ext_resource type="PackedScene" uid="uid://cmdybw0s22hyw" path="res://scenes/StageOrgan/Interactables/window_resize_button_2d.tscn" id="5_window_button"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_arrival"]
-size = Vector2(320, 32)
+size = Vector2(360, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_unlock_zone"]
+size = Vector2(260, 180)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pre_squeeze"]
+size = Vector2(420, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_jump_mid"]
+size = Vector2(220, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_jump_high"]
+size = Vector2(220, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_exit"]
+size = Vector2(420, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dialogue_squeeze"]
+size = Vector2(280, 220)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dialogue_stand"]
+size = Vector2(280, 220)
 
 [node name="Stage3" node_paths=PackedStringArray("doors") instance=ExtResource("1_base")]
 script = ExtResource("2_script")
 doors = [NodePath("Door")]
+dialogue_resource = ExtResource("4_dialogue")
 
 [node name="Door" parent="." index="0" instance=ExtResource("3_door")]
 position = Vector2(120, 584)
@@ -19,11 +43,111 @@ target_door_id = &"stage2_end"
 spawn_offset = Vector2(0, -72)
 
 [node name="ArrivalPlatform" type="StaticBody2D" parent="." index="1"]
-position = Vector2(160, 640)
+position = Vector2(180, 640)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ArrivalPlatform"]
 shape = SubResource("RectangleShape2D_arrival")
 
 [node name="Visual" type="Polygon2D" parent="ArrivalPlatform"]
 color = Color(0.1, 0.13, 0.17, 1)
-polygon = PackedVector2Array(-160, -16, 160, -16, 160, 16, -160, 16)
+polygon = PackedVector2Array(-180, -16, 180, -16, 180, 16, -180, 16)
+
+[node name="AbilityUnlockZone" type="Area2D" parent="." index="2"]
+position = Vector2(360, 560)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AbilityUnlockZone"]
+shape = SubResource("RectangleShape2D_unlock_zone")
+
+[node name="Glow" type="Polygon2D" parent="AbilityUnlockZone"]
+color = Color(0.23, 0.68, 1, 0.22)
+polygon = PackedVector2Array(-130, -90, 130, -90, 130, 90, -130, 90)
+
+[node name="SqueezePuzzle" type="Node2D" parent="." index="3"]
+
+[node name="PreSqueezePlatform" type="StaticBody2D" parent="SqueezePuzzle"]
+position = Vector2(590, 640)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SqueezePuzzle/PreSqueezePlatform"]
+shape = SubResource("RectangleShape2D_pre_squeeze")
+
+[node name="Visual" type="Polygon2D" parent="SqueezePuzzle/PreSqueezePlatform"]
+color = Color(0.12, 0.16, 0.2, 1)
+polygon = PackedVector2Array(-210, -16, 210, -16, 210, 16, -210, 16)
+
+[node name="WindowSqueezePlate" parent="SqueezePuzzle" instance=ExtResource("5_window_button")]
+position = Vector2(690, 608)
+trigger_mode = 1
+activation_mode = 1
+effect_mode = 1
+effect_id = &"stage3_window_squeeze_plate"
+left_delta = -260
+top_delta = -140
+right_delta = -260
+bottom_delta = -120
+
+[node name="MidJumpPlatform" type="StaticBody2D" parent="SqueezePuzzle"]
+position = Vector2(950, 570)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SqueezePuzzle/MidJumpPlatform"]
+shape = SubResource("RectangleShape2D_jump_mid")
+
+[node name="Visual" type="Polygon2D" parent="SqueezePuzzle/MidJumpPlatform"]
+color = Color(0.15, 0.2, 0.25, 1)
+polygon = PackedVector2Array(-110, -14, 110, -14, 110, 14, -110, 14)
+
+[node name="HighJumpPlatform" type="StaticBody2D" parent="SqueezePuzzle"]
+position = Vector2(1220, 510)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SqueezePuzzle/HighJumpPlatform"]
+shape = SubResource("RectangleShape2D_jump_high")
+
+[node name="Visual" type="Polygon2D" parent="SqueezePuzzle/HighJumpPlatform"]
+color = Color(0.17, 0.22, 0.29, 1)
+polygon = PackedVector2Array(-110, -14, 110, -14, 110, 14, -110, 14)
+
+[node name="ExitPlaceholderPlatform" type="StaticBody2D" parent="SqueezePuzzle"]
+position = Vector2(1530, 640)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SqueezePuzzle/ExitPlaceholderPlatform"]
+shape = SubResource("RectangleShape2D_exit")
+
+[node name="Visual" type="Polygon2D" parent="SqueezePuzzle/ExitPlaceholderPlatform"]
+color = Color(0.1, 0.18, 0.16, 1)
+polygon = PackedVector2Array(-210, -16, 210, -16, 210, 16, -210, 16)
+
+[node name="EndBeacon" type="Polygon2D" parent="SqueezePuzzle/ExitPlaceholderPlatform"]
+position = Vector2(130, -44)
+color = Color(0.35, 0.9, 0.72, 0.42)
+polygon = PackedVector2Array(-18, -44, 18, -44, 28, 0, 18, 44, -18, 44, -28, 0)
+
+[node name="SqueezeFrameVisual" type="Node2D" parent="SqueezePuzzle"]
+
+[node name="LeftPressure" type="Polygon2D" parent="SqueezePuzzle/SqueezeFrameVisual"]
+position = Vector2(760, 492)
+color = Color(0.95, 0.28, 0.42, 0.18)
+polygon = PackedVector2Array(-190, -132, -110, -132, -110, 132, -190, 132)
+
+[node name="RightPressure" type="Polygon2D" parent="SqueezePuzzle/SqueezeFrameVisual"]
+position = Vector2(1110, 492)
+color = Color(0.95, 0.28, 0.42, 0.18)
+polygon = PackedVector2Array(110, -132, 190, -132, 190, 132, 110, 132)
+
+[node name="DialogueTriggers" type="Node2D" parent="." index="4"]
+
+[node name="T03_SqueezeFirst" type="Area2D" parent="DialogueTriggers"]
+position = Vector2(720, 560)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DialogueTriggers/T03_SqueezeFirst"]
+shape = SubResource("RectangleShape2D_dialogue_squeeze")
+
+[node name="T04_StandAgain" type="Area2D" parent="DialogueTriggers"]
+position = Vector2(1470, 560)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DialogueTriggers/T04_StandAgain"]
+shape = SubResource("RectangleShape2D_dialogue_stand")

@@ -373,7 +373,7 @@ debug_color = Color(0, 0.6, 0.69803923, 0)
 
 [node name="LaserUnlockPickup" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="0" unique_id=443366519 instance=ExtResource("8_laser_pickup")]
 position = Vector2(942, 480)
-dialogue_title = ""
+dialogue_title = "stage2_t02_laser_memory"
 
 [node name="CheckpointAfterEyeSpikes" type="Area2D" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="1" unique_id=1891997081]
 position = Vector2(840, 488)
@@ -562,18 +562,24 @@ texture = ExtResource("14_light_cone")
 
 [node name="T01_Opening" type="Area2D" parent="DialogueTriggers" index="0" unique_id=1804643531]
 position = Vector2(180, 520)
+collision_layer = 0
+collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="DialogueTriggers/T01_Opening" index="0" unique_id=1740717258]
 shape = SubResource("RectangleShape2D_stage2_dialogue_opening")
 
 [node name="T03_TunnelEntrance" type="Area2D" parent="DialogueTriggers" index="1" unique_id=306029715]
 position = Vector2(1120, 430)
+collision_layer = 0
+collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="DialogueTriggers/T03_TunnelEntrance" index="0" unique_id=447827564]
 shape = SubResource("RectangleShape2D_stage2_dialogue_tunnel")
 
 [node name="T04_CrystalFirst" type="Area2D" parent="DialogueTriggers" index="2" unique_id=1780001121]
 position = Vector2(2367, 374)
+collision_layer = 0
+collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="DialogueTriggers/T04_CrystalFirst" index="0" unique_id=1785487956]
 position = Vector2(77, 0)
@@ -581,6 +587,8 @@ shape = SubResource("RectangleShape2D_stage2_dialogue_crystal")
 
 [node name="T07_BossEntrance" type="Area2D" parent="DialogueTriggers" index="3" unique_id=336792104]
 position = Vector2(3759, 364)
+collision_layer = 0
+collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="DialogueTriggers/T07_BossEntrance" index="0" unique_id=1166916392]
 shape = SubResource("RectangleShape2D_stage2_dialogue_boss_entrance")

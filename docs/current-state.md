@@ -1,10 +1,10 @@
 # Boundary Window 当前交接状态
 
-最后更新：2026-05-04
+最后更新：2026-05-05
 
 ## 当前目标
 
-Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段追逐、Boss 坠落滑道和 Stage3 占位出口已接入。下一步优先做 Stage2 实机走查、调参和演出打磨，再继续扩展 Stage3。
+Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段追逐、Boss 坠落滑道和 Stage3 出口已接入。Stage3 现在是第一版可玩灰盒：进入后解锁 F 键扩展窗口能力，并用一个时空挤压机关验证“按住 F 抵消压缩”的基本手感。下一步优先做 Stage2/Stage3 实机走查、调参和演出打磨。
 
 ---
 
@@ -52,12 +52,12 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 ### 7. Stage2 质感雏形（2026-05-04）
 - `scenes/Game/Stage/stage2.tscn` 已扩为固定节点关卡：入口平台、眼睛平台+危险点、激光解锁、浮空隧道、晶体谜题、Boss 入口、Boss 房间、坠落滑道出口。
 - 底部新增可见 `LaserDeathZone`，用发光线和火花表达“跳空隙失败即死”，不再靠隐形坑。
-- 新增 `LaserUnlockPickup`：收集后调用 `PlayerComponent.unlock_laser()`，写入 `PlayerModule.custom["laser_unlocked"]`，播放 `laser_unlock` 音效，并请求 `stage2.dialogue` 的 `laser_unlock` 占位对白。
+- 新增 `LaserUnlockPickup`：收集后调用 `PlayerComponent.unlock_laser()`，写入 `PlayerModule.custom["laser_unlocked"]`，播放 `laser_unlock` 音效，并通过 `dialogue_title = "stage2_t02_laser_memory"` 请求 Stage2 激光记忆对白；`Stage2.cs` 不再重复请求同一段对白。
 - `PlayerComponent` 新增 `can_laser` 门槛；未解锁时右键不会出光束。
 - 新增 `PolygonCrystal`：挂 `MainViewportVisibility2D`，只有 `PARTIAL` 时接受伤害；近战立即破坏，玩家激光持续照射 1.5 秒破坏，`FULL/NONE` 只给无效反馈。
 - Stage2 普通谜题眼睛平台继续使用 `EyeTeleportPoint`；Boss Phase3 专用 `BossChaseEyePlatform` 不依赖点位，由 `Phase3ChasePlatformSpawner` 在 Boss 房间 x 范围内回收生成。
 - `Stage2BossArena` 负责三阶段场地扩展、追逐平台启动、三阶段临时复活点、Boss 坠落滑道、出口门开启；Boss 脚本只发信号，不直接操作场地。
-- 新增最小 `stage3.tscn` / `Stage3.cs`，用于 Stage2 出口可加载。
+- `stage3.tscn` / `Stage3.cs` 已从占位扩为最小可玩灰盒：Stage2 出口可加载，Stage3 入口门可返回 `stage2_end`，并包含 F 键窗口扩展解锁、时空挤压踏板和阶段终点占位平台。
 
 ---
 
@@ -72,7 +72,7 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 | 观测光线 | 鼠标右键 | 消耗观测值；定格眼睛平台；远程攻击 | 第二关解锁 |
 | 扩展窗口 | F | 窗口扩展至 150%，消耗观测值 | 第三关解锁 |
 
-实现备注：观测光线默认锁定，Stage2 的 `LaserUnlockPickup` 写入 `PlayerModule.custom["laser_unlocked"]` 后由 `PlayerComponent.can_laser` 放行。
+实现备注：观测光线默认锁定，Stage2 的 `LaserUnlockPickup` 写入 `PlayerModule.custom["laser_unlocked"]` 后由 `PlayerComponent.can_laser` 放行。窗口扩展默认锁定，Stage3 进入时调用 `PlayerComponent.unlock_window_expand()`，写入 `PlayerModule.custom["window_expand_unlocked"]`；按住 F 时通过 `WindowBoundsManager.begin_temporary_edges(...)` 扩展窗口，松开 / 观测值不足 / 死亡 / 对话锁输入时 `end_temporary_edges(...)` 还原，临时窗口尺寸不持久化。
 
 ---
 
@@ -82,6 +82,7 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 2. **Stage1 情感曲线串联**：继续把“成长→恐惧→勇气→信任”的弧线和正式谜题/对话摆放完整。
 3. **窗口状态保存**：继续完善 `LevelModule` 对子窗口位置/尺寸的永久记忆。
 4. **最终 Boss 机制开发**：实现“逻辑崩溃（假报错窗）”与“视窗重力”的具体逻辑。
+5. **Stage3 实机调参**：检查 F 键扩展消耗、窗口 Tween 手感、挤压踏板负 delta 与跳跃平台间距是否真的能形成“自信→遭遇未知→动摇→重新站稳”的短流程。
 
 ---
 
@@ -95,6 +96,14 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 
 ## 验证记录
 
+2026-05-05 复查：
+- `dotnet build Human.csproj`：通过，0 warning / 0 error。
+- `git diff --check`：通过。
+- `test_stage2_dialogue_triggers_contract.gd`：输出 `STAGE2_DIALOGUE_TRIGGERS_CONTRACT_OK`；OK 后仍有 C# ObjectDB / resource cleanup 噪声并返回非零。
+- `test_laser_unlock_pickup_runtime.gd`：输出 `LASER_UNLOCK_PICKUP_RUNTIME_OK`。
+- `test_stage2_flow_contract.gd`：输出 `STAGE2_FLOW_CONTRACT_OK`；OK 后仍有 C# ObjectDB / resource cleanup 噪声并返回非零。
+- `test_stage3_window_expand_contract.gd`：输出 `STAGE3_WINDOW_EXPAND_CONTRACT_OK`。
+
 2026-05-04：
 - `dotnet build Human.csproj`：通过，仍有项目既有 nullable warning。
 - `test_laser_unlock_pickup_runtime.gd`：输出 `LASER_UNLOCK_PICKUP_RUNTIME_OK`。
@@ -103,4 +112,6 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 - `test_polygon_crystal_runtime.gd`：输出 `POLYGON_CRYSTAL_RUNTIME_OK`。
 - `test_phase3_chase_platform_runtime.gd`：输出 `PHASE3_CHASE_PLATFORM_RUNTIME_OK`。
 - 回归验证：`test_player_combat_animation_runtime.gd` 输出 `PLAYER_COMBAT_ANIMATION_RUNTIME_OK`；`test_visibility_tool_and_checkpoint.gd` 输出 `VISIBILITY_TOOL_AND_CHECKPOINT_OK`；`test_audio_cues_contract.gd` 输出 `AUDIO_CUES_CONTRACT_OK`。
+- Stage2 对话合同修正后，`test_stage2_dialogue_triggers_contract.gd` 输出 `STAGE2_DIALOGUE_TRIGGERS_CONTRACT_OK`；仍会在 OK 后打印 C# ObjectDB 清理噪声并返回非零。
+- Stage3 窗口扩展灰盒新增后，`dotnet build Human.csproj` 通过且 0 error；`git diff --check` 通过；`test_stage3_window_expand_contract.gd` 输出 `STAGE3_WINDOW_EXPAND_CONTRACT_OK`；`test_laser_unlock_pickup_runtime.gd` 输出 `LASER_UNLOCK_PICKUP_RUNTIME_OK`。
 - Godot 测试仍会输出 SoundManager bus warning / ObjectDB leak warning；部分测试会在 OK 标记后因清理警告返回非零，需要同时看 OK 标记和具体断言错误。
