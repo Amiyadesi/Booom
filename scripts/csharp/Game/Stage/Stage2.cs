@@ -38,6 +38,7 @@ public partial class Stage2 : BaseStage
     private bool _crystalSignalsConnected;
     private bool _bossArenaSignalsConnected;
     private bool _playerDeathConnected;
+    private bool _phase3DeathZoneConnected;
     private bool _bossSequenceStarted;
     private bool _bossPreDialogueActive;
     private bool _deathDialogueCheckRunning;
@@ -70,6 +71,7 @@ public partial class Stage2 : BaseStage
         ConnectLaserUnlockPickup();
         ConnectCrystalSignals();
         ConnectBossArenaSignals();
+        ConnectPhase3DeathZone();
 
         var trigger = GetNodeOrNull<Area2D>("BossArenaTrigger");
         if (trigger != null && !_triggerConnected)
@@ -256,6 +258,36 @@ public partial class Stage2 : BaseStage
             player.Connect("died", callable);
         }
         _playerDeathConnected = true;
+    }
+
+    private void ConnectPhase3DeathZone()
+    {
+        if (_phase3DeathZoneConnected)
+        {
+            return;
+        }
+
+        var deathZone = GetNodeOrNull<Area2D>("Phase3HorizontalChaseRoute/DeathZone");
+        if (deathZone == null)
+        {
+            return;
+        }
+
+        deathZone.BodyEntered += OnPhase3DeathZoneBodyEntered;
+        _phase3DeathZoneConnected = true;
+    }
+
+    private void OnPhase3DeathZoneBodyEntered(Node2D body)
+    {
+        if (!BodyIsPlayer(body))
+        {
+            return;
+        }
+
+        if (player?.HasMethod("spend_observation") == true)
+        {
+            player.Call("spend_observation", 1.0f);
+        }
     }
 
     private async void OnPlayerDied()

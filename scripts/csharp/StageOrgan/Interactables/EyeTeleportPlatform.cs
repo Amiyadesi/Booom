@@ -44,10 +44,10 @@ public partial class EyeTeleportPlatform : StaticBody2D
 
         if (_observedState != null)
         {
-            var laserVisualCallable = Callable.From<bool, Color>(OnLaserStasisVisualRequested);
-            if (!_observedState.IsConnected("laser_stasis_visual_requested", laserVisualCallable))
+            var laserVisualCallable = Callable.From<bool, Color>(OnLaserHitVisualRequested);
+            if (!_observedState.IsConnected("laser_hit_visual_requested", laserVisualCallable))
             {
-                _observedState.Connect("laser_stasis_visual_requested", laserVisualCallable);
+                _observedState.Connect("laser_hit_visual_requested", laserVisualCallable);
             }
         }
     }
@@ -135,7 +135,7 @@ public partial class EyeTeleportPlatform : StaticBody2D
         _observedState.carried_node_paths = carried_node_paths;
     }
 
-    private void OnLaserStasisVisualRequested(bool isActive, Color laserColor)
+    private void OnLaserHitVisualRequested(bool isActive, Color laserColor)
     {
         SetGlowVisible(isActive, laserColor);
     }

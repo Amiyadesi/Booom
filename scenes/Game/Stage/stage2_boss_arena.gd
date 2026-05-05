@@ -31,8 +31,10 @@ signal camera_pause_sealed(duration: float)
 @onready var bounds: Node2D = get_node_or_null("Bounds") as Node2D
 @onready var boss_hud: CanvasLayer = $BossHud
 @onready var phase3_chase_platform_spawner: Node = get_node_or_null("Phase3ChasePlatformSpawner")
+@onready var phase3_chase_coordinator: Node = get_node_or_null("Phase3ChaseCoordinator")
 @onready var boss_fall_trail: Node = get_node_or_null("BossFallTrail")
 @onready var exit_door: Area2D = get_node_or_null("ExitDoor") as Area2D
+@onready var phase3_return_portal: Area2D = get_node_or_null("Phase3ReturnPortal") as Area2D
 @onready var bg_layer: CanvasLayer = get_node_or_null("BgLayer") as CanvasLayer
 @onready var bg_rect: ColorRect = get_node_or_null("BgLayer/BgRect") as ColorRect
 
@@ -71,6 +73,12 @@ func _ready() -> void:
 		phase3_chase_platform_spawner.call("deactivate")
 	if boss_fall_trail != null and boss_fall_trail.has_method("activate"):
 		boss_fall_trail.call("activate", false)
+	if phase3_chase_coordinator != null and phase3_chase_coordinator.has_method("set_return_portal_enabled"):
+		phase3_chase_coordinator.call("set_return_portal_enabled", false)
+	else:
+		_set_portal_enabled(false)
+	if phase3_return_portal != null and phase3_return_portal.has_signal("portal_activated"):
+		phase3_return_portal.portal_activated.connect(_on_phase3_return_portal_activated)
 	_set_exit_door_enabled(false)
 
 
@@ -240,7 +248,9 @@ func _begin_phase3_chase() -> void:
 	if _phase3_active:
 		return
 	_phase3_active = true
-	if phase3_chase_platform_spawner != null and phase3_chase_platform_spawner.has_method("activate"):
+	if phase3_chase_coordinator != null and phase3_chase_coordinator.has_method("begin_chase"):
+		phase3_chase_coordinator.call("begin_chase", _player, boss, _camera)
+	elif phase3_chase_platform_spawner != null and phase3_chase_platform_spawner.has_method("activate"):
 		phase3_chase_platform_spawner.call("activate")
 	var game := get_tree().get_first_node_in_group("game")
 	if game != null and game.has_method("set_camera_pause_cooldown_seconds"):
@@ -250,6 +260,10 @@ func _begin_phase3_chase() -> void:
 func get_phase3_respawn_position(player_node: Node = null) -> Vector2:
 	if not _phase3_active or phase3_chase_platform_spawner == null:
 		return Vector2.ZERO
+	if phase3_chase_coordinator != null and phase3_chase_coordinator.has_method("get_phase3_respawn_position"):
+		var player_2d := player_node as Node2D
+		if player_2d != null:
+			return phase3_chase_coordinator.call("get_phase3_respawn_position", player_2d)
 	var target_position := Vector2.ZERO
 	if boss != null and is_instance_valid(boss):
 		target_position = boss.global_position
@@ -297,7 +311,9 @@ func _play_boss_fall_sequence() -> void:
 	else:
 		await get_tree().create_timer(0.4).timeout
 
-	if _player != null:
+	if phase3_chase_coordinator != null and phase3_chase_coordinator.has_method("finish_chase"):
+		phase3_chase_coordinator.call("finish_chase", _player, _camera)
+	elif _player != null:
 		_set_camera_follow_target(_player)
 
 	var game := get_tree().get_first_node_in_group("game")
@@ -305,8 +321,23 @@ func _play_boss_fall_sequence() -> void:
 		game.call("set_camera_pause_cooldown_seconds", 0.0)
 
 	_set_boss_bg_visible(false)
-	_set_exit_door_enabled(true)
+	if phase3_chase_coordinator != null:
+		_set_exit_door_enabled(false)
+	else:
+		_set_exit_door_enabled(true)
+		_set_portal_enabled(true)
 	boss_defeated.emit()
+
+
+func _on_phase3_return_portal_activated(_target_stage_id: int, _target_door_id: StringName) -> void:
+	_set_portal_enabled(false)
+	_set_exit_door_enabled(true)
+	if _player != null and exit_door != null:
+		if exit_door.has_method("get_spawn_position"):
+			_player.global_position = exit_door.call("get_spawn_position")
+		else:
+			_player.global_position = exit_door.global_position + Vector2(0.0, -76.0)
+		_set_camera_follow_target(_player)
 
 
 func _set_exit_door_enabled(enabled: bool) -> void:
@@ -317,6 +348,21 @@ func _set_exit_door_enabled(enabled: bool) -> void:
 	exit_door.monitorable = enabled
 	exit_door.process_mode = PROCESS_MODE_INHERIT if enabled else PROCESS_MODE_DISABLED
 	var shape := exit_door.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if shape != null:
+		shape.disabled = not enabled
+
+
+func _set_portal_enabled(enabled: bool) -> void:
+	if phase3_return_portal == null:
+		return
+	phase3_return_portal.visible = enabled
+	phase3_return_portal.monitoring = enabled
+	phase3_return_portal.monitorable = enabled
+	phase3_return_portal.process_mode = PROCESS_MODE_INHERIT if enabled else PROCESS_MODE_DISABLED
+	if phase3_return_portal.has_method("set_enabled"):
+		phase3_return_portal.call("set_enabled", enabled)
+		return
+	var shape := phase3_return_portal.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if shape != null:
 		shape.disabled = not enabled
 

@@ -6,12 +6,20 @@ const STAGE3_SOURCE := "res://scripts/csharp/Game/Stage/Stage3.cs"
 const STAGE3_SCENE := "res://scenes/Game/Stage/stage3.tscn"
 const STAGE3_DIALOGUE := "res://addons/dialogue_manager/dialogue_file/stage3.dialogue"
 const PLAYER_SCENE := "res://scenes/EntityOrgan/Player/player_component.tscn"
+const VISUAL_BLOCK_SOURCE := "res://scripts/csharp/StageOrgan/Visibility/VisualBlock2D.cs"
+const WINDOW_ALIGN_SOURCE := "res://scripts/csharp/StageOrgan/Interactables/WindowAlignTarget.cs"
+const WINDOW_CALCULATOR_SOURCE := "res://scripts/csharp/StageOrgan/Interactables/WindowCalculator.cs"
 
 const STAGE3_TITLES := [
 	"stage3_t01_arrival",
 	"stage3_t02_window_expand_unlock",
 	"stage3_t03_squeeze_first",
 	"stage3_t04_stand_again",
+	"stage3_t05_window_align",
+	"stage3_t06_window_calculator",
+	"stage3_d01_die2",
+	"stage3_d01_die3",
+	"stage3_d02_die5_snark",
 ]
 
 
@@ -64,7 +72,11 @@ func _test_player_window_expand_contract(failures: Array[String]) -> void:
 func _test_stage3_script_contract(failures: Array[String]) -> void:
 	var source := _read_text(STAGE3_SOURCE)
 	_expect(source.contains("StageLevelId = 3"), failures, "Stage3 should store one-shot dialogue flags under LevelModule stage 3.")
-	_expect(source.contains("unlock_window_expand"), failures, "Stage3 should unlock window expand on enter.")
+	_expect(source.contains("OnAbilityUnlockBodyEntered") and source.contains("WindowExpandUnlockedFlag"), failures, "Stage3 should unlock window expand from AbilityUnlockZone, not just on enter.")
+	_expect(not source.contains("player?.Call(\"unlock_window_expand\");"), failures, "Stage3 should not automatically unlock F on every enter before the pickup is touched.")
+	var arrival_section := source.get_slice("public void request_stage3_arrival_dialogue()", 1).get_slice("private void ConnectDialogueTriggers", 0)
+	_expect(not arrival_section.contains("T02WindowExpandUnlock"), failures, "Stage3 arrival should only request T01; T02 belongs to the ability pickup trigger.")
+	_expect(source.contains("stage3_death_count") and source.contains("stage3_d02_die5_snark"), failures, "Stage3 should own stage-local death encouragement and snark dialogue.")
 	_expect(source.contains("dialogue_requested") and source.contains("dialogue_finished"), failures, "Stage3 should use BaseStage dialogue_requested/dialogue_finished signals.")
 	_expect(source.contains("get_stage_flag") and source.contains("set_stage_flag"), failures, "Stage3 dialogues should be one-shot LevelModule stage flags.")
 	for title in STAGE3_TITLES:
@@ -83,8 +95,11 @@ func _test_stage3_scene_contract(failures: Array[String]) -> void:
 	var source := _read_text(STAGE3_SCENE)
 	_expect(source.contains("dialogue_resource = ExtResource"), failures, "stage3.tscn should assign dialogue_resource.")
 	_expect(not source.contains("stage3_entry"), failures, "Stage3 should not reintroduce the wrong stage3_entry door naming.")
-	_expect(not source.contains("target_stage_id = 4"), failures, "Stage3 greybox should not create a Stage4 exit yet.")
+	_expect(source.contains("Stage4Door") and source.contains("target_stage_id = 4"), failures, "Stage3 should now expose the Stage4 route from its current end platform.")
 	_expect(source.contains("AbilityUnlockZone"), failures, "Stage3 should include an authored ability unlock area.")
+	_expect(ResourceLoader.exists(VISUAL_BLOCK_SOURCE), failures, "VisualBlock2D source should exist for Stage3 visibility block puzzle.")
+	_expect(ResourceLoader.exists(WINDOW_ALIGN_SOURCE), failures, "WindowAlignTarget source should exist for Stage3 alignment puzzle.")
+	_expect(ResourceLoader.exists(WINDOW_CALCULATOR_SOURCE), failures, "WindowCalculator source should exist for Stage3 calculator puzzle.")
 
 	var packed := load(STAGE3_SCENE) as PackedScene
 	_expect(packed != null, failures, "stage3.tscn should load.")
@@ -101,6 +116,26 @@ func _test_stage3_scene_contract(failures: Array[String]) -> void:
 		_expect(int(return_door.get("target_stage_id")) == 2, failures, "Stage3 return door should target Stage2.")
 		_expect(return_door.get("target_door_id") == &"stage2_end", failures, "Stage3 return door should target stage2_end.")
 
+	var stage4_door := stage.get_node_or_null("Stage4Door")
+	_expect(stage4_door != null, failures, "Stage3 should contain Stage4Door.")
+	if stage4_door != null:
+		_expect(stage4_door.get("door_id") == &"stage3_end", failures, "Stage3 final door id should be stage3_end.")
+		_expect(int(stage4_door.get("target_stage_id")) == 4, failures, "Stage3 final door should target Stage4.")
+		_expect(stage4_door.get("target_door_id") == &"stage4_enter", failures, "Stage3 final door should target Stage4 enter.")
+
+	var tile_map := stage.get_node_or_null("TileMapLayer") as TileMapLayer
+	var bg_layer := stage.get_node_or_null("TileLayer/BgLayer") as TileMapLayer
+	_expect(tile_map != null and tile_map.collision_enabled, failures, "Stage3 should keep a collision-enabled terrain TileMapLayer.")
+	_expect(bg_layer != null and not bg_layer.collision_enabled, failures, "Stage3 should add a non-collision TileMap background layer.")
+	_expect(tile_map != null and tile_map.get_used_cells().size() >= 500, failures, "Stage3 terrain TileMap should be filled beyond the earlier 40-cell placeholder.")
+	_expect(bg_layer != null and bg_layer.get_used_cells().size() >= 1000, failures, "Stage3 background TileMap should contain full authored wall coverage, not a 40-cell placeholder.")
+
+	for path in ["Puzzle1_WindowExpand", "Puzzle2_LaserSequence", "Puzzle3_WindowAlign", "Puzzle4_WindowCalculator"]:
+		_expect(stage.get_node_or_null(path) != null, failures, "Stage3 should contain authored puzzle container: %s" % path)
+
+	_expect(stage.get_node_or_null("Checkpoints/CP_Ability") is Area2D, failures, "Stage3 should include an ability checkpoint.")
+	_expect(stage.get_node_or_null("Checkpoints/CP_WindowAlign") is Area2D, failures, "Stage3 should include a later puzzle checkpoint.")
+
 	var squeeze := stage.get_node_or_null("SqueezePuzzle/WindowSqueezePlate")
 	_expect(squeeze != null, failures, "Stage3 should contain WindowSqueezePlate.")
 	if squeeze != null:
@@ -109,7 +144,23 @@ func _test_stage3_scene_contract(failures: Array[String]) -> void:
 		_expect(int(squeeze.get("left_delta")) < 0 and int(squeeze.get("right_delta")) < 0, failures, "WindowSqueezePlate should squeeze left/right with negative deltas.")
 		_expect(int(squeeze.get("top_delta")) < 0 and int(squeeze.get("bottom_delta")) < 0, failures, "WindowSqueezePlate should squeeze top/bottom with negative deltas.")
 
-	for path in ["DialogueTriggers/T03_SqueezeFirst", "DialogueTriggers/T04_StandAgain"]:
+	var laser_state := stage.get_node_or_null("Puzzle2_LaserSequence/LaserSequencePlatform/EyeObservedState")
+	_expect(laser_state != null and String(laser_state.get("teleport_point_id")) == "stage3_laser_seq", failures, "Stage3 laser sequence platform should use the shared laser-hit sequential teleport contract.")
+	_expect(stage.get_node_or_null("Puzzle3_WindowAlign/ObservationBlock") is VisualBlock2D, failures, "Puzzle3 should instance VisualBlock2D.")
+	_expect(stage.get_node_or_null("Puzzle3_WindowAlign/WindowAlignTarget") is WindowAlignTarget, failures, "Puzzle3 should instance WindowAlignTarget.")
+	_expect(stage.get_node_or_null("Puzzle4_WindowCalculator/WindowCalculator") is WindowCalculator, failures, "Puzzle4 should instance WindowCalculator.")
+	_expect(stage.get_node_or_null("Puzzle1_WindowExpand/TriggerButton") is MechanismButton2D, failures, "Puzzle1 should include a real trigger mechanism button.")
+	_expect(stage.get_node_or_null("Puzzle1_WindowExpand/ReleaseButton") is MechanismButton2D, failures, "Puzzle1 should include a real release mechanism button.")
+	_expect(stage.get_node_or_null("Puzzle1_WindowExpand/FrontSpikes/SpikeA") != null, failures, "Puzzle1 should include front spike pressure.")
+	_expect(stage.get_node_or_null("Puzzle1_WindowExpand/SidePath/VisualBlockA") is VisualBlock2D, failures, "Puzzle1 should include side-path visual blocks.")
+	_expect(stage.get_node_or_null("Checkpoints/CP_LaserSequence") is Area2D, failures, "Puzzle2 should end at a checkpoint after the laser sequence.")
+	_expect(stage.get_node_or_null("Puzzle3_WindowAlign/AlignGate") is StaticBody2D, failures, "Puzzle3 alignment should control a real gate.")
+	_expect(stage.get_node_or_null("Puzzle4_WindowCalculator/WindowAlignTarget2") is WindowAlignTarget, failures, "Puzzle4 should include a second alignment target.")
+	for button_name in ["ButtonA", "ButtonB", "ButtonC", "ButtonD", "ButtonE"]:
+		_expect(stage.get_node_or_null("Puzzle4_WindowCalculator/Buttons/%s" % button_name) is MechanismButton2D, failures, "Puzzle4 should include mechanism %s." % button_name)
+	_expect(stage.get_node_or_null("Puzzle4_WindowCalculator/CalculatorGate") is StaticBody2D, failures, "Puzzle4 calculator should control a real gate.")
+
+	for path in ["DialogueTriggers/T03_SqueezeFirst", "DialogueTriggers/T04_StandAgain", "DialogueTriggers/T05_WindowAlign", "DialogueTriggers/T06_Calculator"]:
 		var area := stage.get_node_or_null(path) as Area2D
 		_expect(area != null, failures, "%s should be an Area2D dialogue trigger." % path)
 		_expect(area != null and int(area.collision_mask) == 2, failures, "%s should listen for the player collision layer." % path)

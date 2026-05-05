@@ -263,7 +263,7 @@ func _test_eye_observed_state_contract(failures: Array[String]) -> void:
 		var accepted: bool = platform.call("receive_hit", laser)
 		var glow := platform.get_node_or_null("Glow") as Sprite2D
 		_expect(accepted == true, failures, "EyeTeleportPlatform should accept laser hits through receive_hit.")
-		_expect(glow != null and glow.visible, failures, "EyeTeleportPlatform glow should become visible while laser stasis is active.")
+		_expect(glow != null and glow.visible, failures, "EyeTeleportPlatform glow should pulse when a laser hit is accepted.")
 		if glow != null:
 			_expect(glow.modulate.r > glow.modulate.g, failures, "EyeTeleportPlatform glow should be tinted with the incoming laser color.")
 		laser.queue_free()
@@ -276,8 +276,9 @@ func _test_eye_observed_state_contract(failures: Array[String]) -> void:
 	_expect(script_source.contains("visibility_state_changed"), failures, "EyeObservedState should react to visibility state changes.")
 	_expect(script_source.contains("EyeTeleportPoint"), failures, "EyeObservedState should target EyeTeleportPoint presets.")
 	_expect(script_source.contains("GlobalPosition"), failures, "EyeObservedState should teleport the target node by global_position.")
-	_expect(script_source.contains("laser_stasis_visual_requested") and script_source.contains("beam_color"), failures, "EyeObservedState should forward laser stasis color for platform glow feedback.")
-	_expect(platform_source.contains("receive_hit") and platform_source.contains("OnLaserStasisVisualRequested"), failures, "EyeTeleportPlatform should forward laser hits and update its glow.")
+	_expect(not script_source.contains("laser_teleport_enabled") and script_source.contains("FindNextLaserTeleportPoint"), failures, "EyeObservedState should always use laser hits as sequential teleport requests, with no legacy stasis opt-out.")
+	_expect(script_source.contains("laser_hit_visual_requested") and script_source.contains("beam_color"), failures, "EyeObservedState should forward laser hit color for platform glow feedback.")
+	_expect(platform_source.contains("receive_hit") and platform_source.contains("OnLaserHitVisualRequested"), failures, "EyeTeleportPlatform should forward laser hits and update its glow.")
 	_expect(platform_scene.contains("[node name=\"Glow\"") and platform_scene.contains("visible = false"), failures, "EyeTeleportPlatform scene should include an initially hidden authored Glow node.")
 
 

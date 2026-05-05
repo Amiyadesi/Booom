@@ -37,12 +37,13 @@ This is a meta-narrative platformer developed in Godot 4.6 (Forward Plus). The c
     - `stage2.tscn` is an authored floating-platform greybox with a visible bottom `LaserDeathZone`, laser unlock pickup, two checkpoints, eye-platform sections, polygon crystals, and a Boss arena entrance.
     - Stage2 laser memory dialogue is owned by `LaserUnlockPickup.dialogue_title = "stage2_t02_laser_memory"`; `Stage2.cs` must not request that dialogue a second time.
     - `PolygonCrystal` only accepts melee or sustained player laser damage while `MainViewportVisibility2D` is `PARTIAL`.
-    - Boss Phase3 uses `Phase3ChasePlatformSpawner` and `BossChaseEyePlatform`; these chase platforms do not use `EyeTeleportPoint`.
-    - Boss defeat is handled by `Stage2BossArena`: the Boss collapses, falls, leaves `BossFallTrail`, returns camera control to the player, and enables an exit to `stage3.tscn`.
+    - Boss Phase3 is a horizontal chase: `Stage2Phase3ChaseCoordinator` flashes, teleports player/Boss to authored start markers, makes the camera follow the Boss, and runs `Phase3ChasePlatformSpawner`/`BossChaseEyePlatform` from left to right without `EyeTeleportPoint`.
+    - Boss defeat is handled by `Stage2BossArena`: the Boss collapses, falls, leaves `BossFallTrail`, returns camera control to the player, and reveals `Phase3ReturnPortal` back to Stage2 `stage2_end` before the normal Stage3 exit.
 - **Stage3 Systems (2026-05-05):**
-    - `stage3.tscn` / `Stage3.cs` are a first playable greybox: entering Stage3 unlocks F-key window expansion, plays one-shot Stage3 dialogue, and provides a squeeze-plate test route.
-    - Window expansion persists only `PlayerModule.custom["window_expand_unlocked"]`; held-F expansion uses `WindowBoundsManager.begin_temporary_edges/end_temporary_edges` and must not persist temporary window size.
-    - The Stage3 return door targets Stage2 `stage2_end`; no Stage4 exit exists yet.
+    - `stage3.tscn` / `Stage3.cs` are a four-puzzle greybox: Stage3 opens with a locked F-key window expansion pickup (`AbilityUnlockZone`), then routes through squeeze plate, laser-sequenced eye platform, window alignment, and window calculator beats.
+    - Window expansion unlock persists to `LevelModule` stage 3 state and `PlayerModule.custom["window_expand_unlocked"]`; held-F expansion uses `WindowBoundsManager.begin_temporary_edges/end_temporary_edges` and must not persist temporary window size.
+    - Laser hits on eye platforms always request a sequential teleport/recycle; do not reintroduce laser stasis/fixed-platform behavior.
+    - The Stage3 return door targets Stage2 `stage2_end`; the Stage3 end door is `Stage4Door` (`stage3_end -> stage4_enter`).
 - **Save System:** Uses `addons/enhance_save_system` with custom modules:
     - `LevelModule`: Level-specific state storage (`levels[id].state`).
     - `PlayerModule`: Player position and stats.
@@ -74,4 +75,5 @@ Tests are run using the Godot console executable in headless mode.
 - `scripts/csharp/EntityOrgan/Player/PlayerComponent.cs`: Main player controller.
 - `scripts/csharp/Game/Stage/Stage2.cs`: Stage2 setup, laser pickup wiring, and Phase3 respawn provider registration.
 - `scripts/csharp/Game/Stage/Stage3.cs`: Stage3 window-expansion unlock and one-shot dialogue wiring.
-- `tests/test_stage3_window_expand_contract.gd`: Contract for the Stage3 window-expansion greybox.
+- `tests/test_stage3_window_expand_contract.gd`: Contract for the Stage3 four-puzzle window greybox.
+- `tests/test_eye_laser_teleport_runtime.gd` and `tests/test_window_puzzle_components_runtime.gd`: Runtime coverage for laser-forced eye teleports and Stage3 window puzzle components.

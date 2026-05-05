@@ -26,8 +26,7 @@ func _ready() -> void:
 		_eye_state.connect("visual_update_requested", _on_visual_update_requested)
 		# 初始化状态
 		var observed := bool(_eye_state.call("is_observed")) if _eye_state.has_method("is_observed") else false
-		var stasis := bool(_eye_state.call("is_in_stasis")) if _eye_state.has_method("is_in_stasis") else false
-		_on_visual_update_requested(not observed or stasis)
+		_on_visual_update_requested(not observed)
 	
 	_player = get_tree().get_first_node_in_group("player")
 

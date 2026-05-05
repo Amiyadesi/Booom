@@ -23,3 +23,28 @@ import "res://addons/dialogue_manager/dialogue_file/global.dialogue" as global
 澄息: 但这次，我站住了。
 澄息: 不是因为这里不危险，是因为我知道你还在看着我。
 => END
+
+~ stage3_t05_window_align
+澄息: 这次不是把窗口撑大，而是要把边缘对准它。
+澄息: 如果世界只在某个角度承认我，那我们就把那个角度找出来。
+=> END
+
+~ stage3_t06_window_calculator
+澄息: 这些按钮像是在计算窗口的边界。
+澄息: 试错也没关系。错了就让它复原，再重新按一遍。
+=> END
+
+~ stage3_d01_die2
+澄息: 再来。
+澄息: 这次我知道该怎么站稳一点了。
+=> END
+
+~ stage3_d01_die3
+澄息: 没关系，再来。
+澄息: 这里不是比我们聪明，只是更会吓人。
+=> END
+
+~ stage3_d02_die5_snark
+澄息: ……你还好吗。
+澄息: 我是说，真的还好吗。（叹气）
+=> END

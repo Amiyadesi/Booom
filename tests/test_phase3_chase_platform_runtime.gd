@@ -10,8 +10,10 @@ const LASER_SCENE := "res://scenes/ComponentOrgan/Combat/laser_beam_2d.tscn"
 func _init() -> void:
 	var failures: Array[String] = []
 	_test_static_contract(failures)
-	await _test_platform_stasis_from_laser(failures)
+	await _test_platform_requests_teleport_from_laser(failures)
 	await _test_spawner_recycles_platforms_upward(failures)
+	await _test_spawner_recycles_platforms_horizontally(failures)
+	await _test_spawner_recycles_platform_on_laser(failures)
 	await process_frame
 
 	if failures.is_empty():
@@ -36,9 +38,13 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(not spawner_source.contains("EyeTeleportPoint"), failures, "Phase3 spawner must not depend on EyeTeleportPoint.")
 	_expect(spawner_source.contains("arena_x_min"), failures, "Phase3 spawner should constrain platforms to arena x range.")
 	_expect(spawner_source.contains("recycle_below_y"), failures, "Phase3 spawner should recycle platforms after they fall below the view.")
+	_expect(spawner_source.contains("HORIZONTAL_CHASE") and spawner_source.contains("spawn_left_x") and spawner_source.contains("recycle_right_x"), failures, "Phase3 spawner should support horizontal chase recycling.")
+	_expect(platform_source.contains("HORIZONTAL_RIGHT") and platform_source.contains("drift_right_speed"), failures, "Boss chase platform should support horizontal drift for the redesigned Phase3.")
+	_expect(platform_source.contains("laser_teleport_requested") and not platform_source.contains("is_in_stasis"), failures, "Boss chase eye platform should request teleport on laser hit and not keep the old stasis/fix behavior.")
+	_expect(spawner_source.contains("_on_platform_laser_teleport_requested") and spawner_source.contains("_recycle_platform(platform)"), failures, "Phase3 spawner should recycle a chase eye platform when its laser teleport signal fires.")
 
 
-func _test_platform_stasis_from_laser(failures: Array[String]) -> void:
+func _test_platform_requests_teleport_from_laser(failures: Array[String]) -> void:
 	var packed := load(PLATFORM_SCENE) as PackedScene
 	_expect(packed != null, failures, "Boss chase eye platform scene should load.")
 	if packed == null:
@@ -49,9 +55,11 @@ func _test_platform_stasis_from_laser(failures: Array[String]) -> void:
 	await process_frame
 
 	_expect(platform.has_method("receive_hit"), failures, "Boss chase eye platform should accept laser hits.")
-	_expect(platform.has_method("is_in_stasis"), failures, "Boss chase eye platform should expose is_in_stasis().")
+	_expect(platform.has_signal("laser_teleport_requested"), failures, "Boss chase eye platform should emit a teleport request when hit by player laser.")
+	var requested := [false]
+	platform.connect("laser_teleport_requested", func(_platform): requested[0] = true)
 	platform.call("receive_hit", laser)
-	_expect(bool(platform.call("is_in_stasis")), failures, "Player laser should put the chase platform into stasis.")
+	_expect(requested[0], failures, "Player laser should request a chase platform teleport instead of fixing the platform in place.")
 	platform.queue_free()
 	laser.queue_free()
 
@@ -79,6 +87,65 @@ func _test_spawner_recycles_platforms_upward(failures: Array[String]) -> void:
 		platform.global_position.y = 900.0
 		spawner.call("_recycle_platform", platform)
 		_expect(platform.global_position.y <= -420.0, failures, "Recycled chase platform should move back above the chase area.")
+
+	spawner.queue_free()
+
+
+func _test_spawner_recycles_platform_on_laser(failures: Array[String]) -> void:
+	var packed := load(SPAWNER_SCENE) as PackedScene
+	_expect(packed != null, failures, "Phase3 chase platform spawner scene should load for laser teleport.")
+	if packed == null:
+		return
+	var spawner := packed.instantiate()
+	spawner.set("motion_mode", 1)
+	spawner.set("spawn_left_x", -320.0)
+	spawner.set("spawn_step_x", 96.0)
+	spawner.set("recycle_right_x", 760.0)
+	spawner.set("pool_size", 2)
+	root.add_child(spawner)
+	await process_frame
+
+	spawner.call("activate")
+	var platforms: Array = spawner.call("get_active_platforms")
+	_expect(platforms.size() == 2, failures, "Laser teleport runtime should have active chase platforms.")
+	if platforms.size() > 0:
+		var platform = platforms[0]
+		platform.global_position = Vector2(320.0, 260.0)
+		var laser := _make_player_laser(failures)
+		await process_frame
+		platform.call("receive_hit", laser)
+		_expect(platform.global_position.x <= -320.0, failures, "Laser hit should force the chase platform to recycle/teleport to the next spawn point.")
+		laser.queue_free()
+
+	spawner.queue_free()
+
+
+func _test_spawner_recycles_platforms_horizontally(failures: Array[String]) -> void:
+	var packed := load(SPAWNER_SCENE) as PackedScene
+	_expect(packed != null, failures, "Phase3 chase platform spawner scene should load for horizontal mode.")
+	if packed == null:
+		return
+	var spawner := packed.instantiate()
+	spawner.set("motion_mode", 1)
+	spawner.set("spawn_left_x", -320.0)
+	spawner.set("spawn_step_x", 96.0)
+	spawner.set("recycle_right_x", 760.0)
+	spawner.set("spawn_y_min", 180.0)
+	spawner.set("spawn_y_max", 420.0)
+	spawner.set("pool_size", 4)
+	root.add_child(spawner)
+	await process_frame
+
+	spawner.call("activate")
+	var platforms: Array = spawner.call("get_active_platforms")
+	_expect(platforms.size() == 4, failures, "Horizontal Phase3 spawner should create its configured platform pool on activation.")
+	for platform in platforms:
+		_expect(platform.global_position.x <= -320.0, failures, "Horizontal chase platforms should recycle in from the left side.")
+		_expect(platform.global_position.y >= 180.0 and platform.global_position.y <= 420.0, failures, "Horizontal chase platforms should spawn within the configured y band.")
+		_expect(int(platform.get("motion_mode")) == 1, failures, "Horizontal spawner should put platforms into HORIZONTAL_RIGHT motion.")
+		platform.global_position.x = 900.0
+		spawner.call("_recycle_platform", platform)
+		_expect(platform.global_position.x <= -320.0, failures, "Horizontally recycled platform should move back to the left side.")
 
 	spawner.queue_free()
 

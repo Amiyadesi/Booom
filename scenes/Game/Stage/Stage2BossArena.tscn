@@ -8,6 +8,8 @@
 [ext_resource type="PackedScene" uid="uid://cqm1qghgsxwlf" path="res://scenes/VfxOrgan/boss_fall_trail.tscn" id="6_fall_trail"]
 [ext_resource type="PackedScene" uid="uid://ry8self3hw8v" path="res://scenes/StageOrgan/Interactables/Door.tscn" id="7_exit_door"]
 [ext_resource type="Shader" uid="uid://bdyh0wynr0fgw" path="res://scenes/Game/Stage/boss_room_bg.gdshader" id="8_rp75k"]
+[ext_resource type="Script" uid="uid://b70ue3ivlvpqs" path="res://scripts/csharp/Game/Stage/Stage2Phase3ChaseCoordinator.cs" id="9_phase3_coordinator"]
+[ext_resource type="PackedScene" path="res://scenes/StageOrgan/Interactables/portal_node.tscn" id="10_portal"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_horizontal"]
 size = Vector2(1280, 32)
@@ -270,10 +272,42 @@ position = Vector2(640, 260)
 point_id = &"eye_07"
 
 [node name="Phase3ChasePlatformSpawner" parent="." unique_id=1803089346 instance=ExtResource("5_phase3_spawner")]
+motion_mode = 1
 arena_x_min = 80.0
 arena_x_max = 1200.0
 spawn_top_y = -420.0
 recycle_below_y = 780.0
+spawn_left_x = -360.0
+spawn_step_x = 164.0
+recycle_right_x = 1320.0
+spawn_y_min = 245.0
+spawn_y_max = 615.0
+horizontal_platform_speed = 108.0
+pool_size = 8
+
+[node name="HorizontalChaseStart" type="Marker2D" parent="." unique_id=1654530112]
+position = Vector2(80, 560)
+
+[node name="PlayerChaseStart" type="Marker2D" parent="." unique_id=1077167461]
+position = Vector2(170, 610)
+
+[node name="BossChaseStart" type="Marker2D" parent="." unique_id=1421727620]
+position = Vector2(420, 360)
+
+[node name="Phase3ReturnPortal" parent="." unique_id=1147967001 instance=ExtResource("10_portal")]
+position = Vector2(1160, 610)
+target_stage_id = 2
+target_door_id = &"stage2_end"
+emit_door_travel = false
+
+[node name="Phase3ChaseCoordinator" type="Node2D" parent="." unique_id=983593062 node_paths=PackedStringArray("horizontal_chase_start_path", "player_chase_start_path", "boss_chase_start_path", "spawner_path", "return_portal_path", "flash_rect_path")]
+script = ExtResource("9_phase3_coordinator")
+horizontal_chase_start_path = NodePath("../HorizontalChaseStart")
+player_chase_start_path = NodePath("../PlayerChaseStart")
+boss_chase_start_path = NodePath("../BossChaseStart")
+spawner_path = NodePath("../Phase3ChasePlatformSpawner")
+return_portal_path = NodePath("../Phase3ReturnPortal")
+flash_rect_path = NodePath("../FlashLayer/FlashRect")
 
 [node name="PolygonBoss" parent="." unique_id=1670588657 instance=ExtResource("4_sj4k2")]
 unique_name_in_owner = true
@@ -301,6 +335,19 @@ theme_override_styles/fill = SubResource("StyleBoxFlat_health_fill")
 max_value = 90.0
 value = 90.0
 show_percentage = false
+
+[node name="FlashLayer" type="CanvasLayer" parent="." unique_id=1538752066]
+layer = 30
+
+[node name="FlashRect" type="ColorRect" parent="FlashLayer" unique_id=1888918270]
+visible = false
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="ExitDoor" parent="." unique_id=1877888071 instance=ExtResource("7_exit_door")]
 process_mode = 4

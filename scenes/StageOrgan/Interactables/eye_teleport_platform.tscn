@@ -80,7 +80,6 @@ eye_state_path = NodePath("../EyeObservedState")
 unique_name_in_owner = true
 script = ExtResource("2_eye_state")
 teleport_footprint_rect = Rect2(-44, -12, 88, 24)
-laser_stasis_duration = 0.35
 
 [node name="MainViewportVisibility2D" type="Node2D" parent="EyeObservedState" unique_id=433696677]
 script = ExtResource("3_visibility")

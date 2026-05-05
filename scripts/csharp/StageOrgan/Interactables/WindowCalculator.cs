@@ -1,0 +1,247 @@
+using Godot;
+using Godot.Collections;
+
+[GlobalClass]
+public partial class WindowCalculator : Node
+{
+    [Signal] public delegate void calculation_appliedEventHandler(Dictionary edges);
+    [Signal] public delegate void calculation_failedEventHandler();
+    [Signal] public delegate void calculation_resetEventHandler();
+
+    [Export] public Array<StringName> required_combination = new();
+    [Export] public Dictionary button_edge_deltas = new();
+    [Export(PropertyHint.Range, "0.1,10,0.1,suffix:s")] public double timeout_between_presses = 3.0;
+    [Export(PropertyHint.Range, "0,30,0.1,suffix:s")] public double restore_after_seconds = 5.0;
+
+    private readonly Array<StringName> _pressedButtons = new();
+    private Dictionary _currentEdges = NewEdges();
+    private int _temporaryToken;
+    private double _pendingTimer;
+    private bool _isCalculating;
+    private bool _isApplied;
+
+    public override void _Process(double delta)
+    {
+        if (!_isCalculating || _isApplied)
+        {
+            SetProcess(false);
+            return;
+        }
+
+        _pendingTimer += delta;
+        if (_pendingTimer >= timeout_between_presses)
+        {
+            submit_combination();
+        }
+    }
+
+    public override void _Ready()
+    {
+        if (required_combination.Count == 0)
+        {
+            required_combination.Add(new StringName("C"));
+            required_combination.Add(new StringName("D"));
+        }
+
+        if (button_edge_deltas.Count == 0)
+        {
+            button_edge_deltas = DefaultButtonEdges();
+        }
+    }
+
+    public Dictionary get_current_edges() => _currentEdges.Duplicate();
+
+    public Array<StringName> get_pressed_buttons() => new(_pressedButtons);
+
+    public void press_button(StringName buttonId)
+    {
+        if (buttonId.IsEmpty)
+        {
+            return;
+        }
+
+        _pressedButtons.Add(buttonId);
+        _currentEdges = AddEdges(_currentEdges, ResolveButtonEdges(buttonId));
+        _pendingTimer = 0.0;
+        _isCalculating = true;
+        SetProcess(true);
+    }
+
+    public bool submit_combination()
+    {
+        if (CombinationMatches())
+        {
+            apply_current_edges();
+            return true;
+        }
+
+        _isCalculating = false;
+        _isApplied = false;
+        SetProcess(false);
+        restore_current_edges();
+        EmitSignal(SignalName.calculation_failed);
+        return false;
+    }
+
+    public void apply_current_edges()
+    {
+        var manager = ResolveManager();
+        if (manager == null)
+        {
+            return;
+        }
+
+        _isCalculating = false;
+        _isApplied = true;
+        SetProcess(false);
+        EndActiveTemporary(manager);
+        _temporaryToken = manager.Call("begin_temporary_edges", _currentEdges, (int)GetInstanceId()).AsInt32();
+        EmitSignal(SignalName.calculation_applied, _currentEdges);
+
+        if (restore_after_seconds > 0.0)
+        {
+            var timer = GetTree()?.CreateTimer(restore_after_seconds);
+            if (timer != null)
+            {
+                timer.Timeout += expire_current_effect;
+            }
+        }
+    }
+
+    public void expire_current_effect()
+    {
+        restore_current_edges();
+    }
+
+    public void restore_current_edges()
+    {
+        var manager = ResolveManager();
+        if (manager != null)
+        {
+            EndActiveTemporary(manager);
+        }
+
+        _pressedButtons.Clear();
+        _currentEdges = NewEdges();
+        _pendingTimer = 0.0;
+        _isCalculating = false;
+        _isApplied = false;
+        SetProcess(false);
+        EmitSignal(SignalName.calculation_reset);
+    }
+
+    private bool CombinationMatches()
+    {
+        if (_pressedButtons.Count != required_combination.Count)
+        {
+            return false;
+        }
+
+        foreach (var required in required_combination)
+        {
+            if (!ContainsButton(_pressedButtons, required))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool ContainsButton(Array<StringName> buttons, StringName target)
+    {
+        foreach (var button in buttons)
+        {
+            if (button == target)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private Dictionary ResolveButtonEdges(StringName buttonId)
+    {
+        if (button_edge_deltas.TryGetValue(buttonId, out var directValue)
+            && directValue.VariantType == Variant.Type.Dictionary)
+        {
+            return NormalizeEdges(directValue.AsGodotDictionary());
+        }
+
+        var key = buttonId.ToString();
+        if (button_edge_deltas.TryGetValue(key, out var stringValue)
+            && stringValue.VariantType == Variant.Type.Dictionary)
+        {
+            return NormalizeEdges(stringValue.AsGodotDictionary());
+        }
+
+        return NewEdges();
+    }
+
+    private void EndActiveTemporary(Node manager)
+    {
+        if (_temporaryToken == 0)
+        {
+            return;
+        }
+
+        manager.Call("end_temporary_edges", _temporaryToken);
+        _temporaryToken = 0;
+    }
+
+    private Node? ResolveManager()
+    {
+        return GetTree()?.GetFirstNodeInGroup(WindowBoundsManager.GROUP_NAME);
+    }
+
+    private static Dictionary DefaultButtonEdges()
+    {
+        return new Dictionary
+        {
+            ["A"] = new Dictionary { ["left"] = 160, ["top"] = 0, ["right"] = 0, ["bottom"] = 0 },
+            ["B"] = new Dictionary { ["left"] = 0, ["top"] = 0, ["right"] = 160, ["bottom"] = 0 },
+            ["C"] = new Dictionary { ["left"] = 0, ["top"] = 120, ["right"] = 0, ["bottom"] = 0 },
+            ["D"] = new Dictionary { ["left"] = 0, ["top"] = 0, ["right"] = 0, ["bottom"] = 120 },
+            ["E"] = new Dictionary { ["left"] = -80, ["top"] = -80, ["right"] = -80, ["bottom"] = -80 },
+        };
+    }
+
+    private static Dictionary AddEdges(Dictionary left, Dictionary right)
+    {
+        return new Dictionary
+        {
+            ["left"] = EdgeValue(left, "left") + EdgeValue(right, "left"),
+            ["top"] = EdgeValue(left, "top") + EdgeValue(right, "top"),
+            ["right"] = EdgeValue(left, "right") + EdgeValue(right, "right"),
+            ["bottom"] = EdgeValue(left, "bottom") + EdgeValue(right, "bottom"),
+        };
+    }
+
+    private static Dictionary NormalizeEdges(Dictionary edges)
+    {
+        return new Dictionary
+        {
+            ["left"] = EdgeValue(edges, "left"),
+            ["top"] = EdgeValue(edges, "top"),
+            ["right"] = EdgeValue(edges, "right"),
+            ["bottom"] = EdgeValue(edges, "bottom"),
+        };
+    }
+
+    private static Dictionary NewEdges()
+    {
+        return new Dictionary
+        {
+            ["left"] = 0,
+            ["top"] = 0,
+            ["right"] = 0,
+            ["bottom"] = 0,
+        };
+    }
+
+    private static int EdgeValue(Dictionary edges, string key)
+    {
+        return edges.TryGetValue(key, out var value) ? value.AsInt32() : 0;
+    }
+}

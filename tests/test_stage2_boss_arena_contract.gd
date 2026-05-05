@@ -4,12 +4,16 @@ const STAGE2_SCENE := "res://scenes/Game/Stage/stage2.tscn"
 const STAGE2_SCRIPT := "res://scripts/csharp/Game/Stage/Stage2.cs"
 const ARENA_SCENE := "res://scenes/Game/Stage/Stage2BossArena.tscn"
 const ARENA_SCRIPT := "res://scenes/Game/Stage/stage2_boss_arena.gd"
+const PHASE3_COORDINATOR_SCRIPT := "res://scripts/csharp/Game/Stage/Stage2Phase3ChaseCoordinator.cs"
+const PORTAL_SCENE := "res://scenes/StageOrgan/Interactables/portal_node.tscn"
+const PORTAL_SCRIPT := "res://scripts/csharp/StageOrgan/Interactables/PortalNode.cs"
 const EYE_PLATFORM_SCENE := "res://scenes/StageOrgan/Interactables/eye_teleport_platform.tscn"
 const EYE_STATE_SCRIPT := "res://scripts/csharp/StageOrgan/Interactables/EyeObservedState.cs"
 const LASER_SCENE := "uid://dogsc4rbmfvjk"
 const LASER_SCRIPT := "res://scripts/csharp/ComponentOrgan/Combat/LaserBeam2D.cs"
 const BOSS_SCENE := "uid://p3lemvo4fdsy"
 const BOSS_SCRIPT := "uid://ba41i704rcudw"
+const BOSS_SCRIPT_PATH := "res://scenes/EntityOrgan/Boss/polygon_boss.gd"
 const PLAYER_SCENE := "res://scenes/EntityOrgan/Player/player_component.tscn"
 const PLAYER_SCRIPT := "res://scripts/csharp/EntityOrgan/Player/PlayerComponent.cs"
 
@@ -36,6 +40,9 @@ func _init() -> void:
 func _test_static_contract(failures: Array[String]) -> void:
 	_expect(ResourceLoader.exists(ARENA_SCENE), failures, "Stage2BossArena scene should exist.")
 	_expect(ResourceLoader.exists(ARENA_SCRIPT), failures, "Stage2BossArena script should exist.")
+	_expect(ResourceLoader.exists(PHASE3_COORDINATOR_SCRIPT), failures, "Stage2 Phase3 chase coordinator should exist.")
+	_expect(ResourceLoader.exists(PORTAL_SCENE), failures, "PortalNode scene should exist.")
+	_expect(ResourceLoader.exists(PORTAL_SCRIPT), failures, "PortalNode script should exist.")
 	_expect(load(STAGE2_SCRIPT) != null, failures, "Stage2 script should load while extending the C# BaseStage.")
 	_expect(ResourceLoader.exists(EYE_PLATFORM_SCENE), failures, "EyeTeleportPlatform scene should exist.")
 	_expect(ResourceLoader.exists(LASER_SCENE), failures, "LaserBeam2D scene should exist.")
@@ -48,22 +55,43 @@ func _test_static_contract(failures: Array[String]) -> void:
 	var arena_source := _read_text(ARENA_SCENE)
 	var arena_script := _read_text(ARENA_SCRIPT)
 	var eye_source := _read_text(EYE_STATE_SCRIPT)
+	var eye_platform_source := _read_text(EYE_PLATFORM_SCENE)
+	var coordinator_source := _read_text(PHASE3_COORDINATOR_SCRIPT)
+	var portal_source := _read_text(PORTAL_SCRIPT)
+	var boss_source := _read_text(BOSS_SCRIPT_PATH)
 	var laser_source := _read_text(LASER_SCRIPT)
 	var player_scene := _read_text(PLAYER_SCENE)
 	var player_source := _read_text(PLAYER_SCRIPT)
 
 	_expect(stage2_source.contains("Stage2BossArena.tscn"), failures, "Stage2 should instance the authored boss arena.")
 	_expect(stage2_script.contains("Call(\"setup\", player, _phantomCamera2D)"), failures, "Stage2 should pass player and camera to the boss arena.")
+	_expect(stage2_source.contains("Phase3HorizontalChaseRoute") and stage2_source.contains("phase3_player_chase_start") and stage2_source.contains("DeathZone"), failures, "Stage2 should own the external Phase3 horizontal chase route, player/boss markers, and death zone.")
+	_expect(stage2_script.contains("ConnectPhase3DeathZone") and stage2_script.contains("spend_observation"), failures, "Stage2 should route Phase3 fall/death-zone hits through the observation death and respawn flow.")
 	_expect(arena_source.contains("BgLayer") and arena_source.contains("BgRect"), failures, "Boss arena should keep the authored battle background layer.")
 	_expect(arena_source.contains("Color(0.95, 0.05, 0.12, 1)") and arena_source.contains("Color(0.45, 0.08, 0.9, 1)"), failures, "Boss arena background shader should use boss red and purple colors.")
+	_expect(arena_source.contains("HorizontalChaseStart") and arena_source.contains("PlayerChaseStart") and arena_source.contains("BossChaseStart"), failures, "Boss arena should author explicit Phase3 horizontal chase start markers.")
+	_expect(arena_source.contains("Phase3ChaseCoordinator") and arena_source.contains("Stage2Phase3ChaseCoordinator.cs"), failures, "Boss arena should include the C# Phase3 chase coordinator.")
+	_expect(arena_source.contains("motion_mode = 1") and arena_source.contains("horizontal_platform_speed"), failures, "Boss arena Phase3 spawner should be configured for horizontal chase motion.")
+	_expect(arena_source.contains("Phase3ReturnPortal") and arena_source.contains("target_stage_id = 2") and arena_source.contains("target_door_id = &\"stage2_end\""), failures, "Boss arena should reveal a post-defeat portal back to Stage2 stage2_end.")
+	_expect(arena_source.contains("FlashLayer") and arena_source.contains("FlashRect"), failures, "Boss arena should have an authored flash layer for the Phase3 teleport beat.")
 	_expect(arena_script.contains("_set_boss_bg_visible(false, true)") and arena_script.contains("_set_boss_bg_visible(true)") and arena_script.contains("_set_boss_bg_visible(false)"), failures, "Boss arena script should hide BgLayer before/after battle and show it during battle.")
+	_expect(arena_script.contains("phase3_chase_coordinator") and arena_script.contains("begin_chase") and arena_script.contains("finish_chase"), failures, "Boss arena script should delegate Phase3 teleport/camera/portal orchestration to the coordinator.")
+	_expect(coordinator_source.contains("begin_chase") and coordinator_source.contains("finish_chase"), failures, "Stage2Phase3ChaseCoordinator should expose begin/finish methods for the GDScript arena owner.")
+	_expect(coordinator_source.contains("PlayFlash()") and coordinator_source.find("PlayFlash()") < coordinator_source.find("TeleportToMarker(player"), failures, "Phase3 coordinator should play the flash before teleporting the player and boss into the horizontal route.")
+	_expect(coordinator_source.contains("ResolveMarker") and coordinator_source.contains("phase3_player_chase_start"), failures, "Phase3 coordinator should prefer external Stage2 route group markers over packed-arena local markers.")
+	_expect(coordinator_source.contains("get_phase3_respawn_position") and coordinator_source.contains("get_nearest_platform_to"), failures, "Phase3 coordinator should expose chase-route respawn positions near active chase platforms.")
+	_expect(coordinator_source.contains("set_camera_pause_cooldown_seconds") and coordinator_source.contains("camera_pause_cooldown_seconds = 3.0f"), failures, "Phase3 coordinator should force Q cooldown to 3 seconds during chase.")
+	_expect(portal_source.contains("door_travel_requested") and portal_source.contains("emit_door_travel") and portal_source.contains("portal_activated"), failures, "PortalNode should support both normal door-signal travel and local Phase3 return handling.")
 	_expect(eye_source.contains("_pointPool"), failures, "EyeObservedState should keep a shuffled point pool for non-repeating preset teleports.")
+	_expect(not eye_source.contains("laser_teleport_enabled") and eye_source.contains("FindNextLaserTeleportPoint"), failures, "EyeObservedState should treat every accepted laser hit as a sequential teleport request, without legacy stasis opt-out.")
+	_expect(not eye_platform_source.contains("laser_teleport_enabled = false"), failures, "EyeTeleportPlatform prefab should not preserve the old laser stasis opt-out.")
 	_expect(eye_source.contains("_find_teleport_point_from_pool"), failures, "EyeObservedState should choose preset teleport candidates from the shuffled pool.")
 	_expect(eye_source.contains("ResolveNodePath") and eye_source.contains("StartsWith(\"/\")") and eye_source.contains("!IsInsideTree()"), failures, "EyeObservedState should not resolve absolute NodePaths while outside the active scene tree.")
 	_expect(laser_source.contains("_clip_ray_to_viewport"), failures, "LaserBeam2D should clip beams to the main viewport.")
 	_expect(laser_source.contains("_segment_intersection"), failures, "LaserBeam2D should stop opposing beams at an intersection.")
 	_expect(player_scene.contains("PlayerLaserBeam"), failures, "Player scene should contain an authored PlayerLaserBeam node.")
 	_expect(player_source.contains("laser_observation_cost_per_second"), failures, "Player laser should consume observation value while firing.")
+	_expect(boss_source.contains("set_phase3_horizontal_chase_enabled") and boss_source.contains("_phase3_horizontal_chase_enabled"), failures, "PolygonBoss Phase3 should support the horizontal chase movement mode without rewriting the whole boss.")
 
 
 func _test_arena_scene_contract(failures: Array[String]) -> void:
@@ -79,6 +107,18 @@ func _test_arena_scene_contract(failures: Array[String]) -> void:
 	_expect(arena.get_node("EyePlatforms").get_child_count() == 7, failures, "Boss arena should contain 7 authored eye platforms.")
 	_expect(arena.get_node_or_null("%PolygonBoss") != null, failures, "Boss arena should contain the polygon boss.")
 	_expect(arena.get_node_or_null("%BossHealthBar") != null, failures, "Boss arena should contain the boss health bar.")
+	_expect(arena.get_node_or_null("HorizontalChaseStart") is Marker2D, failures, "Boss arena should expose a horizontal chase start marker.")
+	_expect(arena.get_node_or_null("PlayerChaseStart") is Marker2D, failures, "Boss arena should expose an authored player chase start marker.")
+	_expect(arena.get_node_or_null("BossChaseStart") is Marker2D, failures, "Boss arena should expose an authored boss chase start marker.")
+	_expect(arena.get_node_or_null("Phase3ChaseCoordinator") != null, failures, "Boss arena should contain a Phase3ChaseCoordinator node.")
+	var spawner := arena.get_node_or_null("Phase3ChasePlatformSpawner")
+	_expect(spawner != null and int(spawner.get("motion_mode")) == 1, failures, "Boss arena spawner should run in HORIZONTAL_CHASE mode.")
+	var portal := arena.get_node_or_null("Phase3ReturnPortal") as Area2D
+	_expect(portal != null, failures, "Boss arena should contain a Phase3ReturnPortal.")
+	if portal != null:
+		_expect(int(portal.get("target_stage_id")) == 2, failures, "Phase3ReturnPortal should route back into Stage2.")
+		_expect(portal.get("target_door_id") == &"stage2_end", failures, "Phase3ReturnPortal should target the existing stage2_end door.")
+		_expect(not portal.visible and not portal.monitoring, failures, "Phase3ReturnPortal should stay hidden until boss defeat.")
 	var bg_layer := arena.get_node_or_null("BgLayer") as CanvasLayer
 	var bg_rect := arena.get_node_or_null("BgLayer/BgRect") as ColorRect
 	_expect(bg_layer != null, failures, "Boss arena should contain a battle BgLayer.")
@@ -89,6 +129,23 @@ func _test_arena_scene_contract(failures: Array[String]) -> void:
 
 	arena.queue_free()
 	await process_frame
+
+	var stage2_packed := load(STAGE2_SCENE) as PackedScene
+	_expect(stage2_packed != null, failures, "Stage2 scene should load for external Phase3 route contract.")
+	if stage2_packed != null:
+		var stage2 := stage2_packed.instantiate()
+		root.add_child(stage2)
+		await process_frame
+		var route := stage2.get_node_or_null("Phase3HorizontalChaseRoute")
+		_expect(route != null, failures, "Stage2 should contain Phase3HorizontalChaseRoute.")
+		if route != null:
+			_expect(route.get_node_or_null("PlayerChaseStart") is Marker2D, failures, "External Phase3 route should have a player start marker.")
+			_expect(route.get_node_or_null("BossChaseStart") is Marker2D, failures, "External Phase3 route should have a boss start marker.")
+			_expect(route.get_node_or_null("ReturnPoint") is Marker2D, failures, "External Phase3 route should have a return marker.")
+			var death_zone := route.get_node_or_null("DeathZone") as Area2D
+			_expect(death_zone != null and death_zone.get_node_or_null("CollisionShape2D") is CollisionShape2D, failures, "External Phase3 route should have an authored death zone collision.")
+		stage2.queue_free()
+		await process_frame
 
 
 func _test_eye_platform_runtime(failures: Array[String]) -> void:

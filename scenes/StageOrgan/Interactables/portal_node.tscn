@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://ddbp6uoh728oh"]
+
+[ext_resource type="Script" uid="uid://0n3hue5x80ms" path="res://scripts/csharp/StageOrgan/Interactables/PortalNode.cs" id="1_portal"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_portal"]
+radius = 42.0
+
+[node name="PortalNode" type="Area2D"]
+process_mode = 4
+visible = false
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_portal")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_portal")
+
+[node name="VisualRoot" type="Node2D" parent="."]
+
+[node name="OuterRing" type="Line2D" parent="VisualRoot"]
+points = PackedVector2Array(0, -42, 29.7, -29.7, 42, 0, 29.7, 29.7, 0, 42, -29.7, 29.7, -42, 0, -29.7, -29.7, 0, -42)
+width = 6.0
+default_color = Color(0.3, 0.95, 1, 0.85)
+closed = true
+
+[node name="Core" type="Polygon2D" parent="VisualRoot"]
+color = Color(0.25, 0.75, 1, 0.24)
+polygon = PackedVector2Array(0, -34, 24, -24, 34, 0, 24, 24, 0, 34, -24, 24, -34, 0, -24, -24)

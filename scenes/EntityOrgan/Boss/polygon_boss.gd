@@ -242,6 +242,7 @@ var _phase3_stuck_signal_sent := false
 var _phase3_stuck_timer := 0.0
 var _phase3_pause_break_cooldown := 0.0
 var _phase3_camera_anchor: Node2D
+var _phase3_horizontal_chase_enabled := false
 
 @onready var body_polygon: Polygon2D = get_node_or_null("Body") as Polygon2D
 @onready var core_polygon: Polygon2D = get_node_or_null("Core") as Polygon2D
@@ -749,6 +750,9 @@ func _object_has_property(object: Object, property_name: String) -> bool:
 			return true
 	return false
 
+func set_phase3_horizontal_chase_enabled(enabled: bool) -> void:
+	_phase3_horizontal_chase_enabled = enabled
+
 func _update_phase_3_escape_motion(delta: float, move_scale: float = 1.0) -> void:
 	if not _phase3_started:
 		_begin_phase3_escape()
@@ -766,6 +770,13 @@ func _update_phase_3_escape_motion(delta: float, move_scale: float = 1.0) -> voi
 	_phase3_stuck_signal_sent = false
 
 	if move_scale <= 0.0:
+		return
+	if _phase3_horizontal_chase_enabled:
+		var horizontal_speed := phase_3_speed * _get_phase_speed_multiplier()
+		global_position.x += horizontal_speed * move_scale * delta
+		if _player != null:
+			var chase_y := _player.global_position.y - 180.0
+			global_position.y = move_toward(global_position.y, chase_y, horizontal_speed * 0.28 * move_scale * delta)
 		return
 	var target_x := arena_rect.get_center().x
 	if _player != null:

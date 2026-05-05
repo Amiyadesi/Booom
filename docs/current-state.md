@@ -4,7 +4,7 @@
 
 ## 当前目标
 
-Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段追逐、Boss 坠落滑道和 Stage3 出口已接入。Stage3 现在是第一版可玩灰盒：进入后解锁 F 键扩展窗口能力，并用一个时空挤压机关验证“按住 F 抵消压缩”的基本手感。下一步优先做 Stage2/Stage3 实机走查、调参和演出打磨。
+Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段横向追逐、Boss 坠落演出、击败后返回 `stage2_end` 的传送门和 Stage3 出口已接入。Stage3 已从单机关灰盒扩为四段 Puzzle 灰盒：窗口扩展、激光顺序传送眼睛平台、窗口对齐目标、窗口计算器，并接到 Stage4Door。下一步优先做 Stage2/Stage3 实机走查、调参和演出打磨。
 
 ---
 
@@ -37,14 +37,14 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 - **循环轮询传送**：使用 Shuffle 池确保所有预设点都被选中一次。
 - **Y 轴压扁动画**：支持平台及其携带物的同步 Y 轴缩放动画（base_scale <-> 0）。
 - **视觉独立化**：`EyeVisual2D` 组件负责材质副本（duplicate）与睁闭眼动画。
-- **持续定格**：被激光照射后持续睁眼定格，直到退出视野后重置。
+- **激光顺序传送**：被激光命中后立即转移到下一个可用 `EyeTeleportPoint`；旧的“激光固定/定格平台”模式已经删除。
 
 ### 6. Boss 设计进化
 - **Boss 1 (Polygon Boss)**：
     - **HSM 架构**：逻辑完全解耦至独立状态脚本。
     - **Phase1**：视口边缘慢速游荡，只发慢速基础弹幕，用于教学“半进半出才能打”。
     - **Phase2**：视口边缘游荡，4-6 秒一轮预警，连续两次穿窗冲刺，每次后 1.5 秒硬直。
-    - **Phase3**：向上追逐，相机跟随 Boss；Boss 向下/朝玩家方向发弹幕，三阶段 Q 键冷却按 3 秒处理。
+    - **Phase3**：改为横向追逐。进入三阶段时由 BossArena 闪白、把玩家/Boss 传送到 authored 起点，平台从左向右回收生成，相机跟随 Boss；三阶段 Q 键冷却按 3 秒处理。
     - **护卫保留**：三阶段继续召唤护卫，但 `BossMinion` 改为 Boss 下方横排/微弧布阵，不再挡在 Boss 与玩家中间。
     - **死亡演出**：Boss 先塌缩，再由 BossArena 接管实体下坠，留下彩色 `BossFallTrail`，出口门随后开启。
 - **Final Boss**：已搭建 HSM 骨架，预留“UI 欺骗”与“窗口挤压”接口。
@@ -56,8 +56,8 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 - `PlayerComponent` 新增 `can_laser` 门槛；未解锁时右键不会出光束。
 - 新增 `PolygonCrystal`：挂 `MainViewportVisibility2D`，只有 `PARTIAL` 时接受伤害；近战立即破坏，玩家激光持续照射 1.5 秒破坏，`FULL/NONE` 只给无效反馈。
 - Stage2 普通谜题眼睛平台继续使用 `EyeTeleportPoint`；Boss Phase3 专用 `BossChaseEyePlatform` 不依赖点位，由 `Phase3ChasePlatformSpawner` 在 Boss 房间 x 范围内回收生成。
-- `Stage2BossArena` 负责三阶段场地扩展、追逐平台启动、三阶段临时复活点、Boss 坠落滑道、出口门开启；Boss 脚本只发信号，不直接操作场地。
-- `stage3.tscn` / `Stage3.cs` 已从占位扩为最小可玩灰盒：Stage2 出口可加载，Stage3 入口门可返回 `stage2_end`，并包含 F 键窗口扩展解锁、时空挤压踏板和阶段终点占位平台。
+- `Stage2BossArena` 负责三阶段场地扩展、横向追逐平台启动、三阶段临时复活点、Boss 坠落演出和击败后的 `Phase3ReturnPortal`；传送门把玩家送回 Stage2 的 `stage2_end`，再由常规门进入 Stage3。Boss 脚本只发信号，不直接操作场地。
+- `stage3.tscn` / `Stage3.cs` 已扩为四段 Puzzle 灰盒：Stage2 出口可加载，Stage3 入口门可返回 `stage2_end`，并包含 F 键窗口扩展解锁、时空挤压踏板、激光顺序传送眼睛平台、窗口对齐目标、窗口计算器、检查点、TileMap 背景层和 Stage4Door。
 
 ---
 
@@ -69,10 +69,10 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 | 冲刺 | 鼠标左键 | 多方向冲刺 | 初始 |
 | 暂停相机 | Q | 锁死/恢复相机；有冷却 | 初始 |
 | 近战攻击 | 自动 | 碰到受击框触发；伤害由 Hitbox 决定 | 初始 |
-| 观测光线 | 鼠标右键 | 消耗观测值；定格眼睛平台；远程攻击 | 第二关解锁 |
-| 扩展窗口 | F | 窗口扩展至 150%，消耗观测值 | 第三关解锁 |
+| 观测光线 | 鼠标右键 | 消耗观测值；刷新眼睛平台；远程攻击 | 第二关解锁 |
+| 扩展窗口 | F | 窗口扩展至 150%，消耗观测值 | 第三关触碰 `AbilityUnlockZone` 后解锁 |
 
-实现备注：观测光线默认锁定，Stage2 的 `LaserUnlockPickup` 写入 `PlayerModule.custom["laser_unlocked"]` 后由 `PlayerComponent.can_laser` 放行。窗口扩展默认锁定，Stage3 进入时调用 `PlayerComponent.unlock_window_expand()`，写入 `PlayerModule.custom["window_expand_unlocked"]`；按住 F 时通过 `WindowBoundsManager.begin_temporary_edges(...)` 扩展窗口，松开 / 观测值不足 / 死亡 / 对话锁输入时 `end_temporary_edges(...)` 还原，临时窗口尺寸不持久化。
+实现备注：观测光线默认锁定，Stage2 的 `LaserUnlockPickup` 写入 `PlayerModule.custom["laser_unlocked"]` 后由 `PlayerComponent.can_laser` 放行。窗口扩展默认锁定，Stage3 的 `AbilityUnlockZone` 调用 `PlayerComponent.unlock_window_expand()`，并写入 `LevelModule` stage 3 状态和 `PlayerModule.custom["window_expand_unlocked"]`；读档已解锁时拾取区隐藏。按住 F 时通过 `WindowBoundsManager.begin_temporary_edges(...)` 扩展窗口，松开 / 观测值不足 / 死亡 / 对话锁输入时 `end_temporary_edges(...)` 还原，临时窗口尺寸不持久化。
 
 ---
 
@@ -82,7 +82,7 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 2. **Stage1 情感曲线串联**：继续把“成长→恐惧→勇气→信任”的弧线和正式谜题/对话摆放完整。
 3. **窗口状态保存**：继续完善 `LevelModule` 对子窗口位置/尺寸的永久记忆。
 4. **最终 Boss 机制开发**：实现“逻辑崩溃（假报错窗）”与“视窗重力”的具体逻辑。
-5. **Stage3 实机调参**：检查 F 键扩展消耗、窗口 Tween 手感、挤压踏板负 delta 与跳跃平台间距是否真的能形成“自信→遭遇未知→动摇→重新站稳”的短流程。
+5. **Stage3 实机调参**：检查 F 键扩展消耗、窗口 Tween 手感、挤压踏板负 delta、激光顺序传送冷却、窗口对齐判定、计算器临时边界恢复和各平台间距是否真的能形成“自信→遭遇未知→动摇→重新站稳”的短流程。
 
 ---
 
@@ -97,8 +97,11 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 ## 验证记录
 
 2026-05-05 复查：
-- `dotnet build Human.csproj`：通过，0 warning / 0 error。
+- `dotnet build Human.csproj`：通过；最近一次增量输出 0 warning / 0 error。完整重编译时可能仍打印现有 addons nullable/unused 字段 warning。
 - `git diff --check`：通过。
+- `test_eye_laser_teleport_runtime.gd`：输出 `EYE_LASER_TELEPORT_RUNTIME_OK`；OK 后仍有 ObjectDB / resource cleanup 噪声并返回非零。
+- `test_window_puzzle_components_runtime.gd`：输出 `WINDOW_PUZZLE_COMPONENTS_RUNTIME_OK`；OK 后仍有 ObjectDB / resource cleanup 噪声并返回非零。
+- `test_phase3_chase_platform_runtime.gd`：输出 `PHASE3_CHASE_PLATFORM_RUNTIME_OK`，覆盖横向回收；OK 后仍有 ObjectDB / resource cleanup 噪声并返回非零。
 - `test_stage2_dialogue_triggers_contract.gd`：输出 `STAGE2_DIALOGUE_TRIGGERS_CONTRACT_OK`；OK 后仍有 C# ObjectDB / resource cleanup 噪声并返回非零。
 - `test_laser_unlock_pickup_runtime.gd`：输出 `LASER_UNLOCK_PICKUP_RUNTIME_OK`。
 - `test_stage2_flow_contract.gd`：输出 `STAGE2_FLOW_CONTRACT_OK`；OK 后仍有 C# ObjectDB / resource cleanup 噪声并返回非零。

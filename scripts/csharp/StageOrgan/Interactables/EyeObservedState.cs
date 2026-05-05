@@ -9,8 +9,7 @@ public partial class EyeObservedState : Node2D
     [Signal] public delegate void observed_state_changedEventHandler(bool isObserved);
     [Signal] public delegate void teleportedEventHandler(EyeTeleportPoint targetPoint);
     [Signal] public delegate void teleport_pending_startedEventHandler();
-    [Signal] public delegate void stasis_state_changedEventHandler(bool isInStasis);
-    [Signal] public delegate void laser_stasis_visual_requestedEventHandler(bool isActive, Color laserColor);
+    [Signal] public delegate void laser_hit_visual_requestedEventHandler(bool isActive, Color laserColor);
     [Signal] public delegate void visual_update_requestedEventHandler(bool eyeOpen);
 
     private const int VisibilityNone = 0;
@@ -29,8 +28,8 @@ public partial class EyeObservedState : Node2D
     [Export] public Array<Node2D> carried_node_paths = new();
 
     [ExportGroup("Laser Interaction")]
-    [Export] public float laser_stasis_duration = 0.0f;
-    [Export] public bool laser_force_eye_open = true;
+    [Export(PropertyHint.Range, "0,3,0.01,suffix:s")] public float laser_teleport_cooldown_seconds = 0.25f;
+    [Export(PropertyHint.Range, "0,1,0.01,suffix:s")] public float laser_hit_visual_seconds = 0.18f;
 
     [ExportGroup("Scripted Teleport")]
     [Export] public Array<EyeTeleportPoint> scripted_teleport_points = new();
@@ -43,12 +42,13 @@ public partial class EyeObservedState : Node2D
     private bool _teleportedThisUnobserved;
     private readonly RandomNumberGenerator _rng = new();
     private readonly List<EyeTeleportPoint> _pointPool = new();
-    private float _stasisTimer;
-    private bool _isHitByLaserPersistently;
-    private bool _isInStasis;
+    private float _laserHitVisualTimer;
+    private bool _laserHitVisualActive;
     private bool _teleportInFlight;
     private Color _lastLaserColor = new(0.2f, 0.95f, 1.0f, 0.92f);
     private int _scriptedTeleportIndex;
+    private int _laserTeleportIndex;
+    private float _laserTeleportCooldownTimer;
 
     public override void _Ready()
     {
@@ -83,23 +83,22 @@ public partial class EyeObservedState : Node2D
 
     public override void _Process(double delta)
     {
-        if (_isInStasis)
+        if (_laserTeleportCooldownTimer > 0.0f)
         {
-            if (_stasisTimer > 0.0f)
+            _laserTeleportCooldownTimer = Mathf.Max(0.0f, _laserTeleportCooldownTimer - (float)delta);
+        }
+
+        if (_laserHitVisualTimer > 0.0f)
+        {
+            _laserHitVisualTimer -= (float)delta;
+            if (_laserHitVisualTimer <= 0.0f)
             {
-                _stasisTimer -= (float)delta;
-                if (_stasisTimer <= 0.0f)
-                {
-                    SetStasis(false);
-                }
-            }
-            else if (!_isHitByLaserPersistently)
-            {
-                SetStasis(false);
+                _laserHitVisualTimer = 0.0f;
+                SetLaserHitVisual(false);
             }
         }
 
-        if (_pendingTeleport && !_isObserved && !_isInStasis)
+        if (_pendingTeleport && !_isObserved)
         {
             _try_teleport_unobserved();
         }
@@ -108,29 +107,21 @@ public partial class EyeObservedState : Node2D
     public bool receive_hit(Area2D laser)
     {
         _lastLaserColor = ResolveLaserColor(laser);
-        if (laser_stasis_duration > 0.0f)
-        {
-            _stasisTimer = laser_stasis_duration;
-        }
-        else
-        {
-            _isHitByLaserPersistently = true;
-        }
-
-        SetStasis(true);
-        EmitSignal(SignalName.laser_stasis_visual_requested, true, _lastLaserColor);
+        _laserHitVisualTimer = Mathf.Max(laser_hit_visual_seconds, 0.0f);
+        SetLaserHitVisual(true);
+        TryTeleportFromLaserHit();
         return true;
     }
 
     public bool is_observed() => _isObserved;
     public bool is_armed() => _isArmed;
     public bool is_pending_teleport() => _pendingTeleport;
-    public bool is_in_stasis() => _isInStasis;
 
     public void set_scripted_teleport_points(Array<EyeTeleportPoint> points)
     {
         scripted_teleport_points = points;
         _scriptedTeleportIndex = 0;
+        _laserTeleportIndex = 0;
         _pendingTeleport = false;
         _pointPool.Clear();
     }
@@ -139,6 +130,7 @@ public partial class EyeObservedState : Node2D
     {
         scripted_teleport_points.Clear();
         _scriptedTeleportIndex = 0;
+        _laserTeleportIndex = 0;
         _pendingTeleport = false;
         _pointPool.Clear();
     }
@@ -162,15 +154,14 @@ public partial class EyeObservedState : Node2D
             }
             else
             {
-                _isHitByLaserPersistently = false;
-                SetStasis(false);
-                _stasisTimer = 0.0f;
+                _laserHitVisualTimer = 0.0f;
+                SetLaserHitVisual(false);
             }
         }
 
         _update_visuals();
 
-        if (!_isObserved && teleport_when_unobserved && !_isInStasis)
+        if (!_isObserved && teleport_when_unobserved)
         {
             _try_teleport_unobserved();
         }
@@ -178,7 +169,7 @@ public partial class EyeObservedState : Node2D
 
     public async void _try_teleport_unobserved()
     {
-        if (_teleportInFlight || _target == null || _isInStasis)
+        if (_teleportInFlight || _target == null)
         {
             return;
         }
@@ -257,6 +248,74 @@ public partial class EyeObservedState : Node2D
         }
 
         return null;
+    }
+
+    public bool try_laser_teleport()
+    {
+        return TryTeleportFromLaserHit();
+    }
+
+    private bool TryTeleportFromLaserHit()
+    {
+        if (_laserTeleportCooldownTimer > 0.0f
+            || _teleportInFlight
+            || _target == null)
+        {
+            return false;
+        }
+
+        var point = FindNextLaserTeleportPoint();
+        if (point == null)
+        {
+            return false;
+        }
+
+        _laserTeleportCooldownTimer = Mathf.Max(laser_teleport_cooldown_seconds, 0.0f);
+        _perform_teleport(_target.GlobalPosition, point.GlobalPosition);
+        EmitSignal(SignalName.teleported, point);
+        return true;
+    }
+
+    private EyeTeleportPoint? FindNextLaserTeleportPoint()
+    {
+        var points = FindLaserTeleportPointsInOrder();
+        if (points.Count == 0)
+        {
+            return null;
+        }
+
+        var attempts = 0;
+        while (attempts < points.Count)
+        {
+            var point = points[_laserTeleportIndex % points.Count];
+            _laserTeleportIndex = (_laserTeleportIndex + 1) % points.Count;
+            attempts++;
+            if (points.Count <= 1 || !IsCurrentTargetPoint(point))
+            {
+                return point;
+            }
+        }
+
+        return points[0];
+    }
+
+    private Array<EyeTeleportPoint> FindLaserTeleportPointsInOrder()
+    {
+        var points = new Array<EyeTeleportPoint>();
+        if (scripted_teleport_points.Count > 0)
+        {
+            foreach (var point in scripted_teleport_points)
+            {
+                if (IsTeleportPointUsable(point))
+                {
+                    points.Add(point);
+                }
+            }
+
+            return points;
+        }
+
+        return _find_teleport_points();
     }
 
     private EyeTeleportPoint? TakeScriptedTeleportPoint()
@@ -509,16 +568,15 @@ public partial class EyeObservedState : Node2D
         }
     }
 
-    private void SetStasis(bool value)
+    private void SetLaserHitVisual(bool value)
     {
-        if (_isInStasis == value)
+        if (_laserHitVisualActive == value)
         {
             return;
         }
 
-        _isInStasis = value;
-        EmitSignal(SignalName.stasis_state_changed, _isInStasis);
-        EmitSignal(SignalName.laser_stasis_visual_requested, _isInStasis, _lastLaserColor);
+        _laserHitVisualActive = value;
+        EmitSignal(SignalName.laser_hit_visual_requested, _laserHitVisualActive, _lastLaserColor);
         _update_visuals();
     }
 
@@ -541,7 +599,7 @@ public partial class EyeObservedState : Node2D
 
     private void _update_visuals()
     {
-        var shouldEyeOpen = _isInStasis || _isHitByLaserPersistently || !_isObserved;
+        var shouldEyeOpen = _laserHitVisualActive || !_isObserved;
         EmitSignal(SignalName.visual_update_requested, shouldEyeOpen);
     }
 

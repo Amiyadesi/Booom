@@ -7,11 +7,11 @@ import "res://addons/dialogue_manager/dialogue_file/global.dialogue" as global
 ~ stage2_t02_laser_memory
 澄息: 这是……什么感觉？
 澄息: 我好像……见过这个。
-澄息: 好像可以用它来……固定那些平台
+澄息: 好像可以用它来……让那些平台转移。
 => END
 
 ~ stage2_t03_tunnel_entrance
-澄息: 这段全是尖刺……不过，用那个光把平台固定住，应该能过去。
+澄息: 这段全是尖刺……不过，用那个光把平台刷新到合适的位置，应该能过去。
 => END
 
 ~ stage2_t04_crystal_first
