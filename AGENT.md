@@ -13,6 +13,13 @@
 - 不要为了“像 AI 做的”而重做整套结构；优先在现有场景和脚本上小步迭代。
 - 场景文件以作者当前手调版本为准。即使 AI 之前生成过某个场景状态，后续也必须在用户已经调整过的基础上继续改，不要把场景回归到 AI 旧版本或“整理”掉用户微调。
 
+## Skill 使用约定
+
+- 关卡 / 场景 / TileMap / 机关 / 碰撞 / 危险区 / 灯光摆放前，默认使用 `godot-authored-puzzle-dev`、`booom-level-composition-audit`、`level-design`，视觉调整后再用 `visual-verdict` 检查。
+- 主线流程 / 关卡节奏 / game jam 取舍前，默认使用 `booom-game-flow-design`、`interest-curve`、`indirect-control`、`puzzle-design`。
+- 菜单 / HUD / 监控 UI / 视觉审美调整前，默认使用 `godot-ui`、`frontend-design`、`booom-visual-direction`。
+- `team`、`ultrawork`、`autopilot` 等 OMX 工作流只在真实 OMX CLI / tmux runtime 中启用；Codex App 普通会话只用普通执行、规划或 Codex native subagents。
+
 ## 项目概况
 
 - Godot 项目名：`Boundary Window`

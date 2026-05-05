@@ -1,0 +1,4 @@
+interface:
+  display_name: "Booom Flow Design"
+  short_description: "Design stage beats around teaching, risk, emotion, and jam scope."
+  default_prompt: "Turn this Booom stage idea into teach-safe-test-feedback-next beats, with an interest curve and one concrete simplification."

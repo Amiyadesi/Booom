@@ -1,0 +1,4 @@
+interface:
+  display_name: "Booom Visual Direction"
+  short_description: "Keep Boundary Window visuals out of greybox or generic AI style."
+  default_prompt: "Review this Booom visual/UI change for observation-lab mood, palette discipline, readable lighting, and user-tunable scene assets."

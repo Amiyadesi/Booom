@@ -1,0 +1,4 @@
+interface:
+  display_name: "Booom Level Audit"
+  short_description: "Measure authored Godot stage layouts before editing them."
+  default_prompt: "Audit the current Booom stage scene before editing: preserve user hand-tuning, calculate node/tile/collision dimensions, and identify safe measured changes."
