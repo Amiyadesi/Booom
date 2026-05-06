@@ -377,32 +377,20 @@ shape = SubResource("RectangleShape2D_arrival")
 color = Color(0.1, 0.13, 0.17, 1)
 polygon = PackedVector2Array(-180, -16, 180, -16, 180, 16, -180, 16)
 
-[node name="AbilityUnlockZone" type="Area2D" parent="." unique_id=769710123]
-position = Vector2(360, 560)
-collision_layer = 0
-collision_mask = 2
+[node name="FinalCompression" type="Node2D" parent="." unique_id=1517389950]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="AbilityUnlockZone" unique_id=1817956836]
-shape = SubResource("RectangleShape2D_unlock_zone")
+[node name="PreSqueezePlatform" type="StaticBody2D" parent="FinalCompression" unique_id=66183707]
+position = Vector2(3260, 640)
 
-[node name="Glow" type="Polygon2D" parent="AbilityUnlockZone" unique_id=1873214260]
-color = Color(0.23, 0.68, 1, 0.22)
-polygon = PackedVector2Array(-130, -90, 130, -90, 130, 90, -130, 90)
-
-[node name="SqueezePuzzle" type="Node2D" parent="." unique_id=1517389950]
-
-[node name="PreSqueezePlatform" type="StaticBody2D" parent="SqueezePuzzle" unique_id=66183707]
-position = Vector2(590, 640)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="SqueezePuzzle/PreSqueezePlatform" unique_id=951326308]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FinalCompression/PreSqueezePlatform" unique_id=951326308]
 shape = SubResource("RectangleShape2D_pre_squeeze")
 
-[node name="Visual" type="Polygon2D" parent="SqueezePuzzle/PreSqueezePlatform" unique_id=1712452232]
+[node name="Visual" type="Polygon2D" parent="FinalCompression/PreSqueezePlatform" unique_id=1712452232]
 color = Color(0.12, 0.16, 0.2, 1)
 polygon = PackedVector2Array(-210, -16, 210, -16, 210, 16, -210, 16)
 
-[node name="WindowSqueezePlate" type="Area2D" parent="SqueezePuzzle" unique_id=1765760848 instance=ExtResource("5_window_button")]
-position = Vector2(690, 608)
+[node name="WindowSqueezePlate" type="Area2D" parent="FinalCompression" unique_id=1765760848 instance=ExtResource("5_window_button")]
+position = Vector2(3320, 608)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("6_30ogt")
@@ -414,57 +402,57 @@ right_delta = -260
 bottom_delta = -120
 activation_mode = 1
 
-[node name="MidJumpPlatform" type="StaticBody2D" parent="SqueezePuzzle" unique_id=122349025]
-position = Vector2(950, 570)
+[node name="MidJumpPlatform" type="StaticBody2D" parent="FinalCompression" unique_id=122349025]
+position = Vector2(3540, 570)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="SqueezePuzzle/MidJumpPlatform" unique_id=37068309]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FinalCompression/MidJumpPlatform" unique_id=37068309]
 shape = SubResource("RectangleShape2D_jump_mid")
 
-[node name="Visual" type="Polygon2D" parent="SqueezePuzzle/MidJumpPlatform" unique_id=163275331]
+[node name="Visual" type="Polygon2D" parent="FinalCompression/MidJumpPlatform" unique_id=163275331]
 color = Color(0.15, 0.2, 0.25, 1)
 polygon = PackedVector2Array(-110, -14, 110, -14, 110, 14, -110, 14)
 
-[node name="HighJumpPlatform" type="StaticBody2D" parent="SqueezePuzzle" unique_id=464259804]
-position = Vector2(1220, 510)
+[node name="HighJumpPlatform" type="StaticBody2D" parent="FinalCompression" unique_id=464259804]
+position = Vector2(3780, 510)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="SqueezePuzzle/HighJumpPlatform" unique_id=1606017058]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FinalCompression/HighJumpPlatform" unique_id=1606017058]
 shape = SubResource("RectangleShape2D_jump_high")
 
-[node name="Visual" type="Polygon2D" parent="SqueezePuzzle/HighJumpPlatform" unique_id=1039851015]
+[node name="Visual" type="Polygon2D" parent="FinalCompression/HighJumpPlatform" unique_id=1039851015]
 color = Color(0.17, 0.22, 0.29, 1)
 polygon = PackedVector2Array(-110, -14, 110, -14, 110, 14, -110, 14)
 
-[node name="ExitPlaceholderPlatform" type="StaticBody2D" parent="SqueezePuzzle" unique_id=597650992]
-position = Vector2(1530, 640)
+[node name="ExitPlaceholderPlatform" type="StaticBody2D" parent="FinalCompression" unique_id=597650992]
+position = Vector2(4040, 640)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="SqueezePuzzle/ExitPlaceholderPlatform" unique_id=359710695]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FinalCompression/ExitPlaceholderPlatform" unique_id=359710695]
 shape = SubResource("RectangleShape2D_exit")
 
-[node name="Visual" type="Polygon2D" parent="SqueezePuzzle/ExitPlaceholderPlatform" unique_id=1395426482]
+[node name="Visual" type="Polygon2D" parent="FinalCompression/ExitPlaceholderPlatform" unique_id=1395426482]
 color = Color(0.1, 0.18, 0.16, 1)
 polygon = PackedVector2Array(-210, -16, 210, -16, 210, 16, -210, 16)
 
-[node name="EndBeacon" type="Polygon2D" parent="SqueezePuzzle/ExitPlaceholderPlatform" unique_id=2103753424]
+[node name="EndBeacon" type="Polygon2D" parent="FinalCompression/ExitPlaceholderPlatform" unique_id=2103753424]
 position = Vector2(130, -44)
 color = Color(0.35, 0.9, 0.72, 0.42)
 polygon = PackedVector2Array(-18, -44, 18, -44, 28, 0, 18, 44, -18, 44, -28, 0)
 
-[node name="SqueezeFrameVisual" type="Node2D" parent="SqueezePuzzle" unique_id=152724438]
+[node name="SqueezeFrameVisual" type="Node2D" parent="FinalCompression" unique_id=152724438]
 
-[node name="LeftPressure" type="Polygon2D" parent="SqueezePuzzle/SqueezeFrameVisual" unique_id=1036507249]
-position = Vector2(760, 492)
+[node name="LeftPressure" type="Polygon2D" parent="FinalCompression/SqueezeFrameVisual" unique_id=1036507249]
+position = Vector2(3420, 492)
 color = Color(0.95, 0.28, 0.42, 0.18)
 polygon = PackedVector2Array(-190, -132, -110, -132, -110, 132, -190, 132)
 
-[node name="RightPressure" type="Polygon2D" parent="SqueezePuzzle/SqueezeFrameVisual" unique_id=1168294450]
-position = Vector2(1110, 492)
+[node name="RightPressure" type="Polygon2D" parent="FinalCompression/SqueezeFrameVisual" unique_id=1168294450]
+position = Vector2(3820, 492)
 color = Color(0.95, 0.28, 0.42, 0.18)
 polygon = PackedVector2Array(110, -132, 190, -132, 190, 132, 110, 132)
 
 [node name="DialogueTriggers" type="Node2D" parent="." unique_id=796216021]
 
 [node name="T03_SqueezeFirst" type="Area2D" parent="DialogueTriggers" unique_id=1035283825]
-position = Vector2(720, 560)
+position = Vector2(3300, 560)
 collision_layer = 0
 collision_mask = 2
 
@@ -472,7 +460,7 @@ collision_mask = 2
 shape = SubResource("RectangleShape2D_dialogue_squeeze")
 
 [node name="T04_StandAgain" type="Area2D" parent="DialogueTriggers" unique_id=2041771489]
-position = Vector2(1470, 560)
+position = Vector2(4040, 560)
 collision_layer = 0
 collision_mask = 2
 
@@ -507,16 +495,16 @@ collision_enabled = false
 
 [node name="Checkpoints" type="Node2D" parent="." unique_id=398095268]
 
-[node name="CP_Ability" type="Area2D" parent="Checkpoints" unique_id=2077172640]
+[node name="CP_Opening" type="Area2D" parent="Checkpoints" unique_id=2077172640]
 position = Vector2(420, 560)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("9_checkpoint")
-checkpoint_id = &"stage3_ability"
+checkpoint_id = &"stage3_opening"
 level_id = 3
 save_offset = Vector2(0, -72)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Checkpoints/CP_Ability" unique_id=1738337540]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Checkpoints/CP_Opening" unique_id=1738337540]
 shape = SubResource("RectangleShape2D_checkpoint")
 
 [node name="CP_WindowAlign" type="Area2D" parent="Checkpoints" unique_id=524932872]
@@ -531,15 +519,15 @@ save_offset = Vector2(0, -72)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Checkpoints/CP_WindowAlign" unique_id=413924604]
 shape = SubResource("RectangleShape2D_checkpoint")
 
-[node name="CP_LaserSequence" type="Area2D" parent="Checkpoints" unique_id=664565399]
-position = Vector2(1660, 560)
+[node name="CP_FinalCompression" type="Area2D" parent="Checkpoints" unique_id=664565399]
+position = Vector2(3180, 560)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("9_checkpoint")
-checkpoint_id = &"stage3_laser_sequence"
+checkpoint_id = &"stage3_final_compression"
 level_id = 3
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Checkpoints/CP_LaserSequence" unique_id=1371473731]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Checkpoints/CP_FinalCompression" unique_id=1371473731]
 shape = SubResource("RectangleShape2D_checkpoint")
 
 [node name="CP_Calculator" type="Area2D" parent="Checkpoints" unique_id=1803594052]
@@ -553,111 +541,111 @@ level_id = 3
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Checkpoints/CP_Calculator" unique_id=1420395170]
 shape = SubResource("RectangleShape2D_checkpoint")
 
-[node name="Puzzle1_WindowExpand" type="Node2D" parent="." unique_id=1318928948]
+[node name="CompressionMechanics" type="Node2D" parent="FinalCompression" unique_id=1318928948]
 
-[node name="LandingPlatform" type="StaticBody2D" parent="Puzzle1_WindowExpand" unique_id=651296429]
-position = Vector2(390, 640)
+[node name="LandingPlatform" type="StaticBody2D" parent="FinalCompression" unique_id=651296429]
+position = Vector2(3240, 640)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Puzzle1_WindowExpand/LandingPlatform" unique_id=2019134139]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FinalCompression/LandingPlatform" unique_id=2019134139]
 shape = SubResource("RectangleShape2D_platform_wide")
 
-[node name="Visual" type="Polygon2D" parent="Puzzle1_WindowExpand/LandingPlatform" unique_id=1739459016]
+[node name="Visual" type="Polygon2D" parent="FinalCompression/LandingPlatform" unique_id=1739459016]
 color = Color(0.11, 0.18, 0.23, 1)
 polygon = PackedVector2Array(-210, -16, 210, -16, 210, 16, -210, 16)
 
-[node name="TriggerButton" type="Area2D" parent="Puzzle1_WindowExpand" unique_id=734355877 instance=ExtResource("14_mech_button")]
-position = Vector2(560, 612)
+[node name="CompressionStartTrigger" type="Area2D" parent="FinalCompression" unique_id=734355877 instance=ExtResource("14_mech_button")]
+position = Vector2(3300, 612)
 script = ExtResource("10_em7qh")
 trigger_mode = 0
 
-[node name="ReleaseButton" type="Area2D" parent="Puzzle1_WindowExpand" unique_id=1914886542 instance=ExtResource("14_mech_button")]
-position = Vector2(1040, 612)
+[node name="CompressionReleaseSwitch" type="Area2D" parent="FinalCompression" unique_id=1914886542 instance=ExtResource("14_mech_button")]
+position = Vector2(4020, 612)
 script = ExtResource("10_em7qh")
 trigger_mode = 0
 
-[node name="FrontSpikes" type="Node2D" parent="Puzzle1_WindowExpand" unique_id=931778873]
-position = Vector2(760, 608)
+[node name="PressureHazards" type="Node2D" parent="FinalCompression" unique_id=931778873]
+position = Vector2(3500, 608)
 
-[node name="SpikeA" type="Node2D" parent="Puzzle1_WindowExpand/FrontSpikes" unique_id=331198057 instance=ExtResource("15_spike")]
+[node name="SpikeA" type="Node2D" parent="FinalCompression/PressureHazards" unique_id=331198057 instance=ExtResource("15_spike")]
 position = Vector2(-72, 0)
 scale = Vector2(0.5, 0.5)
 script = ExtResource("12_jir8g")
 
-[node name="SpikeB" type="Node2D" parent="Puzzle1_WindowExpand/FrontSpikes" unique_id=1895084516 instance=ExtResource("15_spike")]
+[node name="SpikeB" type="Node2D" parent="FinalCompression/PressureHazards" unique_id=1895084516 instance=ExtResource("15_spike")]
 scale = Vector2(0.5, 0.5)
 script = ExtResource("12_jir8g")
 
-[node name="SpikeC" type="Node2D" parent="Puzzle1_WindowExpand/FrontSpikes" unique_id=1309882495 instance=ExtResource("15_spike")]
+[node name="SpikeC" type="Node2D" parent="FinalCompression/PressureHazards" unique_id=1309882495 instance=ExtResource("15_spike")]
 position = Vector2(72, 0)
 scale = Vector2(0.5, 0.5)
 script = ExtResource("12_jir8g")
 
-[node name="SidePath" type="Node2D" parent="Puzzle1_WindowExpand" unique_id=1886279553]
+[node name="SidePath" type="Node2D" parent="FinalCompression" unique_id=1886279553]
 
-[node name="VisualBlockA" type="Node2D" parent="Puzzle1_WindowExpand/SidePath" unique_id=1871223873]
-position = Vector2(720, 520)
+[node name="VisualBlockA" type="Node2D" parent="FinalCompression/SidePath" unique_id=1871223873]
+position = Vector2(3600, 520)
 script = ExtResource("8_visual_block")
 visibility_path = NodePath("")
 visual_root_path = NodePath("")
 collision_root_path = NodePath("")
 
-[node name="MainViewportVisibility2D" type="Node2D" parent="Puzzle1_WindowExpand/SidePath/VisualBlockA" unique_id=833380914]
+[node name="MainViewportVisibility2D" type="Node2D" parent="FinalCompression/SidePath/VisualBlockA" unique_id=833380914]
 script = ExtResource("13_visibility")
 rect = Rect2(-90, -48, 180, 96)
 
-[node name="CollisionBody" type="StaticBody2D" parent="Puzzle1_WindowExpand/SidePath/VisualBlockA" unique_id=1776824728]
+[node name="CollisionBody" type="StaticBody2D" parent="FinalCompression/SidePath/VisualBlockA" unique_id=1776824728]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Puzzle1_WindowExpand/SidePath/VisualBlockA/CollisionBody" unique_id=209365959]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FinalCompression/SidePath/VisualBlockA/CollisionBody" unique_id=209365959]
 shape = SubResource("RectangleShape2D_visual_block")
 
-[node name="BlockVisual" type="Polygon2D" parent="Puzzle1_WindowExpand/SidePath/VisualBlockA" unique_id=1037272780]
+[node name="BlockVisual" type="Polygon2D" parent="FinalCompression/SidePath/VisualBlockA" unique_id=1037272780]
 color = Color(0.46, 0.78, 1, 0.36)
 polygon = PackedVector2Array(-90, -48, 90, -48, 90, 48, -90, 48)
 
-[node name="VisualBlockB" type="Node2D" parent="Puzzle1_WindowExpand/SidePath" unique_id=1679995511]
-position = Vector2(925, 486)
+[node name="VisualBlockB" type="Node2D" parent="FinalCompression/SidePath" unique_id=1679995511]
+position = Vector2(3825, 486)
 script = ExtResource("8_visual_block")
 visibility_path = NodePath("")
 visual_root_path = NodePath("")
 collision_root_path = NodePath("")
 
-[node name="MainViewportVisibility2D" type="Node2D" parent="Puzzle1_WindowExpand/SidePath/VisualBlockB" unique_id=300010892]
+[node name="MainViewportVisibility2D" type="Node2D" parent="FinalCompression/SidePath/VisualBlockB" unique_id=300010892]
 script = ExtResource("13_visibility")
 rect = Rect2(-90, -48, 180, 96)
 
-[node name="CollisionBody" type="StaticBody2D" parent="Puzzle1_WindowExpand/SidePath/VisualBlockB" unique_id=1137354822]
+[node name="CollisionBody" type="StaticBody2D" parent="FinalCompression/SidePath/VisualBlockB" unique_id=1137354822]
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Puzzle1_WindowExpand/SidePath/VisualBlockB/CollisionBody" unique_id=1617741730]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FinalCompression/SidePath/VisualBlockB/CollisionBody" unique_id=1617741730]
 shape = SubResource("RectangleShape2D_visual_block")
 
-[node name="BlockVisual" type="Polygon2D" parent="Puzzle1_WindowExpand/SidePath/VisualBlockB" unique_id=1438887178]
+[node name="BlockVisual" type="Polygon2D" parent="FinalCompression/SidePath/VisualBlockB" unique_id=1438887178]
 color = Color(0.46, 0.78, 1, 0.32)
 polygon = PackedVector2Array(-90, -48, 90, -48, 90, 48, -90, 48)
 
-[node name="Puzzle2_LaserSequence" type="Node2D" parent="." unique_id=1034871563]
+[node name="LaserSequence" type="Node2D" parent="FinalCompression" unique_id=1034871563]
 
-[node name="LaserSequencePlatform" type="StaticBody2D" parent="Puzzle2_LaserSequence" unique_id=837192771 instance=ExtResource("10_eye_platform")]
-position = Vector2(1740, 560)
+[node name="LaserSequencePlatform" type="StaticBody2D" parent="FinalCompression/LaserSequence" unique_id=837192771 instance=ExtResource("10_eye_platform")]
+position = Vector2(3460, 560)
 script = ExtResource("16_e1yjx")
 teleport_point_id = &"stage3_laser_seq"
 
-[node name="EyeObservedState" parent="Puzzle2_LaserSequence/LaserSequencePlatform" index="4"]
+[node name="EyeObservedState" parent="FinalCompression/LaserSequence/LaserSequencePlatform" index="4"]
 teleport_point_id = &"stage3_laser_seq"
 
-[node name="LaserSequencePoints" type="Node2D" parent="Puzzle2_LaserSequence" unique_id=541252566]
+[node name="LaserSequencePoints" type="Node2D" parent="FinalCompression/LaserSequence" unique_id=541252566]
 
-[node name="PointA" type="Marker2D" parent="Puzzle2_LaserSequence/LaserSequencePoints" unique_id=799003243 instance=ExtResource("11_eye_point")]
-position = Vector2(1740, 560)
+[node name="PointA" type="Marker2D" parent="FinalCompression/LaserSequence/LaserSequencePoints" unique_id=799003243 instance=ExtResource("11_eye_point")]
+position = Vector2(3460, 560)
 script = ExtResource("18_ynf3m")
 point_id = &"stage3_laser_seq"
 
-[node name="PointB" type="Marker2D" parent="Puzzle2_LaserSequence/LaserSequencePoints" unique_id=1566691620 instance=ExtResource("11_eye_point")]
-position = Vector2(1980, 500)
+[node name="PointB" type="Marker2D" parent="FinalCompression/LaserSequence/LaserSequencePoints" unique_id=1566691620 instance=ExtResource("11_eye_point")]
+position = Vector2(3700, 500)
 script = ExtResource("18_ynf3m")
 point_id = &"stage3_laser_seq"
 
-[node name="PointC" type="Marker2D" parent="Puzzle2_LaserSequence/LaserSequencePoints" unique_id=415466033 instance=ExtResource("11_eye_point")]
-position = Vector2(2220, 610)
+[node name="PointC" type="Marker2D" parent="FinalCompression/LaserSequence/LaserSequencePoints" unique_id=415466033 instance=ExtResource("11_eye_point")]
+position = Vector2(3920, 610)
 script = ExtResource("18_ynf3m")
 point_id = &"stage3_laser_seq"
 
@@ -797,7 +785,7 @@ color = Color(0.38, 0.78, 1, 0.34)
 polygon = PackedVector2Array(-110, -64, 110, -64, 128, 0, 110, 64, -110, 64, -128, 0)
 
 [node name="Stage4Door" type="Area2D" parent="." unique_id=1514826637 instance=ExtResource("3_door")]
-position = Vector2(3180, 584)
+position = Vector2(4240, 584)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("4_a318f")
@@ -809,26 +797,26 @@ spawn_offset = Vector2(0, -72)
 [node name="KeyPrompts" type="Node2D" parent="."]
 z_index = 7
 
-[node name="FExpandPrompt" type="Label" parent="KeyPrompts"]
-offset_left = 250.0
+[node name="CompressionPrompt" type="Label" parent="KeyPrompts"]
+offset_left = 3160.0
 offset_top = 420.0
-offset_right = 620.0
+offset_right = 3680.0
 offset_bottom = 462.0
-text = "F：扩展窗口"
+text = "最终压缩：顺着传送点向前"
 
 [node name="SqueezePrompt" type="Label" parent="KeyPrompts"]
-offset_left = 660.0
+offset_left = 3260.0
 offset_top = 430.0
-offset_right = 1060.0
+offset_right = 3860.0
 offset_bottom = 472.0
-text = "踩住踏板挤压窗口，松开恢复"
+text = "压缩开始后，用激光传送穿过压力"
 
 [node name="LaserSequencePrompt" type="Label" parent="KeyPrompts"]
-offset_left = 1620.0
+offset_left = 3440.0
 offset_top = 420.0
-offset_right = 2280.0
+offset_right = 4100.0
 offset_bottom = 462.0
-text = "右键激光：让眼平台顺序传送"
+text = "右键激光：在压缩中接力传送"
 
 [node name="WindowAlignPrompt" type="Label" parent="KeyPrompts"]
 offset_left = 2280.0

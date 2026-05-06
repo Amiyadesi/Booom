@@ -19,10 +19,11 @@ const EXPECTED_PHASES := [
 
 const STAGE4_TITLES := [
 	"stage4_t01_arrival",
-	"stage4_t02_boss_awake",
-	"stage4_t03_window_tug",
-	"stage4_t04_camera_detach",
-	"stage4_t05_boss_defeated",
+	"stage4_t02_window_expand_unlock",
+	"stage4_t03_boss_awake",
+	"stage4_t04_window_tug",
+	"stage4_t05_camera_detach",
+	"stage4_t06_boss_defeated",
 ]
 
 
@@ -99,7 +100,10 @@ func _test_stage4_script_and_dialogue_contract(failures: Array[String]) -> void:
 	_expect(source.contains("StageLevelId = 4"), failures, "Stage4 should store one-shot flags under LevelModule stage 4.")
 	_expect(source.contains("FinalBoss") and source.contains("phase_changed") and source.contains("defeated"), failures, "Stage4 should connect FinalBoss phase and defeat signals.")
 	_expect(source.contains("trigger_phase3_camera_detach") and source.contains("restore_phase3_camera_detach"), failures, "Stage4 should own Phase3 camera detach/restore.")
-	_expect(not source.contains("set_window_expand_unlocked") and not source.contains("can_window_expand"), failures, "Stage4 Phase3 must not disable or rewrite the player's F window-expand ability.")
+	_expect(source.contains("unlock_window_expand") and source.contains("is_window_expand_unlocked"), failures, "Stage4 opening should unlock the player's F window-expand ability before starting FinalBoss.")
+	_expect(source.contains("PlayerModule.custom") or source.contains("window_expand_unlocked"), failures, "Stage4 should use the existing PlayerComponent/PlayerModule window_expand_unlocked persistence path.")
+	_expect(source.contains("StartFinalBoss") and source.find("unlock_window_expand") < source.find("StartFinalBoss"), failures, "Stage4 should unlock F before starting the FinalBoss encounter.")
+	_expect(source.contains("OnDialogueFinished") and source.contains("T02WindowExpandUnlock"), failures, "Stage4 should wait for the unlock dialogue before starting Boss when the dialogue is shown.")
 	_expect(source.contains("is_phase2_pressure_active()") and source.contains("counter_phase2_pressure()"), failures, "Stage4 F counter should only spend when FinalBoss has an active Phase2 pressure beat.")
 	for title in STAGE4_TITLES:
 		_expect(source.contains(title), failures, "Stage4.cs should reference dialogue title: %s" % title)
@@ -142,7 +146,7 @@ func _test_stage4_scene_contract(failures: Array[String]) -> void:
 		var phase2 := guide_labels.get_node_or_null("Phase2GuideLabel") as Label
 		var phase3 := guide_labels.get_node_or_null("Phase3GuideLabel") as Label
 		_expect(phase1 != null and phase1.text.contains("观察 0.5 秒"), failures, "Phase1 guide should teach the 0.5s observed teleport rule.")
-		_expect(phase2 != null and phase2.text.contains("F 反制缩窗/引力"), failures, "Phase2 guide should teach the F-key counter rhythm without rewriting the ability.")
+		_expect(phase2 != null and phase2.text.contains("F 反制缩窗/引力"), failures, "Phase2 guide should teach the F-key counter rhythm after the Stage4 opening unlock.")
 		_expect(phase3 != null and phase3.text.contains("拖动窗口追上它"), failures, "Phase3 guide should reinforce the OS-window chase goal.")
 
 	stage.free()

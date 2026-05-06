@@ -6,16 +6,10 @@ import "res://addons/dialogue_manager/dialogue_file/global.dialogue" as global
 澄息: 继续走吧，我想看看这里到底藏着什么。
 => END
 
-~ stage3_t02_window_expand_unlock
-澄息: 等一下，窗口的边缘在回应我们。
-澄息: 按住 F，试着把视野向外撑开。
-澄息: 但别一直撑着，它会消耗我的观测值。
-=> END
-
 ~ stage3_t03_squeeze_first
 澄息: 这里的空间在向中间压……
-澄息: 如果只靠它挤压，我们会被视野困住。
-澄息: 用 F 把窗口撑回去，然后趁那一下跳过去。
+澄息: 不能硬撑。看那些激光平台，让它们接住我们。
+澄息: 顺着传送点走出去，不要被压缩的节奏甩掉。
 => END
 
 ~ stage3_t04_stand_again

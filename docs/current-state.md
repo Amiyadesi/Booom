@@ -4,7 +4,7 @@
 
 ## 当前目标
 
-Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段横向追逐、Boss 坠落演出、击败后返回 `stage2_end` 的传送门和 Stage3 出口已接入。Stage3 已从单机关灰盒扩为四段可恢复机制短关卡：窗口扩展解锁、时空挤压踏板、激光顺序传送眼睛平台、窗口对齐目标、窗口计算器，并接到 Stage4Door；本轮补了短 key prompt、阶段音效/窗口 vignette、死亡/离场恢复挤压窗口。Stage4 / FinalBoss 现在有 C# 三阶段机制 Boss：Phase1 四角点位弹幕/激光/受伤瞬移，Phase2 串行缩窗/引力节奏 + F 键反制清压，Phase3 相机解绑后拖窗口追 Boss，死亡停在 Stage4 胜利信标和对白。下一步优先做 Stage2/Stage3/Stage4 实机走查、手感调参和演出打磨。
+Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段横向追逐、Boss 坠落演出、击败后返回 `stage2_end` 的传送门和 Stage3 出口已接入。Stage3 现在回收到“正常推进后以时空压缩收尾”的短关卡：窗口对齐、窗口计算器、最终压缩综合段、压缩中激光顺序传送平台、解除机关和 Stage4Door；Stage3 不再解锁 F，也不再写 `window_expand_unlocked`。Stage4 / FinalBoss 现在在开场触发器解锁 F，播放一次 `stage4_t02_window_expand_unlock` 后进入 C# 三阶段机制 Boss：Phase1 四角点位弹幕/激光/受伤瞬移，Phase2 串行缩窗/引力节奏 + F 键反制清压，Phase3 相机解绑后拖窗口追 Boss，死亡停在 Stage4 胜利信标和对白。下一步优先做 Stage2/Stage3/Stage4 实机走查、手感调参和演出打磨。
 
 ---
 
@@ -50,6 +50,7 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 	- **死亡演出**：Boss 先塌缩，再由 BossArena 接管实体下坠，留下彩色 `BossFallTrail`，出口门随后开启。
 - **Final Boss 三阶段机制 Boss（2026-05-06）**：
 	- `FinalBoss.cs` 是当前权威实现，旧 `scenes/EntityOrgan/FinalBoss/States/*.gd` 占位脚本已删除，后续不要恢复旧 GDScript HSM。
+	- Stage4 开场的 `BossStartTrigger` 先调用 `PlayerComponent.unlock_window_expand()`，通过既有 `PlayerModule.custom["window_expand_unlocked"]` 持久化；新解锁时播放 `stage4_t02_window_expand_unlock`，对白结束后调用统一 `StartFinalBoss()`，已解锁 / 已看对白时直接启动 Boss。
 	- Phase1 `phase1_tracking`：Boss 固定在 Stage4 authored 的 `SpawnPoints/SpawnPoint1..4` 之一，每 2 秒朝玩家发 3 发扇形弹幕、每 5 秒横扫激光；处于 PARTIAL/FULL 并累计受伤 0.5 秒后瞬移到不同点位。
 	- Phase2 `phase2_window_tug`：70% 血量进入；继续弹幕和激光压力，但缩窗与引力不再乱叠。缩窗通过 `WindowBoundsManager.apply_timed_edges()` 开启 4 秒压力并记录 `_windowCrushHoldRemaining`，`CanStartGravityPressure()` 只在缩窗 hold 结束后放行引力；F 键反制只在 Phase2 压力 active 时消耗观测值，清掉 timed edge / gravity 并给短 relief，不接管 `PlayerComponent` 的 F 键扩展能力。
 	- Phase3 `phase3_camera_detach`：35% 血量进入；`Stage4.cs` 负责相机解绑、OS Window 可拖动、提示“拖动窗口追上它”和追逐 BGM。Phase3 不禁用、不改写、不恢复玩家已有 F 键窗口扩展能力，F 仍由 `PlayerComponent` 管。
@@ -74,7 +75,7 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 - 新增 `PolygonCrystal`：挂 `MainViewportVisibility2D`，只有 `PARTIAL` 时接受伤害；近战立即破坏，玩家激光持续照射 1.5 秒破坏，`FULL/NONE` 只给无效反馈。
 - Stage2 普通谜题眼睛平台继续使用 `EyeTeleportPoint`；Boss Phase3 专用 `BossChaseEyePlatform` 不依赖点位，由 `Phase3ChasePlatformSpawner` 在 Boss 房间 x 范围内回收生成。
 - `Stage2BossArena` 负责三阶段场地扩展、横向追逐平台启动、三阶段临时复活点、Boss 坠落演出和击败后的 `Phase3ReturnPortal`；传送门把玩家送回 Stage2 的 `stage2_end`，再由常规门进入 Stage3。Boss 脚本只发信号，不直接操作场地。
-- `stage3.tscn` / `Stage3.cs` 已扩为四段机制递进短关卡：Stage2 出口可加载，Stage3 入口门可返回 `stage2_end`，并包含 F 键窗口扩展解锁、时空挤压踏板、激光顺序传送眼睛平台、窗口对齐目标、窗口计算器、检查点、KeyPrompts、TileMap 背景层和 Stage4Door。Stage3 的 authored 挤压窗口使用 `begin_temporary_edges/end_temporary_edges`，在踏板释放、玩家死亡或 stage exit 时恢复；解锁、挤压、窗口对齐和计算器反馈都有短音效 / vignette，计算器临时边界仍不污染永久 LevelModule 状态。
+- `stage3.tscn` / `Stage3.cs` 已回收到 Stage3 压缩收尾短关卡：Stage2 出口可加载，Stage3 入口门可返回 `stage2_end`，流程为窗口对齐、窗口计算器、`FinalCompression` 最终压缩综合段、压缩中激光顺序传送平台、解除机关和 Stage4Door。Stage3 不包含 `AbilityUnlockZone`，不调用 `unlock_window_expand()`，不写 `window_expand_unlocked`；最终压缩只用 `begin_temporary_edges/end_temporary_edges` 临时边界，并在解除机关、玩家死亡或 stage exit 时恢复，同时停止 keyed loop。窗口对齐、计算器和压缩反馈保留短音效 / vignette，计算器临时边界仍不污染永久 LevelModule 状态。
 
 ---
 
@@ -87,9 +88,9 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 | 暂停相机 | Q | 锁死/恢复相机；有冷却 | 初始 |
 | 近战攻击 | 自动 | 碰到受击框触发；伤害由 Hitbox 决定 | 初始 |
 | 观测光线 | 鼠标右键 | 消耗观测值；刷新眼睛平台；远程攻击 | 第二关解锁 |
-| 扩展窗口 | F | 窗口扩展至 150%，消耗观测值 | 第三关触碰 `AbilityUnlockZone` 后解锁 |
+| 扩展窗口 | F | 窗口扩展至 150%，消耗观测值；Stage4 Phase2 可用作压力反制 | 第四关开场 `BossStartTrigger` 解锁 |
 
-实现备注：观测光线默认锁定，Stage2 的 `LaserUnlockPickup` 写入 `PlayerModule.custom["laser_unlocked"]` 后由 `PlayerComponent.can_laser` 放行。窗口扩展默认锁定，Stage3 的 `AbilityUnlockZone` 调用 `PlayerComponent.unlock_window_expand()`，并写入 `LevelModule` stage 3 状态和 `PlayerModule.custom["window_expand_unlocked"]`；读档已解锁时拾取区隐藏。按住 F 时通过 `WindowBoundsManager.begin_temporary_edges(...)` 扩展窗口，松开 / 观测值不足 / 死亡 / 对话锁输入时 `end_temporary_edges(...)` 还原，临时窗口尺寸不持久化。
+实现备注：观测光线默认锁定，Stage2 的 `LaserUnlockPickup` 写入 `PlayerModule.custom["laser_unlocked"]` 后由 `PlayerComponent.can_laser` 放行。窗口扩展默认锁定，Stage4 的 `BossStartTrigger` 调用 `PlayerComponent.unlock_window_expand()`，复用 `PlayerModule.custom["window_expand_unlocked"]` 持久化；Stage3 不再承担 F 能力教学或持久化。按住 F 时通过 `WindowBoundsManager.begin_temporary_edges(...)` 扩展窗口，松开 / 观测值不足 / 死亡 / 对话锁输入时 `end_temporary_edges(...)` 还原，临时窗口尺寸不持久化。
 
 ---
 
@@ -98,8 +99,8 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 1. **Stage2 实机调参**：走完整段，重点看浮空平台间距、底部激光危险层可读性、激光解锁提示、晶体 PARTIAL 输出窗口、Boss Phase3 平台密度和坠落滑道速度；本轮只做合同回归，没有大改 Stage2。
 2. **Stage1 情感曲线串联**：继续把“成长→恐惧→勇气→信任”的弧线和正式谜题/对话摆放完整。
 3. **窗口状态保存**：继续完善 `LevelModule` 对子窗口位置/尺寸的永久记忆。
-4. **FinalBoss 实机调参**：检查 Phase1 四角点位和受伤瞬移是否可读，Phase2 缩窗/引力/F 键反制是否压迫但不乱，Phase3 窗口拖动追 Boss 是否能在观测值耗尽前形成清晰目标。
-5. **Stage3 实机调参**：检查 F 键扩展消耗、窗口 Tween 手感、挤压踏板负 delta、激光顺序传送冷却、窗口对齐判定、计算器临时边界恢复和各平台间距是否真的能形成“自信→遭遇未知→动摇→重新站稳”的短流程。
+4. **FinalBoss 实机调参**：检查 Stage4 开场 F 解锁是否自然引爆 Boss，Phase1 四角点位和受伤瞬移是否可读，Phase2 缩窗/引力/F 键反制是否压迫但不乱，Phase3 窗口拖动追 Boss 是否能在观测值耗尽前形成清晰目标。
+5. **Stage3 实机调参**：检查窗口对齐、窗口计算器、最终压缩负 delta、压缩中激光顺序传送冷却、解除机关恢复和各平台间距是否真的能形成“自信→遭遇未知→动摇→重新站稳”的短流程。
 
 ---
 
@@ -113,13 +114,13 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 
 ## 验证记录
 
-2026-05-06 Stage3 / Stage4 机制深化：
+2026-05-06 Stage3 压缩收尾 / Stage4 F 解锁修正：
 - `dotnet build Human.csproj`：通过，31 个既有 addons nullable / unused warning，0 error（未改 addons）。
-- `git diff --check`：通过。
-- Stage2 浅回归 OK marker：`STAGE2_FLOW_CONTRACT_OK`、`STAGE2_BOSS_ARENA_CONTRACT_OK`、`PHASE3_CHASE_PLATFORM_RUNTIME_OK`、`STAGE2_DIALOGUE_TRIGGERS_CONTRACT_OK`、`LASER_UNLOCK_PICKUP_RUNTIME_OK`、`EYE_LASER_TELEPORT_RUNTIME_OK`。
-- Stage3 / window puzzle OK marker：`STAGE3_WINDOW_EXPAND_CONTRACT_OK`、`WINDOW_PUZZLE_COMPONENTS_RUNTIME_OK`。
-- Stage4 / audio / visual / player / subwindow OK marker：`STAGE4_FINAL_BOSS_CONTRACT_OK`、`AUDIO_CUES_CONTRACT_OK`、`VISUAL_POLISH_CONTRACT_OK`、`PLAYER_COMBAT_ANIMATION_CONTRACT_OK`、`PLAYER_COMBAT_ANIMATION_RUNTIME_OK`、`WINDOW_MANAGER_SUBWINDOW_CONTRACT_OK`。
-- 14 个 Godot 必测均有 OK marker，合同/断言错误计数为 0；多个 Godot headless 测试仍在 OK 后因 C# dispose / ObjectDB/resource cleanup 噪声返回 `-1073741819`。
+- `git diff --check`：通过，无 whitespace error；Git 提示 `docs/current-state.md` 下次 touch 时会按仓库换行规则归一化。
+- Stage3 / window puzzle OK marker：`STAGE3_FINAL_COMPRESSION_CONTRACT_OK`、`WINDOW_PUZZLE_COMPONENTS_RUNTIME_OK`。
+- Stage4 / FinalBoss OK marker：`STAGE4_FINAL_BOSS_CONTRACT_OK`。
+- 回归 OK marker：`STAGE2_FLOW_CONTRACT_OK`、`EYE_LASER_TELEPORT_RUNTIME_OK`、`CSHARP_TYPE_BOUNDARIES_CONTRACT_OK`。
+- 合同/断言错误计数为 0；部分 Godot headless 测试仍在 OK 后因 C# dispose / ObjectDB/resource cleanup 噪声返回非零。
 
 2026-05-06 玩家生命统一为观测值：
 - `dotnet build Human.csproj`：通过，0 error；完整重编译仍有 31 个既有 addons nullable / unused warning。

@@ -5,10 +5,12 @@ public partial class Stage4 : BaseStage
 {
     private const int StageLevelId = 4;
     private const string T01Arrival = "stage4_t01_arrival";
-    private const string T02BossAwake = "stage4_t02_boss_awake";
-    private const string T03WindowTug = "stage4_t03_window_tug";
-    private const string T04CameraDetach = "stage4_t04_camera_detach";
-    private const string T05BossDefeated = "stage4_t05_boss_defeated";
+    private const string T02WindowExpandUnlock = "stage4_t02_window_expand_unlock";
+    private const string T03BossAwake = "stage4_t03_boss_awake";
+    private const string T04WindowTug = "stage4_t04_window_tug";
+    private const string T05CameraDetach = "stage4_t05_camera_detach";
+    private const string T06BossDefeated = "stage4_t06_boss_defeated";
+    private const string WindowExpandUnlockedFlag = "window_expand_unlocked";
     private const string Phase2WindowTug = "phase2_window_tug";
     private const string Phase3CameraDetach = "phase3_camera_detach";
     private const float Phase2WindowCounterObservationCost = 0.5f;
@@ -21,6 +23,7 @@ public partial class Stage4 : BaseStage
     private bool _bossAwake;
     private bool _phase3Detached;
     private bool _phase2CounterQueued;
+    private bool _bossStartPendingAfterUnlockDialogue;
     private Variant _previousWindowUnresizable;
 
     public override void _Ready()
@@ -50,6 +53,7 @@ public partial class Stage4 : BaseStage
         {
             victoryCanvas.Visible = false;
         }
+        Connect(SignalName.dialogue_finished, Callable.From<string>(OnDialogueFinished));
     }
 
     public override void enter(StringName spawnDoorId, bool restoreSavedPosition)
@@ -60,7 +64,7 @@ public partial class Stage4 : BaseStage
             _phantomCamera2D.Set("follow_target", player);
         }
 
-        AudioCues.CrossfadeBgm(MusicCue.FinalBoss, 1.0f);
+        AudioCues.CrossfadeBgm(MusicCue.Stage, 1.0f);
         CallDeferred(nameof(request_stage4_arrival_dialogue));
     }
 
@@ -108,7 +112,7 @@ public partial class Stage4 : BaseStage
         }
 
         AudioCues.CrossfadeBgm(MusicCue.Chase, 0.8f);
-        RequestStage4DialogueOnce(T04CameraDetach);
+        RequestStage4DialogueOnce(T05CameraDetach);
     }
 
     public void restore_phase3_camera_detach()
@@ -147,21 +151,76 @@ public partial class Stage4 : BaseStage
             return;
         }
 
+        if (player == null && body is PlayerComponent enteredPlayer)
+        {
+            player = enteredPlayer;
+        }
+
+        UnlockWindowExpandAndQueueBossStart();
+    }
+
+    private void UnlockWindowExpandAndQueueBossStart()
+    {
+        var wasWindowExpandUnlocked = IsWindowExpandUnlockedForBossStart();
+        if (player == null)
+        {
+            GD.PushWarning("Stage4: boss start reached before PlayerComponent was assigned; waiting for a valid player before starting boss.");
+            return;
+        }
+
+        if (!player.is_window_expand_unlocked())
+        {
+            player.unlock_window_expand();
+        }
+
+        if (!wasWindowExpandUnlocked)
+        {
+            AudioCues.Play(AudioCue.Checkpoint);
+            PulseStageWindowVignette(0.48, 0.12, 0.28);
+            if (RequestStage4DialogueOnce(T02WindowExpandUnlock))
+            {
+                _bossStartPendingAfterUnlockDialogue = true;
+                return;
+            }
+        }
+
+        StartFinalBoss();
+    }
+
+    private void OnDialogueFinished(string title)
+    {
+        if (!_bossStartPendingAfterUnlockDialogue || title != T02WindowExpandUnlock)
+        {
+            return;
+        }
+
+        _bossStartPendingAfterUnlockDialogue = false;
+        StartFinalBoss();
+    }
+
+    private void StartFinalBoss()
+    {
+        if (_bossAwake)
+        {
+            return;
+        }
+
         _bossAwake = true;
+        _bossStartPendingAfterUnlockDialogue = false;
         _bossStartTrigger?.SetDeferred(Area2D.PropertyName.Monitoring, false);
         if (_finalBoss != null)
         {
             _finalBoss.ProcessMode = ProcessModeEnum.Inherit;
         }
         AudioCues.CrossfadeBgm(MusicCue.FinalBoss, 0.8f);
-        RequestStage4DialogueOnce(T02BossAwake);
+        RequestStage4DialogueOnce(T03BossAwake);
     }
 
     private void OnFinalBossPhaseChanged(string phase)
     {
         if (phase == Phase2WindowTug)
         {
-            RequestStage4DialogueOnce(T03WindowTug);
+            RequestStage4DialogueOnce(T04WindowTug);
         }
         else if (phase == Phase3CameraDetach)
         {
@@ -177,7 +236,7 @@ public partial class Stage4 : BaseStage
         {
             victoryCanvas.Visible = true;
         }
-        RequestStage4DialogueOnce(T05BossDefeated);
+        RequestStage4DialogueOnce(T06BossDefeated);
     }
 
     private bool RequestStage4DialogueOnce(string title)
@@ -205,6 +264,38 @@ public partial class Stage4 : BaseStage
     private void SetStageFlag(StringName flag, Variant value)
     {
         GdAccess.LevelModule?.Call("set_stage_flag", StageLevelId, flag, value);
+    }
+
+    private bool IsWindowExpandUnlockedForBossStart()
+    {
+        if (player?.is_window_expand_unlocked() == true)
+        {
+            return true;
+        }
+
+        var playerModule = GdAccess.PlayerModule;
+        if (playerModule == null)
+        {
+            return false;
+        }
+
+        var customVariant = playerModule.Get("custom");
+        if (customVariant.VariantType != Variant.Type.Dictionary)
+        {
+            return false;
+        }
+
+        var custom = customVariant.AsGodotDictionary();
+        return custom.TryGetValue(WindowExpandUnlockedFlag, out var value) && value.AsBool();
+    }
+
+    private void PulseStageWindowVignette(double strength, double attackSeconds, double releaseSeconds)
+    {
+        var game = GetTree()?.GetFirstNodeInGroup("game");
+        if (game != null && game.HasMethod("PulseWindowVignette"))
+        {
+            game.Call("PulseWindowVignette", strength, attackSeconds, releaseSeconds);
+        }
     }
 
     private bool BodyIsPlayer(Node body)

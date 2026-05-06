@@ -47,13 +47,14 @@ This is a meta-narrative platformer developed in Godot 4.6 (Forward Plus). The c
     - Boss Phase3 is a horizontal chase: `Stage2Phase3ChaseCoordinator` flashes, teleports the player left and Boss right to authored start markers, makes the camera follow the Boss, and runs `Phase3ChasePlatformSpawner`/`BossChaseEyePlatform` from left to right without `EyeTeleportPoint`.
     - Boss defeat is handled by `Stage2BossArena`: the Boss collapses, falls, leaves `BossFallTrail`, returns camera control to the player, and reveals `Phase3ReturnPortal` back to Stage2 `stage2_end` before the normal Stage3 exit.
 - **Stage3 Systems (2026-05-06):**
-    - `stage3.tscn` / `Stage3.cs` are a four-beat mechanic-progression short level: Stage3 opens with a locked F-key window expansion pickup (`AbilityUnlockZone`), then routes through squeeze plate, laser-sequenced eye platform, window alignment, and window calculator beats.
-    - Window expansion unlock persists to `LevelModule` stage 3 state and `PlayerModule.custom["window_expand_unlocked"]`; held-F expansion uses `WindowBoundsManager.begin_temporary_edges/end_temporary_edges` and must not persist temporary window size.
-    - Stage3 authored squeeze pressure also uses temporary edges plus an `AudioCues` keyed loop, and must restore on plate release, player death, and stage exit. KeyPrompts, one-shot feedback cues, and window vignette pulses are intentionally short teaching aids, not long exposition.
+    - `stage3.tscn` / `Stage3.cs` are a short mechanic-progression level that now routes normally through window alignment, window calculator, and a final compression section before `Stage4Door`.
+    - Stage3 no longer owns the F-key window expansion unlock and must not write `PlayerModule.custom["window_expand_unlocked"]` or a stage-local unlock flag. The final compression section uses `WindowBoundsManager.begin_temporary_edges/end_temporary_edges` for temporary pressure only.
+    - Stage3 final compression embeds the laser-sequenced eye platform inside the pressure route and must restore temporary edges plus the `AudioCues` keyed loop on release switch, player death, and stage exit. KeyPrompts, one-shot feedback cues, and window vignette pulses are intentionally short teaching aids, not long exposition.
     - Laser hits on eye platforms always request a sequential teleport/recycle; do not reintroduce laser stasis/fixed-platform behavior.
     - The Stage3 return door targets Stage2 `stage2_end`; the Stage3 end door is `Stage4Door` (`stage3_end -> stage4_enter`).
 - **Stage4 / Final Boss Systems (2026-05-06):**
     - `stage4.tscn` / `Stage4.cs` are the current FinalBoss arena with a TileMapLayer arena, return door, boss start trigger, Phase3 hint label, four authored SpawnPoints, and victory beacon.
+    - The Stage4 opening boss trigger owns the F-key unlock: it calls `PlayerComponent.unlock_window_expand()`, plays `stage4_t02_window_expand_unlock` once when newly unlocked, then calls the unified `StartFinalBoss()`. If the ability/dialogue already persists, it starts Boss directly.
     - `FinalBoss.cs` is the authoritative C# three-phase implementation; the unused GDScript `States/*.gd` placeholders were removed.
     - Phase1 keeps the Boss on one of four fixed points, fires spread projectiles and laser sweeps, and teleports to a different point after 0.5s of observed damage. Phase2 continues pressure, calls `WindowBoundsManager.apply_timed_edges()` for timed crushes, serializes timed crush vs gravity with `_windowCrushHoldRemaining` / `CanStartGravityPressure`, and lets Stage4's F counter clear only active Phase2 pressure. Phase3 asks Stage4 to detach camera follow, enable OS-window dragging, show the hint, and crossfade to chase BGM.
     - Phase3 must not disable, overwrite, or restore the player's existing F-key window expansion ability; that ability remains owned by `PlayerComponent`.
@@ -92,10 +93,10 @@ Tests are run using the Godot console executable in headless mode.
 - `scripts/csharp/Game/Game.cs`: Main game logic controller.
 - `scripts/csharp/EntityOrgan/Player/PlayerComponent.cs`: Main player controller.
 - `scripts/csharp/Game/Stage/Stage2.cs`: Stage2 setup, laser pickup wiring, and Phase3 respawn provider registration.
-- `scripts/csharp/Game/Stage/Stage3.cs`: Stage3 window-expansion unlock and one-shot dialogue wiring.
-- `scripts/csharp/Game/Stage/Stage4.cs`: Stage4 first playable FinalBoss arena and Phase3 camera-detach orchestration.
+- `scripts/csharp/Game/Stage/Stage3.cs`: Stage3 final-compression pressure and one-shot dialogue wiring.
+- `scripts/csharp/Game/Stage/Stage4.cs`: Stage4 F-window unlock, FinalBoss start gate, and Phase3 camera-detach orchestration.
 - `scripts/csharp/EntityOrgan/FinalBoss/FinalBoss.cs`: FinalBoss three-phase visibility, regen, window tug, and defeat logic.
 - `scripts/csharp/CoreOrgan/Audio/AudioCues.cs`: Audio registry, keyed loop authority, footstep variants, and BGM crossfade API.
-- `tests/test_stage3_window_expand_contract.gd`: Contract for the Stage3 four-puzzle window greybox.
+- `tests/test_stage3_window_expand_contract.gd`: Contract for the Stage3 final-compression plus Stage4 F-unlock handoff.
 - `tests/test_audio_cues_contract.gd`, `tests/test_visual_polish_contract.gd`, `tests/test_stage4_final_boss_contract.gd`: Contracts for this audio/visual/FinalBoss pass.
 - `tests/test_eye_laser_teleport_runtime.gd` and `tests/test_window_puzzle_components_runtime.gd`: Runtime coverage for laser-forced eye teleports and Stage3 window puzzle components.
