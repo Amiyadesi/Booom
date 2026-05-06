@@ -40,6 +40,7 @@ public partial class FinalBoss : Node2D
     [Export] public float phase2_shoot_interval = 1.65f;
     [Export] public float window_crush_cooldown = 8.0f;
     [Export] public float window_crush_hold_seconds = 4.0f;
+    [Export] public float phase2_counter_relief_seconds = 2.4f;
     [Export] public GodotDictionary window_crush_edges = new()
     {
         ["left"] = -192,
@@ -80,6 +81,8 @@ public partial class FinalBoss : Node2D
     private float _visibleDamageAccumulator;
     private float _offscreenRegenAccumulator;
     private float _windowCrushTimer;
+    private int _windowCrushToken;
+    private float _windowCrushHoldRemaining;
     private float _gravityTimer;
     private float _gravityRemaining;
     private bool _gravityActive;
@@ -167,6 +170,24 @@ public partial class FinalBoss : Node2D
 
     public string get_current_phase() => _phase;
     public bool is_defeated() => _defeated;
+    public bool is_phase2_pressure_active() => _phase == Phase2WindowTug && (_windowCrushHoldRemaining > 0.0f || _gravityActive);
+
+    public bool counter_phase2_pressure()
+    {
+        if (!is_phase2_pressure_active())
+        {
+            return false;
+        }
+
+        ClearWindowCrush();
+        StopGravity();
+        _windowCrushTimer = Math.Max(_windowCrushTimer, phase2_counter_relief_seconds);
+        _gravityTimer = Math.Max(_gravityTimer, phase2_counter_relief_seconds);
+        play_window_crush_vfx();
+        AudioCues.Play(AudioCue.WindowAlignSuccess);
+        UpdateVisualState(IsVisibleToMainViewport());
+        return true;
+    }
 
     public bool receive_hit(Area2D? hitbox)
     {
@@ -257,14 +278,22 @@ public partial class FinalBoss : Node2D
         TickSpreadBullets(delta, phase2_shoot_interval, phase2_projectile_speed);
         TickLaserAttack(delta, phase1_laser_interval * 0.85f);
 
+        TickWindowCrushHold(delta);
         _windowCrushTimer -= delta;
         if (_windowCrushTimer <= 0.0f)
         {
-            PerformWindowCrush();
-            _windowCrushTimer = window_crush_cooldown;
+            if (_gravityActive)
+            {
+                _windowCrushTimer = 0.45f;
+            }
+            else
+            {
+                PerformWindowCrush();
+                _windowCrushTimer = window_crush_cooldown;
+            }
         }
 
-        if (!_gravityActive)
+        if (CanStartGravityPressure())
         {
             _gravityTimer -= delta;
             if (_gravityTimer <= 0.0f)
@@ -426,9 +455,38 @@ public partial class FinalBoss : Node2D
 
     private void PerformWindowCrush()
     {
-        ResolveWindowBoundsManager()?.apply_timed_edges(window_crush_edges, window_crush_hold_seconds);
+        ClearWindowCrush();
+        var manager = ResolveWindowBoundsManager();
+        _windowCrushToken = manager?.apply_timed_edges(window_crush_edges, window_crush_hold_seconds) ?? 0;
+        _windowCrushHoldRemaining = (float)Math.Max(window_crush_hold_seconds, 0.0f);
         play_window_crush_vfx();
         AudioCues.Play(AudioCue.WindowResize);
+    }
+
+    private void TickWindowCrushHold(float delta)
+    {
+        if (_windowCrushHoldRemaining <= 0.0f)
+        {
+            return;
+        }
+
+        _windowCrushHoldRemaining = Math.Max(_windowCrushHoldRemaining - delta, 0.0f);
+        // Keep the token after the local hold timer expires. WindowBoundsManager's own
+        // timer removes the effect idempotently, and ClearWindowCrush can still cancel
+        // the edge effect during phase changes/defeat/counter windows.
+    }
+
+    private bool CanStartGravityPressure() => !_gravityActive && _windowCrushHoldRemaining <= 0.0f;
+
+    private void ClearWindowCrush()
+    {
+        if (_windowCrushToken != 0)
+        {
+            ResolveWindowBoundsManager()?.end_timed_edges(_windowCrushToken);
+        }
+
+        _windowCrushToken = 0;
+        _windowCrushHoldRemaining = 0.0f;
     }
 
     private void StartGravity()
@@ -614,6 +672,7 @@ public partial class FinalBoss : Node2D
         _shootTimer = 0.35f;
         _laserTimer = 1.25f;
         _hurtAccumulator = 0.0f;
+        ClearWindowCrush();
         StopGravity();
 
         if (nextPhase == Phase2WindowTug)
@@ -745,6 +804,7 @@ public partial class FinalBoss : Node2D
         _defeated = true;
         StopLaserSweep();
         StopGravity();
+        ClearWindowCrush();
         ResolveWindowBoundsManager()?.restore_base_window(0.24);
         var stage4 = GetTree()?.GetFirstNodeInGroup("stage4");
         if (stage4 != null && stage4.HasMethod("restore_phase3_camera_detach"))

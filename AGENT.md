@@ -25,7 +25,7 @@
 - Godot 项目名：`Boundary Window`
 - 主入口：`scenes/Game/boot_strap.tscn`
 - 游戏主场景：`scenes/Game/Game.tscn`
-- 当前已有关卡：`scenes/Game/Stage/stage1.tscn`、`scenes/Game/Stage/stage2.tscn`、Stage3 四段 Puzzle 灰盒 `scenes/Game/Stage/stage3.tscn`、Stage4 / FinalBoss C# 三阶段初版 `scenes/Game/Stage/stage4.tscn`
+- 当前已有关卡：`scenes/Game/Stage/stage1.tscn`、`scenes/Game/Stage/stage2.tscn`、Stage3 四段机制递进短关卡 `scenes/Game/Stage/stage3.tscn`、Stage4 / FinalBoss C# 三阶段机制 Boss `scenes/Game/Stage/stage4.tscn`
 - 设计设定笔记：`D:\tools\obsidian\notes\littel-story\小故事的笔记\其他项目\Booom Jam\Boundary Window_设定_2026-04-28.md`
 - 项目内交接文档：`docs/current-state.md`
 
@@ -66,13 +66,13 @@
 - PhantomCamera2D 使用插件自身 damping / lookahead，不叠加 Godot 原生相机平滑。
 - 空中冲刺结束要保留滞空手感，但必须释放跳跃曲线的 `NO_GRAVITY` 覆盖，让 `GravityComponent` 回到 `NORMAL`。不要强制塞一个立即下落速度。
 - Stage2 激光能力默认锁定，拾取 `LaserUnlockPickup` 后写入 `PlayerModule.custom["laser_unlocked"]`；右键激光逻辑由 `PlayerComponent.can_laser` 门槛控制。
-- Stage3 触碰 `AbilityUnlockZone` 后解锁 F 键窗口扩展能力，写入 `LevelModule` stage 3 状态和 `PlayerModule.custom["window_expand_unlocked"]`；读档已解锁时隐藏拾取区，按住 F 只使用 `WindowBoundsManager.begin_temporary_edges/end_temporary_edges` 临时扩展，不保存临时窗口尺寸。
+- Stage3 触碰 `AbilityUnlockZone` 后解锁 F 键窗口扩展能力，写入 `LevelModule` stage 3 状态和 `PlayerModule.custom["window_expand_unlocked"]`；读档已解锁时隐藏拾取区，按住 F 只使用 `WindowBoundsManager.begin_temporary_edges/end_temporary_edges` 临时扩展，不保存临时窗口尺寸。Stage3 authored 挤压踏板也必须在释放、玩家死亡或 stage exit 时结束临时边界和 keyed loop，避免污染后续窗口状态。
 - Stage2 对话合同允许机制事件自己触发对白：激光拾取使用 `LaserUnlockPickup.dialogue_title = "stage2_t02_laser_memory"`，不再要求额外信号型 marker 节点或全局 `[#interactive]`。
 - Stage2/Stage3 普通眼睛平台谜题仍使用 `EyeTeleportPoint`；激光命中普通眼睛平台时会顺序传送到下一个可用点，不再有“激光固定/定格”模式。Boss 三阶段横向追逐专用平台独立于点位系统，被激光命中时由 `Phase3ChasePlatformSpawner` 回收生成到下一段，从左向右追逐。击败后 `Phase3ReturnPortal` 返回 Stage2 的 `stage2_end`。
 - Polygon Boss 受击规则继续只认 `MainViewportPolygonVisibility2D.VisibilityState.PARTIAL`，不要改 `MainViewportVisibility` 判定本身。
 - 玩家生命只由观测值驱动：玩家场景不挂 `HealthComponent` / 摔落伤害组件，普通受击扣观测值，秒杀清空观测值后进入死亡流程。
 - 音频循环只由 `AudioCues.StartLoop/StopLoop` 控制，禁止用导入规则里的 loop flag 作为循环来源；激光持续音、相机暂停音、ambient/drone 都走 keyed loop，重复启动不得叠播放器。
-- Stage4 / FinalBoss 目前是 C# 三阶段初版：`FinalBoss.cs` 是权威实现，旧 `States/*.gd` 占位已删除。Phase1 固定四角点位弹幕/激光/受伤瞬移；Phase2 继续弹幕并用 `WindowBoundsManager.apply_timed_edges()` 缩窗、引力拉玩家；Phase3 由 `Stage4.cs` 负责相机解绑、OS Window 可拖动、提示显示和胜利收尾。Phase3 不禁用、不改写玩家已有 F 键窗口扩展能力。
+- Stage4 / FinalBoss 目前是 C# 三阶段机制 Boss：`FinalBoss.cs` 是权威实现，旧 `States/*.gd` 占位已删除。Phase1 固定四角点位弹幕/激光/受伤 0.5 秒瞬移；Phase2 继续弹幕，并让 `WindowBoundsManager.apply_timed_edges()` 缩窗与引力拉玩家保持非重叠节奏，F 键反制只清当前 Phase2 压力；Phase3 由 `Stage4.cs` 负责相机解绑、OS Window 可拖动、提示显示和胜利收尾。Phase3 不禁用、不改写玩家已有 F 键窗口扩展能力。
 
 ## 视觉和 UI 约定
 
@@ -115,4 +115,4 @@
 2. `docs/current-state.md`
 3. Obsidian 设定文档中的“当前实现状态（2026-04-29）”
 
-如果要继续做功能，优先做 Stage2/Stage3/Stage4 实机走查与调参：检查 Stage2 浮空间距、Boss Phase3 横向追逐平台密度、Stage3 F 键窗口扩展/挤压、激光顺序传送、窗口对齐和窗口计算器是否可读；Stage4 重点看 FinalBoss 四角点位、Phase1 受伤瞬移、Phase2 缩窗/引力/F 键反制、Phase3 相机解绑后拖窗口追 Boss 与观测值压力是否成立。
+如果要继续做功能，优先做 Stage2/Stage3/Stage4 实机走查与调参：检查 Stage2 浮空间距、Boss Phase3 横向追逐平台密度、Stage3 F 键窗口扩展/挤压恢复、激光顺序传送、窗口对齐和窗口计算器是否可读；Stage4 重点看 FinalBoss 四角点位、Phase1 受伤瞬移、Phase2 缩窗/引力串行节奏/F 键反制、Phase3 相机解绑后拖窗口追 Boss 与观测值压力是否成立。

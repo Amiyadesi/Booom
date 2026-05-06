@@ -239,12 +239,24 @@ public partial class Stage4 : BaseStage
         }
 
         _phase2CounterQueued = false;
-        player.spend_observation(Phase2WindowCounterObservationCost);
+        if (!_finalBoss.is_phase2_pressure_active())
+        {
+            return;
+        }
+        if (!player.spend_observation(Phase2WindowCounterObservationCost))
+        {
+            AudioCues.Play(AudioCue.PlayerHurt);
+            return;
+        }
+        if (!_finalBoss.counter_phase2_pressure())
+        {
+            return;
+        }
+
         if (_phantomCamera2D != null)
         {
             _phantomCamera2D.Set("follow_target", player);
             _phantomCamera2D.Set("follow_mode", 2);
         }
-        AudioCues.Play(AudioCue.WindowAlignSuccess);
     }
 }

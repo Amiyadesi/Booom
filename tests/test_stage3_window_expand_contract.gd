@@ -79,6 +79,9 @@ func _test_stage3_script_contract(failures: Array[String]) -> void:
 	_expect(source.contains("stage3_death_count") and source.contains("stage3_d02_die5_snark"), failures, "Stage3 should own stage-local death encouragement and snark dialogue.")
 	_expect(source.contains("dialogue_requested") and source.contains("dialogue_finished"), failures, "Stage3 should use BaseStage dialogue_requested/dialogue_finished signals.")
 	_expect(source.contains("get_stage_flag") and source.contains("set_stage_flag"), failures, "Stage3 dialogues should be one-shot LevelModule stage flags.")
+	_expect(source.contains("public override void exit()") and source.contains("EndPuzzle1TemporaryWindowEffect"), failures, "Stage3 should restore its authored temporary squeeze effect when the stage exits or the player dies.")
+	_expect(source.contains("AudioCues.Play(AudioCue.Checkpoint)") and source.contains("AudioCues.Play(AudioCue.WindowAlignSuccess)"), failures, "Stage3 puzzle beats should have short audio feedback for unlock and solved states.")
+	_expect(source.contains("AudioCues.StartLoop(AudioCue.SqueezePressureLoop, Stage3SqueezeLoopKey") and source.contains("AudioCues.StopLoop(Stage3SqueezeLoopKey"), failures, "Stage3 squeeze pressure should use AudioCues keyed loop start/stop.")
 	for title in STAGE3_TITLES:
 		_expect(source.contains(title), failures, "Stage3.cs should reference dialogue title: %s" % title)
 
@@ -132,6 +135,21 @@ func _test_stage3_scene_contract(failures: Array[String]) -> void:
 
 	for path in ["Puzzle1_WindowExpand", "Puzzle2_LaserSequence", "Puzzle3_WindowAlign", "Puzzle4_WindowCalculator"]:
 		_expect(stage.get_node_or_null(path) != null, failures, "Stage3 should contain authored puzzle container: %s" % path)
+
+	var prompts := stage.get_node_or_null("KeyPrompts")
+	_expect(prompts != null, failures, "Stage3 should include short authored key/goal prompts for the mechanic chain.")
+	if prompts != null:
+		var expected_prompts := {
+			"FExpandPrompt": "F：扩展窗口",
+			"SqueezePrompt": "踩住踏板挤压窗口，松开恢复",
+			"LaserSequencePrompt": "右键激光：让眼平台顺序传送",
+			"WindowAlignPrompt": "对齐窗口轮廓，打开门",
+			"CalculatorPrompt": "C + D：计算临时窗口高度",
+		}
+		for prompt_name in expected_prompts.keys():
+			var label := prompts.get_node_or_null(prompt_name) as Label
+			_expect(label != null, failures, "Stage3 prompt %s should be a Label." % prompt_name)
+			_expect(label != null and label.text == expected_prompts[prompt_name], failures, "Stage3 prompt %s should explain its local objective." % prompt_name)
 
 	_expect(stage.get_node_or_null("Checkpoints/CP_Ability") is Area2D, failures, "Stage3 should include an ability checkpoint.")
 	_expect(stage.get_node_or_null("Checkpoints/CP_WindowAlign") is Area2D, failures, "Stage3 should include a later puzzle checkpoint.")

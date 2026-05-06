@@ -238,6 +238,11 @@ public partial class WindowBoundsManager : Node
         return effectId;
     }
 
+    public void end_timed_edges(int token)
+    {
+        _on_timed_effect_timeout(token);
+    }
+
     private void _capture_base_if_needed()
     {
         if (!_baseWindowCaptured)

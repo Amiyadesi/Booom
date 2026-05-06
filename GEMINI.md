@@ -46,15 +46,16 @@ This is a meta-narrative platformer developed in Godot 4.6 (Forward Plus). The c
     - `PolygonCrystal` only accepts melee or sustained player laser damage while `MainViewportVisibility2D` is `PARTIAL`.
     - Boss Phase3 is a horizontal chase: `Stage2Phase3ChaseCoordinator` flashes, teleports the player left and Boss right to authored start markers, makes the camera follow the Boss, and runs `Phase3ChasePlatformSpawner`/`BossChaseEyePlatform` from left to right without `EyeTeleportPoint`.
     - Boss defeat is handled by `Stage2BossArena`: the Boss collapses, falls, leaves `BossFallTrail`, returns camera control to the player, and reveals `Phase3ReturnPortal` back to Stage2 `stage2_end` before the normal Stage3 exit.
-- **Stage3 Systems (2026-05-05):**
-    - `stage3.tscn` / `Stage3.cs` are a four-puzzle greybox: Stage3 opens with a locked F-key window expansion pickup (`AbilityUnlockZone`), then routes through squeeze plate, laser-sequenced eye platform, window alignment, and window calculator beats.
+- **Stage3 Systems (2026-05-06):**
+    - `stage3.tscn` / `Stage3.cs` are a four-beat mechanic-progression short level: Stage3 opens with a locked F-key window expansion pickup (`AbilityUnlockZone`), then routes through squeeze plate, laser-sequenced eye platform, window alignment, and window calculator beats.
     - Window expansion unlock persists to `LevelModule` stage 3 state and `PlayerModule.custom["window_expand_unlocked"]`; held-F expansion uses `WindowBoundsManager.begin_temporary_edges/end_temporary_edges` and must not persist temporary window size.
+    - Stage3 authored squeeze pressure also uses temporary edges plus an `AudioCues` keyed loop, and must restore on plate release, player death, and stage exit. KeyPrompts, one-shot feedback cues, and window vignette pulses are intentionally short teaching aids, not long exposition.
     - Laser hits on eye platforms always request a sequential teleport/recycle; do not reintroduce laser stasis/fixed-platform behavior.
     - The Stage3 return door targets Stage2 `stage2_end`; the Stage3 end door is `Stage4Door` (`stage3_end -> stage4_enter`).
 - **Stage4 / Final Boss Systems (2026-05-06):**
     - `stage4.tscn` / `Stage4.cs` are the current FinalBoss arena with a TileMapLayer arena, return door, boss start trigger, Phase3 hint label, four authored SpawnPoints, and victory beacon.
     - `FinalBoss.cs` is the authoritative C# three-phase implementation; the unused GDScript `States/*.gd` placeholders were removed.
-    - Phase1 keeps the Boss on one of four fixed points, fires spread projectiles and laser sweeps, and teleports to a different point after 0.5s of observed damage. Phase2 continues pressure, calls `WindowBoundsManager.apply_timed_edges()` for timed crushes, and applies gravity through `PlayerComponent.apply_external_force`. Phase3 asks Stage4 to detach camera follow, enable OS-window dragging, show the hint, and crossfade to chase BGM.
+    - Phase1 keeps the Boss on one of four fixed points, fires spread projectiles and laser sweeps, and teleports to a different point after 0.5s of observed damage. Phase2 continues pressure, calls `WindowBoundsManager.apply_timed_edges()` for timed crushes, serializes timed crush vs gravity with `_windowCrushHoldRemaining` / `CanStartGravityPressure`, and lets Stage4's F counter clear only active Phase2 pressure. Phase3 asks Stage4 to detach camera follow, enable OS-window dragging, show the hint, and crossfade to chase BGM.
     - Phase3 must not disable, overwrite, or restore the player's existing F-key window expansion ability; that ability remains owned by `PlayerComponent`.
 - **Visual Polish (2026-05-06):**
     - Observation sphere shader shifts from cyan to red below low fill values; low-value warning feedback stays on the HUD sphere, with no full-screen red warning frame.

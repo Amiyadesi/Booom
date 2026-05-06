@@ -17,6 +17,7 @@ public partial class Stage3 : BaseStage
     private const string D02Die5Snark = "stage3_d02_die5_snark";
     private const string WindowExpandUnlockedFlag = "window_expand_unlocked";
     private const string StageDeathCountFlag = "stage3_death_count";
+    private const string Stage3SqueezeLoopKey = "stage3_puzzle1_squeeze";
     private const float DeathSnarkChance = 0.4f;
 
     private bool _dialogueTriggersConnected;
@@ -46,6 +47,12 @@ public partial class Stage3 : BaseStage
         UpdateAbilityUnlockVisibility();
         ConnectPlayerDeathSignal();
         CallDeferred(nameof(request_stage3_arrival_dialogue));
+    }
+
+    public override void exit()
+    {
+        EndPuzzle1TemporaryWindowEffect();
+        base.exit();
     }
 
     public void request_stage3_arrival_dialogue()
@@ -123,6 +130,8 @@ public partial class Stage3 : BaseStage
         SetStageFlag(new StringName(WindowExpandUnlockedFlag), true);
         UnlockWindowExpandOnPlayer();
         UpdateAbilityUnlockVisibility();
+        AudioCues.Play(AudioCue.Checkpoint);
+        PulseStageWindowVignette(0.42, 0.12, 0.25);
         RequestStage3DialogueOnce(T02WindowExpandUnlock);
     }
 
@@ -167,6 +176,9 @@ public partial class Stage3 : BaseStage
             var capturedButtonId = new StringName(buttonId);
             button.TriggeredEvent += (_, _) => calculator.press_button(capturedButtonId);
         }
+
+        calculator.Connect(new StringName("calculation_applied"), Callable.From<Dictionary>(OnCalculatorApplied));
+        calculator.Connect(new StringName("calculation_failed"), Callable.From(OnCalculatorFailed));
     }
 
     private void OnPuzzle1Triggered()
@@ -183,33 +195,44 @@ public partial class Stage3 : BaseStage
             _puzzle1WindowToken = manager.begin_temporary_edges(Puzzle1SqueezeEdges(), (int)GetInstanceId());
         }
 
+        AudioCues.StartLoop(AudioCue.SqueezePressureLoop, Stage3SqueezeLoopKey, "", 0.12f);
+        AudioCues.Play(AudioCue.WindowResize);
+        PulseStageWindowVignette(0.54, 0.18, 0.28);
         SetNodeEnabled("Puzzle1_WindowExpand/FrontSpikes", true);
         SetNodeEnabled("Puzzle1_WindowExpand/SidePath", true);
     }
 
     private void OnPuzzle1Released()
     {
-        _puzzle1WindowSqueezeActive = false;
-        var manager = ResolveWindowBoundsManager();
-        if (manager != null && _puzzle1WindowToken != 0)
-        {
-            manager.end_temporary_edges(_puzzle1WindowToken);
-            _puzzle1WindowToken = 0;
-        }
-
-        SetNodeEnabled("Puzzle1_WindowExpand/FrontSpikes", false);
+        EndPuzzle1TemporaryWindowEffect();
     }
 
     private void OnPuzzle3Aligned()
     {
         SetNodeEnabled("Puzzle3_WindowAlign/AlignGate", false);
         SetNodeEnabled("Puzzle3_WindowAlign/AlignCompleteGlow", true);
+        AudioCues.Play(AudioCue.WindowAlignSuccess);
+        PulseStageWindowVignette(0.36, 0.10, 0.22);
     }
 
     private void OnPuzzle4Aligned()
     {
         SetNodeEnabled("Puzzle4_WindowCalculator/CalculatorGate", false);
         SetNodeEnabled("Puzzle4_WindowCalculator/CalculatorCompleteGlow", true);
+        AudioCues.Play(AudioCue.WindowAlignSuccess);
+        PulseStageWindowVignette(0.36, 0.10, 0.22);
+    }
+
+    private void OnCalculatorApplied(Dictionary edges)
+    {
+        AudioCues.Play(AudioCue.WindowResize);
+        PulseStageWindowVignette(0.46, 0.14, 0.26);
+    }
+
+    private void OnCalculatorFailed()
+    {
+        AudioCues.Play(AudioCue.BossPreAttack);
+        PulseStageWindowVignette(0.58, 0.16, 0.22);
     }
 
     private void ConnectPlayerDeathSignal()
@@ -234,6 +257,7 @@ public partial class Stage3 : BaseStage
             return;
         }
 
+        EndPuzzle1TemporaryWindowEffect();
         _deathDialogueCheckRunning = true;
         var stageDeathCount = IncrementStageFlagCounter(StageDeathCountFlag);
         while (player != null && player.Get("is_dead").AsBool())
@@ -367,6 +391,29 @@ public partial class Stage3 : BaseStage
     private WindowBoundsManager? ResolveWindowBoundsManager()
     {
         return GetTree()?.GetFirstNodeInGroup(WindowBoundsManager.GROUP_NAME) as WindowBoundsManager;
+    }
+
+    private void EndPuzzle1TemporaryWindowEffect()
+    {
+        _puzzle1WindowSqueezeActive = false;
+        var manager = ResolveWindowBoundsManager();
+        if (manager != null && _puzzle1WindowToken != 0)
+        {
+            manager.end_temporary_edges(_puzzle1WindowToken);
+        }
+
+        _puzzle1WindowToken = 0;
+        AudioCues.StopLoop(Stage3SqueezeLoopKey, 0.12f);
+        SetNodeEnabled("Puzzle1_WindowExpand/FrontSpikes", false);
+    }
+
+    private void PulseStageWindowVignette(double strength, double attackSeconds, double releaseSeconds)
+    {
+        var game = GetTree()?.GetFirstNodeInGroup("game");
+        if (game != null && game.HasMethod("PulseWindowVignette"))
+        {
+            game.Call("PulseWindowVignette", strength, attackSeconds, releaseSeconds);
+        }
     }
 
     private static Dictionary Puzzle1SqueezeEdges()

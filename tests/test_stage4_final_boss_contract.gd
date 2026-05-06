@@ -9,6 +9,7 @@ const STAGE3_SCENE := "res://scenes/Game/Stage/stage3.tscn"
 const STAGE4_SCRIPT := "res://scripts/csharp/Game/Stage/Stage4.cs"
 const STAGE4_SCENE := "res://scenes/Game/Stage/stage4.tscn"
 const STAGE4_DIALOGUE := "res://addons/dialogue_manager/dialogue_file/stage4.dialogue"
+const WINDOW_BOUNDS_MANAGER_SOURCE := "res://scripts/csharp/CoreOrgan/Window/WindowBoundsManager.cs"
 
 const EXPECTED_PHASES := [
 	"phase1_tracking",
@@ -71,9 +72,13 @@ func _test_final_boss_contract(failures: Array[String]) -> void:
 	_expect(source.contains("PerformPhase2WindowTug"), failures, "Phase 2 should shrink the window and apply gravity pressure.")
 	_expect(source.contains("apply_timed_edges"), failures, "Phase 2 window crush should use WindowBoundsManager.apply_timed_edges.")
 	_expect(source.contains("apply_external_force"), failures, "Phase 2 gravity should call PlayerComponent.apply_external_force.")
+	_expect(source.contains("_windowCrushHoldRemaining") and source.contains("CanStartGravityPressure"), failures, "Phase 2 should keep timed window crush and gravity pressure in a readable non-overlapping rhythm.")
+	_expect(source.contains("is_phase2_pressure_active") and source.contains("counter_phase2_pressure"), failures, "Phase 2 should expose an explicit active-pressure counter for Stage4 F feedback.")
 	_expect(source.contains("trigger_phase3_camera_detach"), failures, "Phase 3 should detach camera/window control.")
 	_expect(source.contains("PerformPhase3CameraDetach"), failures, "Phase 3 should run flee/still camera-detach behavior.")
 	_expect(source.contains("restore_base_window"), failures, "FinalBoss should restore the authored game window after attacks/defeat.")
+	var window_source := _read_text(WINDOW_BOUNDS_MANAGER_SOURCE)
+	_expect(window_source.contains("public void end_timed_edges"), failures, "WindowBoundsManager should expose cancellable timed edges so FinalBoss counters do not restore unrelated temporary F effects.")
 
 	var scene_source := _read_text(FINAL_BOSS_SCENE)
 	_expect(scene_source.contains("BossLaserBeam"), failures, "FinalBoss scene should contain a BossLaserBeam child.")
@@ -95,6 +100,7 @@ func _test_stage4_script_and_dialogue_contract(failures: Array[String]) -> void:
 	_expect(source.contains("FinalBoss") and source.contains("phase_changed") and source.contains("defeated"), failures, "Stage4 should connect FinalBoss phase and defeat signals.")
 	_expect(source.contains("trigger_phase3_camera_detach") and source.contains("restore_phase3_camera_detach"), failures, "Stage4 should own Phase3 camera detach/restore.")
 	_expect(not source.contains("set_window_expand_unlocked") and not source.contains("can_window_expand"), failures, "Stage4 Phase3 must not disable or rewrite the player's F window-expand ability.")
+	_expect(source.contains("is_phase2_pressure_active()") and source.contains("counter_phase2_pressure()"), failures, "Stage4 F counter should only spend when FinalBoss has an active Phase2 pressure beat.")
 	for title in STAGE4_TITLES:
 		_expect(source.contains(title), failures, "Stage4.cs should reference dialogue title: %s" % title)
 
@@ -129,6 +135,15 @@ func _test_stage4_scene_contract(failures: Array[String]) -> void:
 	_expect(stage.get_node_or_null("FinalBossArena/TileMapLayer_Terrain") is TileMapLayer, failures, "Stage4 terrain should use TileMapLayer, not StaticBody2D.")
 	_expect(stage.get_node_or_null("FinalBossArena/Phase3HintLabel") is Label, failures, "Stage4 should have a Phase 3 drag-window hint label.")
 	_expect(stage.get_node_or_null("FinalBossArena/VictoryBeacon") != null, failures, "Stage4 should have a victory beacon revealed after boss defeat.")
+	var guide_labels := stage.get_node_or_null("FinalBossArena/PhaseGuideLabels")
+	_expect(guide_labels != null, failures, "Stage4 should include concise authored guide labels for FinalBoss exam rules.")
+	if guide_labels != null:
+		var phase1 := guide_labels.get_node_or_null("Phase1GuideLabel") as Label
+		var phase2 := guide_labels.get_node_or_null("Phase2GuideLabel") as Label
+		var phase3 := guide_labels.get_node_or_null("Phase3GuideLabel") as Label
+		_expect(phase1 != null and phase1.text.contains("观察 0.5 秒"), failures, "Phase1 guide should teach the 0.5s observed teleport rule.")
+		_expect(phase2 != null and phase2.text.contains("F 反制缩窗/引力"), failures, "Phase2 guide should teach the F-key counter rhythm without rewriting the ability.")
+		_expect(phase3 != null and phase3.text.contains("拖动窗口追上它"), failures, "Phase3 guide should reinforce the OS-window chase goal.")
 
 	stage.free()
 
