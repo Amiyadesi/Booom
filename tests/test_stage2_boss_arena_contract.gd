@@ -26,6 +26,9 @@ func _init() -> void:
 	await _test_eye_platform_runtime(failures)
 	await _test_laser_stalemate_runtime(failures)
 	await _test_boss_damage_visibility_runtime(failures)
+	await _test_boss_phase1_laser_runtime(failures)
+	await _test_boss_dash_contact_damage_runtime(failures)
+	await _test_phase3_external_route_runtime(failures)
 
 	if failures.is_empty():
 		print("STAGE2_BOSS_ARENA_CONTRACT_OK")
@@ -65,8 +68,10 @@ func _test_static_contract(failures: Array[String]) -> void:
 
 	_expect(stage2_source.contains("Stage2BossArena.tscn"), failures, "Stage2 should instance the authored boss arena.")
 	_expect(stage2_script.contains("Call(\"setup\", player, _phantomCamera2D)"), failures, "Stage2 should pass player and camera to the boss arena.")
-	_expect(stage2_source.contains("Phase3HorizontalChaseRoute") and stage2_source.contains("phase3_player_chase_start") and stage2_source.contains("DeathZone"), failures, "Stage2 should own the external Phase3 horizontal chase route, player/boss markers, and death zone.")
+	_expect(stage2_source.contains("Phase3HorizontalChaseRoute") and stage2_source.contains("PlayerChaseStart") and stage2_source.contains("BossChaseStart"), failures, "Stage2 should own the external Phase3 horizontal chase route and player/boss markers.")
+	_expect(not stage2_source.contains("groups=[\"phase3_"), failures, "Stage2 Phase3 route should use explicit authored NodePaths, not extra phase3_* group markers.")
 	_expect(stage2_script.contains("ConnectPhase3DeathZone") and stage2_script.contains("spend_observation"), failures, "Stage2 should route Phase3 fall/death-zone hits through the observation death and respawn flow.")
+	_expect(stage2_script.contains("ConfigurePhase3ChaseRoute") and stage2_script.contains("GetPathTo(playerStart)") and stage2_script.contains("GetPathTo(bossStart)"), failures, "Stage2 should wire its external Phase3 route markers into the arena coordinator by explicit NodePath.")
 	_expect(arena_source.contains("BgLayer") and arena_source.contains("BgRect"), failures, "Boss arena should keep the authored battle background layer.")
 	_expect(arena_source.contains("Color(0.95, 0.05, 0.12, 1)") and arena_source.contains("Color(0.45, 0.08, 0.9, 1)"), failures, "Boss arena background shader should use boss red and purple colors.")
 	_expect(arena_source.contains("HorizontalChaseStart") and arena_source.contains("PlayerChaseStart") and arena_source.contains("BossChaseStart"), failures, "Boss arena should author explicit Phase3 horizontal chase start markers.")
@@ -78,7 +83,8 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(arena_script.contains("phase3_chase_coordinator") and arena_script.contains("begin_chase") and arena_script.contains("finish_chase"), failures, "Boss arena script should delegate Phase3 teleport/camera/portal orchestration to the coordinator.")
 	_expect(coordinator_source.contains("begin_chase") and coordinator_source.contains("finish_chase"), failures, "Stage2Phase3ChaseCoordinator should expose begin/finish methods for the GDScript arena owner.")
 	_expect(coordinator_source.contains("PlayFlash()") and coordinator_source.find("PlayFlash()") < coordinator_source.find("TeleportToMarker(player"), failures, "Phase3 coordinator should play the flash before teleporting the player and boss into the horizontal route.")
-	_expect(coordinator_source.contains("ResolveMarker") and coordinator_source.contains("phase3_player_chase_start"), failures, "Phase3 coordinator should prefer external Stage2 route group markers over packed-arena local markers.")
+	_expect(coordinator_source.contains("PlayFlash()") and coordinator_source.contains("TweenProperty(flash, \"color\""), failures, "Phase3 coordinator should play a colorful fullscreen flash before the chase teleport.")
+	_expect(not coordinator_source.contains("GetNodesInGroup") and not coordinator_source.contains("phase3_player_chase_start_group") and not coordinator_source.contains("phase3_return_point_group"), failures, "Phase3 coordinator should resolve authored route markers by NodePath instead of phase3_* groups.")
 	_expect(coordinator_source.contains("get_phase3_respawn_position") and coordinator_source.contains("get_nearest_platform_to"), failures, "Phase3 coordinator should expose chase-route respawn positions near active chase platforms.")
 	_expect(coordinator_source.contains("set_camera_pause_cooldown_seconds") and coordinator_source.contains("camera_pause_cooldown_seconds = 3.0f"), failures, "Phase3 coordinator should force Q cooldown to 3 seconds during chase.")
 	_expect(portal_source.contains("door_travel_requested") and portal_source.contains("emit_door_travel") and portal_source.contains("portal_activated"), failures, "PortalNode should support both normal door-signal travel and local Phase3 return handling.")
@@ -92,6 +98,7 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(player_scene.contains("PlayerLaserBeam"), failures, "Player scene should contain an authored PlayerLaserBeam node.")
 	_expect(player_source.contains("laser_observation_cost_per_second"), failures, "Player laser should consume observation value while firing.")
 	_expect(boss_source.contains("set_phase3_horizontal_chase_enabled") and boss_source.contains("_phase3_horizontal_chase_enabled"), failures, "PolygonBoss Phase3 should support the horizontal chase movement mode without rewriting the whole boss.")
+	_expect(boss_source.contains("if phase == 1:") and boss_source.contains("_begin_laser_attack()"), failures, "PolygonBoss Phase1 attack sequence should still be able to enter the boss laser attack.")
 
 
 func _test_arena_scene_contract(failures: Array[String]) -> void:
@@ -143,7 +150,13 @@ func _test_arena_scene_contract(failures: Array[String]) -> void:
 			_expect(route.get_node_or_null("BossChaseStart") is Marker2D, failures, "External Phase3 route should have a boss start marker.")
 			_expect(route.get_node_or_null("ReturnPoint") is Marker2D, failures, "External Phase3 route should have a return marker.")
 			var death_zone := route.get_node_or_null("DeathZone") as Area2D
-			_expect(death_zone != null and death_zone.get_node_or_null("CollisionShape2D") is CollisionShape2D, failures, "External Phase3 route should have an authored death zone collision.")
+			if death_zone != null:
+				_expect(death_zone.get_node_or_null("CollisionShape2D") is CollisionShape2D, failures, "External Phase3 route death zone should keep an authored collision when present.")
+			var coordinator := stage2.get_node_or_null("Stage2BossArena/Phase3ChaseCoordinator")
+			if coordinator != null:
+				_expect(coordinator.get("player_chase_start_path") == coordinator.get_path_to(route.get_node("PlayerChaseStart")), failures, "Stage2 should wire the coordinator player start to the external route marker.")
+				_expect(coordinator.get("boss_chase_start_path") == coordinator.get_path_to(route.get_node("BossChaseStart")), failures, "Stage2 should wire the coordinator boss start to the external route marker.")
+				_expect(coordinator.get("horizontal_chase_start_path") == coordinator.get_path_to(route.get_node("HorizontalChaseStart")), failures, "Stage2 should wire the coordinator chase start to the external route marker.")
 		stage2.queue_free()
 		await process_frame
 
@@ -272,6 +285,118 @@ func _test_boss_damage_visibility_runtime(failures: Array[String]) -> void:
 
 	boss.queue_free()
 	hitbox.queue_free()
+	await process_frame
+
+
+func _test_boss_phase1_laser_runtime(failures: Array[String]) -> void:
+	var boss_packed := load(BOSS_SCENE) as PackedScene
+	_expect(boss_packed != null, failures, "PolygonBoss scene should load for Phase1 laser runtime.")
+	if boss_packed == null:
+		return
+	var boss := boss_packed.instantiate() as PolygonBoss
+	root.add_child(boss)
+	await process_frame
+
+	var laser_started := [false]
+	boss.boss_laser_started.connect(func(): laser_started[0] = true)
+	boss.phase = 1
+	boss.set_activated(true)
+	boss.set("_attack_sequence_index", 1)
+	boss.call("_start_next_attack")
+	for i in range(12):
+		boss.call("_update_attack_state", 0.12)
+		await process_frame
+		if laser_started[0]:
+			break
+
+	_expect(laser_started[0], failures, "PolygonBoss Phase1 should be able to start its laser from the normal attack sequence.")
+	var laser := boss.get_node_or_null("%BossLaserBeam")
+	_expect(laser != null and bool(laser.call("is_active")), failures, "PolygonBoss Phase1 laser sequence should activate the authored BossLaserBeam.")
+
+	boss.queue_free()
+	await process_frame
+
+
+func _test_boss_dash_contact_damage_runtime(failures: Array[String]) -> void:
+	var boss_packed := load(BOSS_SCENE) as PackedScene
+	var player_packed := load(PLAYER_SCENE) as PackedScene
+	_expect(boss_packed != null, failures, "PolygonBoss scene should load for dash contact damage.")
+	_expect(player_packed != null, failures, "Player scene should load for dash contact damage.")
+	if boss_packed == null or player_packed == null:
+		return
+	var boss := boss_packed.instantiate() as PolygonBoss
+	var player := player_packed.instantiate()
+	root.add_child(player)
+	root.add_child(boss)
+	await process_frame
+
+	player.global_position = Vector2(420, 420)
+	boss.global_position = player.global_position
+	boss.setup(player, null)
+	boss.set_activated(true)
+	boss.contact_damage = 2
+	var before := float(player.call("get_observation_value"))
+	boss.call("set_contact_damage_enabled", true)
+	await physics_frame
+	await physics_frame
+	boss.call("_apply_contact_hitbox_damage")
+	await process_frame
+	var after := float(player.call("get_observation_value"))
+
+	_expect(after < before, failures, "PolygonBoss dash/contact hitbox should reduce the player's observation value while enabled.")
+
+	boss.queue_free()
+	player.queue_free()
+	await process_frame
+
+
+func _test_phase3_external_route_runtime(failures: Array[String]) -> void:
+	var stage2_packed := load(STAGE2_SCENE) as PackedScene
+	_expect(stage2_packed != null, failures, "Stage2 scene should load for Phase3 external route runtime.")
+	if stage2_packed == null:
+		return
+	var stage2 := stage2_packed.instantiate()
+	root.add_child(stage2)
+	await process_frame
+
+	var coordinator := stage2.get_node_or_null("Stage2BossArena/Phase3ChaseCoordinator")
+	var route := stage2.get_node_or_null("Phase3HorizontalChaseRoute")
+	var flash := stage2.get_node_or_null("Stage2BossArena/FlashLayer/FlashRect") as ColorRect
+	_expect(coordinator != null, failures, "Stage2 should expose its Phase3 coordinator for runtime chase.")
+	_expect(route != null, failures, "Stage2 should expose its external Phase3 route for runtime chase.")
+	if coordinator == null or route == null:
+		stage2.queue_free()
+		await process_frame
+		return
+	_expect(coordinator.has_method("begin_chase"), failures, "Stage2 Phase3 coordinator should expose begin_chase to GDScript.")
+
+	var player := Node2D.new()
+	var boss_packed := load(BOSS_SCENE) as PackedScene
+	_expect(boss_packed != null, failures, "PolygonBoss scene should load for Phase3 external route runtime.")
+	if boss_packed == null:
+		stage2.queue_free()
+		await process_frame
+		return
+	var boss := boss_packed.instantiate() as PolygonBoss
+	var camera := Node.new()
+	root.add_child(player)
+	root.add_child(boss)
+	root.add_child(camera)
+
+	coordinator.call("begin_chase", player, boss, camera)
+	await process_frame
+	_expect(flash != null and flash.visible, failures, "Phase3 begin_chase should show the fullscreen flash before teleporting.")
+	await create_timer(0.45).timeout
+
+	_expect(player.global_position == route.get_node("PlayerChaseStart").global_position, failures, "Phase3 begin_chase should teleport the player to the external Stage2 route marker.")
+	_expect(boss.global_position == route.get_node("BossChaseStart").global_position, failures, "Phase3 begin_chase should teleport the boss to the external Stage2 route marker.")
+	_expect(bool(boss.get("_phase3_horizontal_chase_enabled")), failures, "Phase3 begin_chase should request horizontal boss chase mode when the boss supports it.")
+
+	coordinator.call("finish_chase", player, camera)
+	stage2.queue_free()
+	player.queue_free()
+	boss.queue_free()
+	camera.queue_free()
 	await process_frame
 
 

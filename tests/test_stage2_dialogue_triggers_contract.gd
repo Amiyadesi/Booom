@@ -68,7 +68,7 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(stage2_script.contains("boss_death_started") and stage2_script.contains("boss_fall_started"), failures, "Stage2 should connect boss victory and fall dialogue signals.")
 	_expect(stage2_script.contains("stage2_t05_crystal_memory"), failures, "Stage2 should be able to request the crystal memory follow-up.")
 	_expect(stage2_script.contains("stage2_d01_death4_encourage") and stage2_script.contains("stage2_d02_death_snark"), failures, "Stage2 should manage death encouragement and hidden snark dialogue.")
-	_expect(stage2_script.contains("crystal_destroyed") and stage2_script.contains("laser_unlocked"), failures, "Stage2 should listen to crystal and laser unlock signals.")
+	_expect(stage2_script.contains("crystal_destroyed") and stage2_script.contains("LaserUnlocked"), failures, "Stage2 should listen to crystal signal and the C# laser unlock event.")
 	_expect(stage2_scene.contains("dialogue_title = \"stage2_t02_laser_memory\""), failures, "Laser unlock dialogue should be owned by the pickup event title.")
 	_expect(not stage2_scene.contains("dialogue_title = \"laser_unlock\""), failures, "Stage2 laser pickup instance should not directly request the old laser_unlock title.")
 	_expect(not stage2_script.contains("RequestStage2DialogueOnce(T02LaserMemory)"), failures, "Stage2.cs should not request laser memory after LaserUnlockPickup already requests it.")

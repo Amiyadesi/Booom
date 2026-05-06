@@ -70,47 +70,34 @@ func _test_window_align_target(failures: Array[String]) -> void:
 
 
 func _test_window_calculator_edges(failures: Array[String]) -> void:
-	var manager := FakeWindowBoundsManager.new()
+	for existing in get_nodes_in_group("window_bounds_manager"):
+		existing.remove_from_group("window_bounds_manager")
+
+	var manager := WindowBoundsManager.new()
 	var calculator := WindowCalculator.new()
+	manager.animation_duration = 0.0
 	root.add_child(manager)
-	manager.add_to_group("window_bounds_manager")
 	root.add_child(calculator)
 	await process_frame
+	manager.capture_base_window(Vector2i(100, 100), Vector2i(640, 360))
+	var base_rect := manager.get_target_rect()
 
 	calculator.press_button(&"C")
 	calculator.press_button(&"D")
 	var edges := calculator.get_current_edges()
 	_expect(int(edges.get("top", 0)) == 120 and int(edges.get("bottom", 0)) == 120, failures, "WindowCalculator should accumulate authored edge deltas from pressed buttons.")
 	_expect(calculator.submit_combination(), failures, "WindowCalculator should accept the C+D default combination.")
-	_expect(manager.begin_count == 1, failures, "Correct calculation should begin a temporary window edge effect.")
+	var applied_rect := manager.get_target_rect()
+	_expect(applied_rect != base_rect and applied_rect.size.y == base_rect.size.y + 240, failures, "Correct calculation should begin a temporary window edge effect. base=%s applied=%s" % [base_rect, applied_rect])
 	calculator.expire_current_effect()
-	_expect(manager.end_count == 1, failures, "Calculator timeout/expiry should restore the temporary window edge effect.")
+	_expect(manager.get_target_rect() == base_rect, failures, "Calculator timeout/expiry should restore the temporary window edge effect.")
 
 	calculator.press_button(&"A")
 	_expect(not calculator.submit_combination(), failures, "Wrong calculator combination should fail.")
-	_expect(manager.end_count == 1, failures, "Wrong combination should not end an already restored effect twice.")
+	_expect(manager.get_target_rect() == base_rect, failures, "Wrong combination should not end an already restored effect twice.")
 
 	manager.queue_free()
 	calculator.queue_free()
-
-
-class FakeWindowBoundsManager:
-	extends Node
-
-	var begin_count := 0
-	var end_count := 0
-	var last_edges := {}
-	var last_token := 0
-
-	func begin_temporary_edges(edges: Dictionary, token: int = 0) -> int:
-		begin_count += 1
-		last_edges = edges.duplicate()
-		last_token = token if token != 0 else 1001
-		return last_token
-
-	func end_temporary_edges(token: int) -> void:
-		if token == last_token:
-			end_count += 1
 
 
 func _expect(condition: bool, failures: Array[String], message: String) -> void:

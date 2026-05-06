@@ -6,6 +6,8 @@ using Godot.Collections;
 [GlobalClass]
 public partial class EyeObservedState : Node2D
 {
+    private static readonly Color LaserTeleportGoldColor = new(1.0f, 0.72f, 0.08f, 0.88f);
+
     [Signal] public delegate void observed_state_changedEventHandler(bool isObserved);
     [Signal] public delegate void teleportedEventHandler(EyeTeleportPoint targetPoint);
     [Signal] public delegate void teleport_pending_startedEventHandler();
@@ -106,11 +108,8 @@ public partial class EyeObservedState : Node2D
 
     public bool receive_hit(Area2D laser)
     {
-        _lastLaserColor = ResolveLaserColor(laser);
-        _laserHitVisualTimer = Mathf.Max(laser_hit_visual_seconds, 0.0f);
-        SetLaserHitVisual(true);
-        TryTeleportFromLaserHit();
-        return true;
+        _ = ResolveLaserColor(laser);
+        return TryTeleportFromLaserHit();
     }
 
     public bool is_observed() => _isObserved;
@@ -271,9 +270,39 @@ public partial class EyeObservedState : Node2D
         }
 
         _laserTeleportCooldownTimer = Mathf.Max(laser_teleport_cooldown_seconds, 0.0f);
-        _perform_teleport(_target.GlobalPosition, point.GlobalPosition);
-        EmitSignal(SignalName.teleported, point);
+        _ = RunLaserTeleportAsync(point);
         return true;
+    }
+
+    private async Task RunLaserTeleportAsync(EyeTeleportPoint point)
+    {
+        if (_target == null || !GodotObject.IsInstanceValid(_target))
+        {
+            return;
+        }
+
+        _teleportInFlight = true;
+        _laserHitVisualTimer = 0.0f;
+        _lastLaserColor = LaserTeleportGoldColor;
+        SetLaserHitVisual(true);
+
+        await PlayTargetTeleportAnimation(false);
+        if (_target == null || !GodotObject.IsInstanceValid(_target) || !IsTeleportPointUsable(point))
+        {
+            _teleportInFlight = false;
+            SetLaserHitVisual(false);
+            return;
+        }
+
+        _perform_teleport(_target.GlobalPosition, point.GlobalPosition);
+        await PlayTargetTeleportAnimation(true);
+
+        _teleportedThisUnobserved = true;
+        _pendingTeleport = false;
+        _teleportInFlight = false;
+        SetLaserHitVisual(false);
+        RefreshVisibilityAfterLaserTeleport();
+        EmitSignal(SignalName.teleported, point);
     }
 
     private EyeTeleportPoint? FindNextLaserTeleportPoint()
@@ -577,6 +606,16 @@ public partial class EyeObservedState : Node2D
 
         _laserHitVisualActive = value;
         EmitSignal(SignalName.laser_hit_visual_requested, _laserHitVisualActive, _lastLaserColor);
+        _update_visuals();
+    }
+
+    private void RefreshVisibilityAfterLaserTeleport()
+    {
+        if (_visibility?.HasMethod("force_refresh") == true)
+        {
+            _visibility.CallDeferred("force_refresh");
+        }
+
         _update_visuals();
     }
 

@@ -64,6 +64,7 @@ func _test_stage1_scene_wires_knife_obstacle(failures: Array[String]) -> void:
 	_expect(stage_source.contains("pixel_slice_burst_2d.tscn") and stage_source.contains("debris_scene"), failures, "Stage1 fragile obstacle should play the fixed pixel slice burst when destroyed.")
 	_expect(obstacle_source.contains("emit_from_sprite"), failures, "FragileObstacle2D should emit pixel slices from its authored Sprite2D texture.")
 	_expect(obstacle_source.contains("destroyed_cleanup_nodes"), failures, "FragileObstacle2D should support authored cleanup nodes such as the door light.")
+	_expect(not obstacle_source.contains("hurtbox.AreaEntered +="), failures, "FragileObstacle2D should not bypass Hitbox2D.hit_landed with a direct hurtbox AreaEntered destroy path.")
 	_expect(item_source.contains("hide_when_item_owned") and item_source.contains("pickup_"), failures, "ItemPickup should remove itself on load after its item has already been collected.")
 	_expect(obstacle_source.contains("persist_destroyed") and obstacle_source.contains("set_stage_flag") and obstacle_source.contains("get_stage_flag"), failures, "FragileObstacle2D should persist successful destruction so the door stays gone after loading.")
 

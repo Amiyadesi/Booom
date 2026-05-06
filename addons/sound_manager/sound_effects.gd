@@ -3,6 +3,8 @@ extends "./abstract_audio_player_pool.gd"
 
 func play(resource: AudioStream, override_bus: String = "") -> AudioStreamPlayer:
 	var player = prepare(resource, override_bus)
+	if player == null:
+		return null
 	player.call_deferred("play")
 	return player
 

@@ -60,6 +60,7 @@ func _run() -> void:
 
 	_expect(_events.has("stage_dialogue_requested:help"), failures, "Menu intro should request help during the slow sweep.")
 	_expect(_events.has("stage_dialogue_finished:help"), failures, "Help dialogue should finish before the push-in continues.")
+	_expect(not _events.has("stage_dialogue_requested:platfrom_tele"), failures, "Stage1 eye platform story should not request platfrom_tele while the intro still has player control locked.")
 	_expect(_events.has("animation_started:start"), failures, "Player start animation should play after the push-in.")
 	_expect(_events.has("animation_finished:start"), failures, "Player start animation should finish.")
 	_expect(_events.has("stage_dialogue_requested:start"), failures, "Stage1 should request start dialogue after animation and observation fill finish.")

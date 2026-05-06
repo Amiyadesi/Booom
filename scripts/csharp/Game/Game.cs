@@ -50,7 +50,7 @@ public partial class Game : Node2D
     {
         AddToGroup("game");
         GetTree().AutoAcceptQuit = false;
-
+        
         _player = GetNode<PlayerComponent>("PlayerComponent");
         _pauseScreen = GetNode<Node>("CanvasLayer/PauseScreen");
         _settingScreen = GetNode<Node>("CanvasLayer/SettingScreen");
@@ -61,7 +61,8 @@ public partial class Game : Node2D
         _windowBoundsManager = GetNode<WindowBoundsManager>("WindowBoundsManager");
         _ctr = GetNode<ColorRect>("%CTR");
         _shouldPlayGameEntryDialogue = !start_with_menu;
-
+        var tween = CreateTween();
+        tween.TweenProperty(_ctr.Material, "shader_parameter/alpha", 0.0, 0.3);
         if (is_running_in_managed_window())
         {
             _windowBoundsManager.capture_base_window();
@@ -101,30 +102,6 @@ public partial class Game : Node2D
         _cameraPauseCooldownTimer = Mathf.Max(0.0, _cameraPauseCooldownTimer - delta);
     }
 
-    public override void _ExitTree()
-    {
-        AudioCues.StopLoop(AudioCues.PlayerCameraPauseLoopKey, CameraPauseAudioFadeSeconds);
-        if (_phantomCameraScreenSizeWindow != null)
-        {
-            _phantomCameraScreenSizeWindow.SizeChanged -= OnGameWindowSizeChanged;
-            _phantomCameraScreenSizeWindow = null;
-        }
-
-        if (_player != null)
-        {
-            TryDisconnect(_player, "pause_pressed", Callable.From(_on_pause_pressed));
-            TryDisconnect(_player, "died", Callable.From(_on_player_died));
-        }
-
-        if (_pauseScreen != null)
-        {
-            TryDisconnect(_pauseScreen, "setting_pressed", Callable.From(_on_pause_setting_pressed));
-        }
-        if (_monitorMenu != null)
-        {
-            TryDisconnect(_monitorMenu, "start_requested", Callable.From(begin_menu_start_sequence));
-        }
-    }
 
     public void connect_signals()
     {
@@ -206,7 +183,7 @@ public partial class Game : Node2D
 
         if (current_stage != null)
         {
-            current_stage.player = _player as Node2D;
+            current_stage.player = _player;
             current_stage.camera = _gameCamera;
             ConnectIfNeeded(current_stage, "door_travel_requested", Callable.From<int, StringName>(_on_stage_door_travel_requested));
             ConnectIfNeeded(current_stage, "dialogue_requested", Callable.From<Resource, string>(_on_stage_dialogue_requested));
@@ -407,7 +384,7 @@ public partial class Game : Node2D
         var deathCount = (playerModule?.Get("death_count").AsInt32() ?? 0) + 1;
         playerModule?.Set("death_count", deathCount);
         var shouldPlayFirstReviveDialogue = deathCount == 1;
-        var deathAndReviveState = _player.Call("play_death_and_revive", ResolvePlayerRespawnPosition()).AsGodotObject();
+        var deathAndReviveState = _player.play_death_and_revive(ResolvePlayerRespawnPosition());
         if (deathAndReviveState != null && deathAndReviveState.HasSignal("completed"))
         {
             await ToSignal(deathAndReviveState, "completed");
@@ -436,7 +413,7 @@ public partial class Game : Node2D
             return;
         }
 
-        if (_player != null && _player.HasMethod("can_use_camera_pause") && !_player.Call("can_use_camera_pause").AsBool())
+        if (_player != null && !_player.can_use_camera_pause())
         {
             force_camera_pause(false);
             return;
@@ -471,10 +448,7 @@ public partial class Game : Node2D
     public void seal_camera_pause(double seconds)
     {
         force_camera_pause(false);
-        if (_player != null && _player.HasMethod("seal_camera_pause"))
-        {
-            _player.Call("seal_camera_pause", seconds);
-        }
+        _player?.seal_camera_pause((float)seconds);
     }
 
     public void set_camera_pause_cooldown_seconds(double seconds)

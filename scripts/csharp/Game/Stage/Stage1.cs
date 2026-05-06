@@ -63,6 +63,7 @@ public partial class Stage1 : BaseStage
     private bool _afterSpikeAreaReached;
     private bool _afterSpikeDialogueActive;
     private bool _stage1EyeStoryActive;
+    private bool _stage1EyeStoryArmed;
     private int _stage1EyeTeleportCount;
 
     public override void _Ready()
@@ -133,6 +134,10 @@ public partial class Stage1 : BaseStage
         if (GdAccess.LevelModule?.Call("has_seen_stage_intro", StageLevelId).AsBool() != true)
         {
             _ = RunFirstEntrySequenceAsync();
+        }
+        else
+        {
+            ArmStage1EyePlatformStory();
         }
     }
 
@@ -340,7 +345,7 @@ public partial class Stage1 : BaseStage
         }
 
         _walkEdgeDialogueActive = true;
-        player?.Call("freeze");
+        player?.freeze();
         SetPlayerCanPause(false);
         if (dialogue_resource != null)
         {
@@ -394,13 +399,14 @@ public partial class Stage1 : BaseStage
         GdAccess.LevelModule?.Call("mark_stage_intro_seen", StageLevelId);
         SetPlayerCanPause(true);
         SetPlayerInputEnabled(true);
+        ArmStage1EyePlatformStory();
     }
 
     private void FinishWalkEdgeDialogue()
     {
         _walkEdgeDialogueActive = false;
         SetPlayerCanPause(true);
-        player?.Call("set_paused", false);
+        player?.set_paused(false);
         if (!GetStageFlag(FirstPauseSeenFlag))
         {
             _pauseTutorialArmed = true;
@@ -443,7 +449,7 @@ public partial class Stage1 : BaseStage
         _firstPauseDialogueActive = true;
         _waitingFirstPausePartial = false;
         CallKeyPromptHud(HidePauseHintMethod);
-        player?.Call("freeze");
+        player?.freeze();
         SetPlayerCanPause(false);
         if (dialogue_resource != null)
         {
@@ -463,7 +469,7 @@ public partial class Stage1 : BaseStage
         _waitingFirstPausePartial = false;
         SetStageFlag(FirstPauseSeenFlag);
         SetPlayerCanPause(true);
-        player?.Call("set_paused", false);
+        player?.set_paused(false);
     }
 
     private void TryRequestAfterSpikeDialogue(int visibilityState)
@@ -479,7 +485,7 @@ public partial class Stage1 : BaseStage
         }
 
         _afterSpikeDialogueActive = true;
-        player?.Call("freeze");
+        player?.freeze();
         SetPlayerCanPause(false);
         if (dialogue_resource != null)
         {
@@ -497,7 +503,7 @@ public partial class Stage1 : BaseStage
         _afterSpikeDialogueActive = false;
         SetStageFlag(AfterSpikeSeenFlag);
         SetPlayerCanPause(true);
-        player?.Call("set_paused", false);
+        player?.set_paused(false);
     }
 
     private bool PlayPlayerAnimation(StringName animationName, int priority, bool force)
@@ -644,13 +650,15 @@ public partial class Stage1 : BaseStage
         if (GetStageFlag(WeaponPlatformStoryCompleteFlag) || PlayerHasItem("rusty_knife"))
         {
             _stage1EyeStoryActive = false;
+            _stage1EyeStoryArmed = false;
             _stage1EyeState.clear_scripted_teleport_sequence();
             _stage1EyeState.teleport_when_unobserved = true;
             return;
         }
 
         _stage1EyeStoryActive = true;
-        _stage1EyeState.teleport_when_unobserved = true;
+        _stage1EyeStoryArmed = false;
+        _stage1EyeState.teleport_when_unobserved = false;
         var points = new Array<EyeTeleportPoint>();
         if (_weaponPointMiddle != null)
         {
@@ -666,6 +674,17 @@ public partial class Stage1 : BaseStage
         {
             PlaceStage1EyePlatformAtPoint(_weaponPointOutside);
         }
+    }
+
+    private void ArmStage1EyePlatformStory()
+    {
+        if (!_stage1EyeStoryActive || _stage1EyeStoryArmed || _stage1EyeState == null)
+        {
+            return;
+        }
+
+        _stage1EyeStoryArmed = true;
+        _stage1EyeState.teleport_when_unobserved = true;
     }
 
     private void PlaceStage1EyePlatformAtPoint(EyeTeleportPoint point)
@@ -691,6 +710,11 @@ public partial class Stage1 : BaseStage
             return;
         }
 
+        if (!_stage1EyeStoryArmed)
+        {
+            return;
+        }
+
         _stage1EyeTeleportCount++;
         if (_stage1EyeTeleportCount == 1 && !GetStageFlag(PlatformTeleSeenFlag))
         {
@@ -710,6 +734,7 @@ public partial class Stage1 : BaseStage
     private void OnStage1FragileObstacleDestroyed()
     {
         _stage1EyeStoryActive = false;
+        _stage1EyeStoryArmed = false;
         SetStageFlag(WeaponPlatformStoryCompleteFlag);
         if (_stage1EyeState != null)
         {
@@ -720,18 +745,12 @@ public partial class Stage1 : BaseStage
 
     private void SetPlayerStageIntroLogicLocked(bool locked, bool allowAnimation)
     {
-        if (player?.HasMethod("set_stage_intro_logic_locked") == true)
-        {
-            player.Call("set_stage_intro_logic_locked", locked, allowAnimation);
-        }
+        player?.set_stage_intro_logic_locked(locked, allowAnimation);
     }
 
     private void SetPlayerCanvasLayersVisible(bool visible)
     {
-        if (player?.HasMethod("set_player_canvas_layers_visible") == true)
-        {
-            player.Call("set_player_canvas_layers_visible", visible);
-        }
+        player?.set_player_canvas_layers_visible(visible);
     }
 
     private void PreparePlayerIntroObservationAnimation()
@@ -742,34 +761,17 @@ public partial class Stage1 : BaseStage
         }
 
         SetPlayerStageIntroLogicLocked(true, true);
-        if (player.HasMethod("prepare_intro_observation_animation"))
-        {
-            player.Call("prepare_intro_observation_animation");
-        }
-        else if (player.HasMethod("show_intro_observation_meter"))
-        {
-            player.Call("show_intro_observation_meter");
-        }
+        player.prepare_intro_observation_animation();
     }
 
     private void CompletePlayerIntroObservationAnimation()
     {
-        if (player?.HasMethod("complete_intro_observation_animation") == true)
-        {
-            player.Call("complete_intro_observation_animation");
-        }
+        player?.complete_intro_observation_animation();
     }
 
     private void RestorePlayerCanvasLayers()
     {
-        if (player?.HasMethod("restore_player_canvas_layers") == true)
-        {
-            player.Call("restore_player_canvas_layers");
-        }
-        else
-        {
-            SetPlayerCanvasLayersVisible(true);
-        }
+        player?.restore_player_canvas_layers();
     }
 
     private void SetPlayerComponentEnabled(string componentName, bool enabled)

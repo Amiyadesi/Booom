@@ -42,10 +42,10 @@ public partial class WindowAlignTarget : Node2D
             return _testWindowRect;
         }
 
-        var manager = GetTree()?.GetFirstNodeInGroup(WindowBoundsManager.GROUP_NAME);
-        if (manager != null && manager.HasMethod("get_target_rect"))
+        var manager = ResolveWindowBoundsManager();
+        if (manager != null)
         {
-            return manager.Call("get_target_rect").AsRect2I();
+            return manager.get_target_rect();
         }
 
         var window = ResolveWindow();
@@ -100,10 +100,10 @@ public partial class WindowAlignTarget : Node2D
 
     public bool snap_window_to_target()
     {
-        var manager = GetTree()?.GetFirstNodeInGroup(WindowBoundsManager.GROUP_NAME);
-        if (manager != null && manager.HasMethod("capture_base_window"))
+        var manager = ResolveWindowBoundsManager();
+        if (manager != null)
         {
-            manager.Call("capture_base_window", target_rect.Position, target_rect.Size);
+            manager.capture_base_window(target_rect.Position, target_rect.Size);
             update_alignment();
             return true;
         }
@@ -133,6 +133,11 @@ public partial class WindowAlignTarget : Node2D
         }
 
         return GetWindow();
+    }
+
+    private WindowBoundsManager? ResolveWindowBoundsManager()
+    {
+        return GetTree()?.GetFirstNodeInGroup(WindowBoundsManager.GROUP_NAME) as WindowBoundsManager;
     }
 
     private static bool RectWithinTolerance(Rect2I current, Rect2I target, int positionTolerance, int sizeTolerance)

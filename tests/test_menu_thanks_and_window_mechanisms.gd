@@ -255,18 +255,29 @@ func _test_eye_observed_state_contract(failures: Array[String]) -> void:
 	var platform_packed := load(EYE_PLATFORM_SCENE) as PackedScene
 	if platform_packed != null:
 		var platform := platform_packed.instantiate()
+		var points_root := Node2D.new()
+		var point := EyeTeleportPoint.new()
 		root.add_child(platform)
+		root.add_child(points_root)
 		var laser := LaserBeam2D.new()
 		laser.beam_color = Color(1.0, 0.25, 0.1, 0.9)
 		root.add_child(laser)
 		await process_frame
+		var state := platform.get_node_or_null("EyeObservedState") as EyeObservedState
+		if state != null:
+			point.point_id = state.teleport_point_id
+			point.global_position = Vector2(240, 120)
+			points_root.add_child(point)
+			state.teleport_points_root_path = state.get_path_to(points_root)
+			await process_frame
 		var accepted: bool = platform.call("receive_hit", laser)
 		var glow := platform.get_node_or_null("Glow") as Sprite2D
 		_expect(accepted == true, failures, "EyeTeleportPlatform should accept laser hits through receive_hit.")
 		_expect(glow != null and glow.visible, failures, "EyeTeleportPlatform glow should pulse when a laser hit is accepted.")
 		if glow != null:
-			_expect(glow.modulate.r > glow.modulate.g, failures, "EyeTeleportPlatform glow should be tinted with the incoming laser color.")
+			_expect(glow.modulate.r > glow.modulate.b and glow.modulate.g > glow.modulate.b, failures, "EyeTeleportPlatform glow should turn gold when a laser hit starts a teleport.")
 		laser.queue_free()
+		points_root.queue_free()
 		platform.queue_free()
 	var scene_source := _read_text(EYE_STATE_SCENE)
 	var script_source := _read_text(EYE_STATE_SCRIPT)
@@ -277,7 +288,7 @@ func _test_eye_observed_state_contract(failures: Array[String]) -> void:
 	_expect(script_source.contains("EyeTeleportPoint"), failures, "EyeObservedState should target EyeTeleportPoint presets.")
 	_expect(script_source.contains("GlobalPosition"), failures, "EyeObservedState should teleport the target node by global_position.")
 	_expect(not script_source.contains("laser_teleport_enabled") and script_source.contains("FindNextLaserTeleportPoint"), failures, "EyeObservedState should always use laser hits as sequential teleport requests, with no legacy stasis opt-out.")
-	_expect(script_source.contains("laser_hit_visual_requested") and script_source.contains("beam_color"), failures, "EyeObservedState should forward laser hit color for platform glow feedback.")
+	_expect(script_source.contains("laser_hit_visual_requested") and script_source.contains("LaserTeleportGoldColor"), failures, "EyeObservedState should request a gold laser-hit visual while the platform teleports.")
 	_expect(platform_source.contains("receive_hit") and platform_source.contains("OnLaserHitVisualRequested"), failures, "EyeTeleportPlatform should forward laser hits and update its glow.")
 	_expect(platform_scene.contains("[node name=\"Glow\"") and platform_scene.contains("visible = false"), failures, "EyeTeleportPlatform scene should include an initially hidden authored Glow node.")
 

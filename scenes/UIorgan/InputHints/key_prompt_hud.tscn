@@ -1,7 +1,6 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" uid="uid://vagwvfhqoxir" path="res://scripts/csharp/UiOrgan/InputHints/KeyPromptHud.cs" id="1_prompt"]
-[ext_resource type="Texture2D" uid="uid://c4fpumx53dt1l" path="res://assets/gdb-keyboard-2.png" id="2_keyboard"]
 
 [node name="KeyPromptHud" type="Control"]
 layout_mode = 3
@@ -12,7 +11,6 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_prompt")
-keyboard_atlas = ExtResource("2_keyboard")
 
 [node name="IntroBasics" type="Control" parent="."]
 visible = false
@@ -31,9 +29,9 @@ anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
 offset_left = 26.0
-offset_top = -128.0
-offset_right = 238.0
-offset_bottom = 128.0
+offset_top = -118.0
+offset_right = 190.0
+offset_bottom = 118.0
 grow_vertical = 2
 mouse_filter = 2
 
@@ -56,91 +54,39 @@ horizontal_alignment = 1
 
 [node name="Grid" type="VBoxContainer" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
-[node name="Up" type="HBoxContainer" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid"]
+[node name="Up" type="RichTextLabel" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid"]
+custom_minimum_size = Vector2(130, 24)
 layout_mode = 2
-theme_override_constants/separation = 8
+bbcode_enabled = true
+text = "[b][color=#f2c94c]W[/color][/b]  上"
+fit_content = true
+scroll_active = false
 
-[node name="KeyIcon" type="TextureRect" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Up"]
-custom_minimum_size = Vector2(34, 34)
+[node name="Left" type="RichTextLabel" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid"]
+custom_minimum_size = Vector2(130, 24)
 layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
+bbcode_enabled = true
+text = "[b][color=#f2c94c]A[/color][/b]  左"
+fit_content = true
+scroll_active = false
 
-[node name="KeyLabel" type="Label" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Up"]
-custom_minimum_size = Vector2(62, 0)
+[node name="Down" type="RichTextLabel" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid"]
+custom_minimum_size = Vector2(130, 24)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "W"
+bbcode_enabled = true
+text = "[b][color=#f2c94c]S[/color][/b]  下"
+fit_content = true
+scroll_active = false
 
-[node name="ActionLabel" type="Label" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Up"]
+[node name="Right" type="RichTextLabel" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid"]
+custom_minimum_size = Vector2(130, 24)
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "上"
-
-[node name="Left" type="HBoxContainer" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="KeyIcon" type="TextureRect" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Left"]
-custom_minimum_size = Vector2(34, 34)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="KeyLabel" type="Label" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Left"]
-custom_minimum_size = Vector2(62, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "A"
-
-[node name="ActionLabel" type="Label" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Left"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "左"
-
-[node name="Down" type="HBoxContainer" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="KeyIcon" type="TextureRect" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Down"]
-custom_minimum_size = Vector2(34, 34)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="KeyLabel" type="Label" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Down"]
-custom_minimum_size = Vector2(62, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "S"
-
-[node name="ActionLabel" type="Label" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Down"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "下"
-
-[node name="Right" type="HBoxContainer" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="KeyIcon" type="TextureRect" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Right"]
-custom_minimum_size = Vector2(34, 34)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="KeyLabel" type="Label" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Right"]
-custom_minimum_size = Vector2(62, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "D"
-
-[node name="ActionLabel" type="Label" parent="IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Right"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "右"
+bbcode_enabled = true
+text = "[b][color=#f2c94c]D[/color][/b]  右"
+fit_content = true
+scroll_active = false
 
 [node name="RightPrompt" type="PanelContainer" parent="IntroBasics"]
 modulate = Color(1, 1, 1, 0)
@@ -150,10 +96,10 @@ anchor_left = 1.0
 anchor_top = 0.5
 anchor_right = 1.0
 anchor_bottom = 0.5
-offset_left = -266.0
-offset_top = -72.0
+offset_left = -224.0
+offset_top = -62.0
 offset_right = -26.0
-offset_bottom = 72.0
+offset_bottom = 62.0
 grow_horizontal = 0
 grow_vertical = 2
 mouse_filter = 2
@@ -175,53 +121,27 @@ theme_override_font_sizes/font_size = 16
 text = "ACTION"
 horizontal_alignment = 1
 
-[node name="Jump" type="HBoxContainer" parent="IntroBasics/RightPrompt/MarginContainer/VBoxContainer"]
+[node name="Jump" type="RichTextLabel" parent="IntroBasics/RightPrompt/MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(168, 26)
 layout_mode = 2
-theme_override_constants/separation = 8
+bbcode_enabled = true
+text = "[b][color=#f2c94c]SPACE[/color][/b]  跳跃"
+fit_content = true
+scroll_active = false
 
-[node name="KeyIcon" type="TextureRect" parent="IntroBasics/RightPrompt/MarginContainer/VBoxContainer/Jump"]
-custom_minimum_size = Vector2(58, 34)
+[node name="Dash" type="RichTextLabel" parent="IntroBasics/RightPrompt/MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(168, 26)
 layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="KeyLabel" type="Label" parent="IntroBasics/RightPrompt/MarginContainer/VBoxContainer/Jump"]
-custom_minimum_size = Vector2(78, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "SPACE"
-
-[node name="ActionLabel" type="Label" parent="IntroBasics/RightPrompt/MarginContainer/VBoxContainer/Jump"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "跳跃"
-
-[node name="Dash" type="HBoxContainer" parent="IntroBasics/RightPrompt/MarginContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="KeyIcon" type="TextureRect" parent="IntroBasics/RightPrompt/MarginContainer/VBoxContainer/Dash"]
-custom_minimum_size = Vector2(34, 34)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="KeyLabel" type="Label" parent="IntroBasics/RightPrompt/MarginContainer/VBoxContainer/Dash"]
-custom_minimum_size = Vector2(78, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "LMB"
-
-[node name="ActionLabel" type="Label" parent="IntroBasics/RightPrompt/MarginContainer/VBoxContainer/Dash"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "冲刺"
+bbcode_enabled = true
+text = "[b][color=#f2c94c]LMB[/color][/b]  冲刺"
+fit_content = true
+scroll_active = false
 
 [node name="PausePrompt" type="PanelContainer" parent="."]
 visible = false
 modulate = Color(1, 1, 1, 0)
-offset_right = 228.0
-offset_bottom = 54.0
+offset_right = 188.0
+offset_bottom = 44.0
 mouse_filter = 2
 
 [node name="MarginContainer" type="MarginContainer" parent="PausePrompt"]
@@ -233,25 +153,11 @@ theme_override_constants/margin_bottom = 8
 
 [node name="HBoxContainer" type="HBoxContainer" parent="PausePrompt/MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 8
 
-[node name="Pause" type="HBoxContainer" parent="PausePrompt/MarginContainer/HBoxContainer"]
+[node name="Pause" type="RichTextLabel" parent="PausePrompt/MarginContainer/HBoxContainer"]
+custom_minimum_size = Vector2(150, 26)
 layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="KeyIcon" type="TextureRect" parent="PausePrompt/MarginContainer/HBoxContainer/Pause"]
-custom_minimum_size = Vector2(34, 34)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="KeyLabel" type="Label" parent="PausePrompt/MarginContainer/HBoxContainer/Pause"]
-custom_minimum_size = Vector2(54, 0)
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "Q"
-
-[node name="ActionLabel" type="Label" parent="PausePrompt/MarginContainer/HBoxContainer/Pause"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "暂停相机"
+bbcode_enabled = true
+text = "[b][color=#f2c94c]Q[/color][/b]  暂停相机"
+fit_content = true
+scroll_active = false

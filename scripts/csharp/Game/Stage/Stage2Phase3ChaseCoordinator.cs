@@ -12,10 +12,6 @@ public partial class Stage2Phase3ChaseCoordinator : Node2D
     [Export] public NodePath spawner_path = new("Phase3ChasePlatformSpawner");
     [Export] public NodePath return_portal_path = new("Phase3ReturnPortal");
     [Export] public NodePath flash_rect_path = new("FlashLayer/FlashRect");
-    [Export] public StringName horizontal_chase_start_group = new("phase3_horizontal_chase_start");
-    [Export] public StringName player_chase_start_group = new("phase3_player_chase_start");
-    [Export] public StringName boss_chase_start_group = new("phase3_boss_chase_start");
-    [Export] public StringName phase3_return_point_group = new("phase3_return_point");
     [Export] public float camera_pause_cooldown_seconds = 3.0f;
     [Export(PropertyHint.Range, "0,2,0.01,suffix:s")] public double flash_before_teleport_seconds = 0.3;
 
@@ -31,9 +27,10 @@ public partial class Stage2Phase3ChaseCoordinator : Node2D
             await ToSignal(GetTree().CreateTimer(flash_before_teleport_seconds), SceneTreeTimer.SignalName.Timeout);
         }
 
-        TeleportToMarker(player, player_chase_start_path, player_chase_start_group);
-        TeleportToMarker(boss, boss_chase_start_path, boss_chase_start_group);
+        TeleportToMarker(player, player_chase_start_path);
+        TeleportToMarker(boss, boss_chase_start_path);
         ConfigureBossHorizontalChase(boss, true);
+        AlignSpawnerToChaseStart();
         ActivateSpawner(true);
         SetCameraFollowTarget(camera, boss);
         SetCameraPauseCooldown(camera_pause_cooldown_seconds);
@@ -49,7 +46,7 @@ public partial class Stage2Phase3ChaseCoordinator : Node2D
         }
 
         SetCameraPauseCooldown(0.0f);
-        ConfigureBossHorizontalChase(_activeBoss ?? GetTree()?.GetFirstNodeInGroup("boss") as Node2D, false);
+        ConfigureBossHorizontalChase(_activeBoss, false);
         _activeBoss = null;
         set_return_portal_enabled(true);
         EmitSignal(SignalName.chase_finished);
@@ -85,17 +82,17 @@ public partial class Stage2Phase3ChaseCoordinator : Node2D
 
     public Vector2 get_horizontal_chase_start_position()
     {
-        return ResolveMarker<Node2D>(horizontal_chase_start_path, horizontal_chase_start_group)?.GlobalPosition ?? GlobalPosition;
+        return ResolveNodePath<Node2D>(horizontal_chase_start_path)?.GlobalPosition ?? GlobalPosition;
     }
 
     public Vector2 get_player_chase_start_position()
     {
-        return ResolveMarker<Node2D>(player_chase_start_path, player_chase_start_group)?.GlobalPosition ?? GlobalPosition;
+        return ResolveNodePath<Node2D>(player_chase_start_path)?.GlobalPosition ?? GlobalPosition;
     }
 
     public Vector2 get_boss_chase_start_position()
     {
-        return ResolveMarker<Node2D>(boss_chase_start_path, boss_chase_start_group)?.GlobalPosition ?? GlobalPosition;
+        return ResolveNodePath<Node2D>(boss_chase_start_path)?.GlobalPosition ?? GlobalPosition;
     }
 
     public Vector2 get_phase3_respawn_position(Node2D player)
@@ -129,17 +126,27 @@ public partial class Stage2Phase3ChaseCoordinator : Node2D
         }
     }
 
-    private void TeleportToMarker(Node2D node, NodePath markerPath, StringName markerGroup)
+    private void TeleportToMarker(Node2D node, NodePath markerPath)
     {
         if (node == null)
         {
             return;
         }
 
-        var marker = ResolveMarker<Node2D>(markerPath, markerGroup);
+        var marker = ResolveNodePath<Node2D>(markerPath);
         if (marker != null)
         {
             node.GlobalPosition = marker.GlobalPosition;
+        }
+    }
+
+    private void AlignSpawnerToChaseStart()
+    {
+        var spawner = ResolveNodePath<Node2D>(spawner_path);
+        var chaseStart = ResolveNodePath<Node2D>(horizontal_chase_start_path);
+        if (spawner != null && chaseStart != null)
+        {
+            spawner.GlobalPosition = chaseStart.GlobalPosition;
         }
     }
 
@@ -192,10 +199,13 @@ public partial class Stage2Phase3ChaseCoordinator : Node2D
         }
 
         flash.Visible = true;
+        flash.Color = new Color(1.0f, 0.08f, 0.32f, 1.0f);
         flash.Modulate = new Color(flash.Modulate.R, flash.Modulate.G, flash.Modulate.B, 0.0f);
         var tween = CreateTween();
         tween.TweenProperty(flash, "modulate:a", 0.82f, 0.06f);
-        tween.TweenProperty(flash, "modulate:a", 0.0f, 0.22f);
+        tween.Parallel().TweenProperty(flash, "color", new Color(0.22f, 0.86f, 1.0f, 1.0f), 0.12f);
+        tween.TweenProperty(flash, "color", new Color(0.74f, 0.14f, 1.0f, 1.0f), 0.08f);
+        tween.Parallel().TweenProperty(flash, "modulate:a", 0.0f, 0.22f);
         tween.Finished += () =>
         {
             if (GodotObject.IsInstanceValid(flash))
@@ -213,25 +223,5 @@ public partial class Stage2Phase3ChaseCoordinator : Node2D
         }
 
         return GetNodeOrNull<T>(path);
-    }
-
-    private T? ResolveMarker<T>(NodePath path, StringName groupName) where T : Node
-    {
-        if (!groupName.IsEmpty)
-        {
-            var tree = GetTree();
-            if (tree != null)
-            {
-                foreach (var node in tree.GetNodesInGroup(groupName))
-                {
-                    if (node is T typed)
-                    {
-                        return typed;
-                    }
-                }
-            }
-        }
-
-        return ResolveNodePath<T>(path);
     }
 }

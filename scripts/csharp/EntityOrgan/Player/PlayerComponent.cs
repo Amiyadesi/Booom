@@ -74,7 +74,7 @@ public partial class PlayerComponent : CharacterComponent
     private Sprite2D? _sprite2D;
     private Sprite2D? _errorVfx;
     private Area2D? _attackBox;
-    private Node? _playerLaser;
+    private LaserBeam2D? _playerLaser;
     private ColorRect? _observationProgressBar;
     private Node? _mainViewportVisibility;
     private Control? _offscreenProjection;
@@ -94,7 +94,7 @@ public partial class PlayerComponent : CharacterComponent
         _sprite2D = GetNodeOrNull<Sprite2D>("%Sprite2D");
         _errorVfx = GetNodeOrNull<Sprite2D>("%ErrorVfx");
         _attackBox = GetNodeOrNull<Area2D>("%AttackBox");
-        _playerLaser = GetNodeOrNull<Node>("%PlayerLaserBeam");
+        _playerLaser = GetNodeOrNull<LaserBeam2D>("%PlayerLaserBeam");
         _observationProgressBar = GetNodeOrNull<ColorRect>("CanvasLayer/ProgressBar");
         _mainViewportVisibility = GetNodeOrNull<Node>("%MainViewportVisibility2D");
         _offscreenProjection = GetNodeOrNull<Control>("%OffscreenProjection");
@@ -791,13 +791,13 @@ public partial class PlayerComponent : CharacterComponent
         }
 
         var source = GlobalPosition + laser_source_offset;
-        _playerLaser.Call("set_source", source, GetGlobalMousePosition() - source);
+        _playerLaser.set_source(source, GetGlobalMousePosition() - source);
         SetPlayerLaserActive(true);
     }
 
     private void SetPlayerLaserActive(bool active)
     {
-        _playerLaser?.Call("set_active", active);
+        _playerLaser?.set_active(active);
         if (active)
         {
             if (!_laserWasActive)
@@ -883,28 +883,24 @@ public partial class PlayerComponent : CharacterComponent
         return InputMap.HasAction("window_expand") && Input.IsActionPressed("window_expand");
     }
 
-    private void BeginWindowExpandIfNeeded(Node manager)
+    private void BeginWindowExpandIfNeeded(WindowBoundsManager manager)
     {
         if (_windowExpandTemporaryToken != 0)
         {
             return;
         }
 
-        _windowExpandTemporaryToken = manager.Call(
-            "begin_temporary_edges",
-            WindowExpandEdges(),
-            (int)GetInstanceId()
-        ).AsInt32();
+        _windowExpandTemporaryToken = manager.begin_temporary_edges(WindowExpandEdges(), (int)GetInstanceId());
     }
 
-    private void EndWindowExpand(Node? manager = null)
+    private void EndWindowExpand(WindowBoundsManager? manager = null)
     {
         if (_windowExpandTemporaryToken == 0)
         {
             return;
         }
 
-        (manager ?? ResolveWindowBoundsManager())?.Call("end_temporary_edges", _windowExpandTemporaryToken);
+        (manager ?? ResolveWindowBoundsManager())?.end_temporary_edges(_windowExpandTemporaryToken);
         _windowExpandTemporaryToken = 0;
     }
 
@@ -919,9 +915,9 @@ public partial class PlayerComponent : CharacterComponent
         };
     }
 
-    private Node? ResolveWindowBoundsManager()
+    private WindowBoundsManager? ResolveWindowBoundsManager()
     {
-        return GetTree()?.GetFirstNodeInGroup(WindowBoundsManager.GROUP_NAME);
+        return GetTree()?.GetFirstNodeInGroup(WindowBoundsManager.GROUP_NAME) as WindowBoundsManager;
     }
 
     private void LoadLaserUnlockState()

@@ -883,7 +883,10 @@ func _start_next_attack() -> void:
 	_attack_sequence_index += 1
 
 	if phase == 1:
-		_begin_projectile_warning()
+		if _attack_sequence_index % 2 == 0:
+			_begin_laser_attack()
+		else:
+			_begin_projectile_warning()
 	elif phase == 2:
 		_attack_mode = ATTACK_NONE
 		_set_next_attack_cooldown()

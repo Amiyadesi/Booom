@@ -12,6 +12,13 @@ public partial class MechanismButton2D : Area2D
     [Signal] public delegate void activation_refreshedEventHandler(MechanismButton2D button, int triggerCount);
     [Signal] public delegate void activation_endedEventHandler(MechanismButton2D button);
 
+    public event Action<MechanismButton2D>? PressedEvent;
+    public event Action<MechanismButton2D>? ReleasedEvent;
+    public event Action<MechanismButton2D, int>? TriggeredEvent;
+    public event Action<MechanismButton2D, int>? ActivationStartedEvent;
+    public event Action<MechanismButton2D, int>? ActivationRefreshedEvent;
+    public event Action<MechanismButton2D>? ActivationEndedEvent;
+
     public enum TriggerMode
     {
         ONE_SHOT,
@@ -114,11 +121,13 @@ public partial class MechanismButton2D : Area2D
         _isPressed = value;
         if (_isPressed)
         {
+            PressedEvent?.Invoke(this);
             EmitSignal(SignalName.pressed, this);
             _try_trigger();
             return;
         }
 
+        ReleasedEvent?.Invoke(this);
         EmitSignal(SignalName.released, this);
         if (activation_mode == ActivationMode.WHILE_PRESSED)
         {
@@ -135,6 +144,7 @@ public partial class MechanismButton2D : Area2D
 
         _hasTriggered = true;
         trigger_count += 1;
+        TriggeredEvent?.Invoke(this, trigger_count);
         EmitSignal(SignalName.triggered, this, trigger_count);
         _update_activation_from_trigger();
     }
@@ -165,11 +175,13 @@ public partial class MechanismButton2D : Area2D
     {
         if (_isActive)
         {
+            ActivationRefreshedEvent?.Invoke(this, trigger_count);
             EmitSignal(SignalName.activation_refreshed, this, trigger_count);
             return;
         }
 
         _isActive = true;
+        ActivationStartedEvent?.Invoke(this, trigger_count);
         EmitSignal(SignalName.activation_started, this, trigger_count);
     }
 
@@ -187,6 +199,7 @@ public partial class MechanismButton2D : Area2D
             SetProcess(false);
         }
 
+        ActivationEndedEvent?.Invoke(this);
         EmitSignal(SignalName.activation_ended, this);
     }
 

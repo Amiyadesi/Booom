@@ -53,23 +53,11 @@ public partial class FragileObstacle2D : StaticBody2D
         }
 
         hurtbox = _resolve_hurtbox();
-        if (hurtbox != null)
-        {
-            hurtbox.AreaEntered += _on_area_entered;
-        }
     }
 
     public Area2D? _resolve_hurtbox()
     {
         return GetNodeOrNull<Area2D>("Hurtbox") ?? GetNodeOrNull<Area2D>("Hurtbox2D");
-    }
-
-    public void _on_area_entered(Area2D area)
-    {
-        if (area.IsInGroup("player_attack") || area.Name == "AttackBox")
-        {
-            AttemptDestroyFromHit();
-        }
     }
 
     public bool receive_hit(Area2D hitbox)

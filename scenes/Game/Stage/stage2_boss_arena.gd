@@ -65,6 +65,8 @@ func _ready() -> void:
 	_set_boss_bg_visible(false, true)
 
 	if not is_active:
+		if boss != null and boss.has_method("set_activated"):
+			boss.call("set_activated", false)
 		modulate.a = 0.0
 		boss_hud.hide()
 		process_mode = PROCESS_MODE_DISABLED
@@ -94,6 +96,8 @@ func activate() -> void:
 		return
 	is_active = true
 	process_mode = PROCESS_MODE_INHERIT
+	if boss != null and boss.has_method("set_activated"):
+		boss.call("set_activated", true)
 	_set_boss_bg_visible(true)
 	boss_hud.show()
 	var tween := create_tween()

@@ -172,9 +172,15 @@ func _test_stage3_scene_contract(failures: Array[String]) -> void:
 func _test_window_expand_runtime(failures: Array[String]) -> void:
 	_reset_player_custom()
 	Input.action_release("window_expand")
-	var manager := FakeWindowBoundsManager.new()
+	for existing in get_nodes_in_group("window_bounds_manager"):
+		existing.remove_from_group("window_bounds_manager")
+
+	var manager := WindowBoundsManager.new()
+	manager.animation_duration = 0.0
 	root.add_child(manager)
-	manager.add_to_group("window_bounds_manager")
+	await process_frame
+	manager.capture_base_window(Vector2i(100, 100), Vector2i(640, 360))
+	var base_rect := manager.get_target_rect()
 
 	var player_packed := load(PLAYER_SCENE) as PackedScene
 	_expect(player_packed != null, failures, "Player scene should load for window expand runtime test.")
@@ -188,54 +194,37 @@ func _test_window_expand_runtime(failures: Array[String]) -> void:
 
 	Input.action_press("window_expand")
 	await process_frame
-	_expect(manager.begin_count == 0, failures, "Locked window expand should not begin temporary edges.")
+	_expect(manager.get_target_rect() == base_rect, failures, "Locked window expand should not begin temporary edges.")
 
 	player.call("unlock_window_expand")
 	_expect(bool(player.call("is_window_expand_unlocked")), failures, "unlock_window_expand should enable the ability immediately.")
 	_expect(bool(PlayerModule.instance.custom.get("window_expand_unlocked", false)), failures, "unlock_window_expand should persist PlayerModule.custom.window_expand_unlocked.")
 	await process_frame
-	_expect(manager.begin_count == 1, failures, "Holding F after unlock should begin temporary window edges.")
-	_expect(int(manager.last_edges.get("left", 0)) == 320 and int(manager.last_edges.get("right", 0)) == 320, failures, "Window expand runtime should add 320px left/right.")
-	_expect(int(manager.last_edges.get("top", 0)) == 180 and int(manager.last_edges.get("bottom", 0)) == 180, failures, "Window expand runtime should add 180px top/bottom.")
+	var expanded_rect := manager.get_target_rect()
+	_expect(expanded_rect != base_rect, failures, "Holding F after unlock should begin temporary window edges.")
+	_expect(expanded_rect.size.x == base_rect.size.x + 640, failures, "Window expand runtime should add 320px left/right.")
+	_expect(expanded_rect.size.y == base_rect.size.y + 360, failures, "Window expand runtime should add 180px top/bottom.")
 	var after_expand_observation := float(player.call("get_component_data").get("observation_value", 1.0))
 	_expect(after_expand_observation < 1.0, failures, "Holding F should spend observation while expanded.")
 
 	Input.action_release("window_expand")
 	await process_frame
-	_expect(manager.end_count == 1, failures, "Releasing F should end temporary window edges.")
+	_expect(manager.get_target_rect() == base_rect, failures, "Releasing F should end temporary window edges.")
 
 	Input.action_press("window_expand")
 	await process_frame
-	var begin_before_empty := manager.begin_count
+	var active_before_empty := manager.get_target_rect() != base_rect
 	player.set("observation_zero_kills_player", false)
 	player.set("window_expand_observation_cost_per_second", 100.0)
 	player.call("spend_observation", 0.99)
 	await process_frame
-	_expect(manager.begin_count >= begin_before_empty, failures, "Window expand should be active before the empty-observation stop check.")
-	_expect(manager.end_count >= 2, failures, "Observation exhaustion should end temporary window edges automatically.")
+	_expect(active_before_empty, failures, "Window expand should be active before the empty-observation stop check.")
+	_expect(manager.get_target_rect() == base_rect, failures, "Observation exhaustion should end temporary window edges automatically.")
 
 	Input.action_release("window_expand")
 	player.queue_free()
+	manager.restore_base_window(0.0)
 	manager.queue_free()
-
-
-class FakeWindowBoundsManager:
-	extends Node
-
-	var begin_count := 0
-	var end_count := 0
-	var last_edges := {}
-	var last_token := 0
-
-	func begin_temporary_edges(edges: Dictionary, token: int = 0) -> int:
-		begin_count += 1
-		last_edges = edges.duplicate()
-		last_token = token if token != 0 else 9001
-		return last_token
-
-	func end_temporary_edges(token: int) -> void:
-		if token == last_token:
-			end_count += 1
 
 
 func _reset_player_custom() -> void:

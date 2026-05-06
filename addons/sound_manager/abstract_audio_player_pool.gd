@@ -34,6 +34,7 @@ func get_possible_bus(possible_busses: PackedStringArray) -> String:
 
 
 func prepare(resource: AudioStream, override_bus: String = "") -> AudioStreamPlayer:
+	_prune_invalid_players()
 	var player: AudioStreamPlayer
 
 	if resource is AudioStreamRandomizer:
@@ -41,6 +42,8 @@ func prepare(resource: AudioStream, override_bus: String = "") -> AudioStreamPla
 
 	if player == null:
 		player = get_available_player()
+	if player == null:
+		return null
 
 	player.stream = resource
 	player.bus = override_bus if override_bus != "" else bus
@@ -50,28 +53,39 @@ func prepare(resource: AudioStream, override_bus: String = "") -> AudioStreamPla
 
 
 func get_available_player() -> AudioStreamPlayer:
+	_prune_invalid_players()
 	if available_players.size() == 0:
 		increase_pool()
+	if available_players.size() == 0:
+		return null
 	var player = available_players.pop_front()
+	if player == null or not is_instance_valid(player):
+		return get_available_player()
 	busy_players.append(player)
 	return player
 
 
 func get_player_with_resource(resource: AudioStream) -> AudioStreamPlayer:
+	_prune_invalid_players()
 	for player in busy_players + available_players:
-		if player.stream == resource:
+		if player != null and is_instance_valid(player) and player.stream == resource:
 			return player
 	return null
 
 
 func get_busy_player_with_resource(resource: AudioStream) -> AudioStreamPlayer:
+	_prune_invalid_players()
 	for player in busy_players:
-		if player.stream.resource_path == resource.resource_path:
+		if player != null and is_instance_valid(player) and player.stream.resource_path == resource.resource_path:
 			return player
 	return null
 
 
 func mark_player_as_available(player: AudioStreamPlayer) -> void:
+	if player == null or not is_instance_valid(player):
+		_prune_invalid_players()
+		return
+
 	if busy_players.has(player):
 		busy_players.erase(player)
 
@@ -82,9 +96,10 @@ func mark_player_as_available(player: AudioStreamPlayer) -> void:
 
 
 func increase_pool() -> void:
+	_prune_invalid_players()
 	# See if we can reclaim a rogue busy player
-	for player in busy_players:
-		if not player.playing:
+	for player in busy_players.duplicate():
+		if player != null and is_instance_valid(player) and not player.playing:
 			mark_player_as_available(player)
 			return
 
@@ -121,10 +136,36 @@ func fade_volume(player: AudioStreamPlayer, from_volume: float, to_volume: float
 
 
 func _remove_tween(player: AudioStreamPlayer) -> void:
+	if player == null or not is_instance_valid(player):
+		_prune_invalid_tweens()
+		return
 	if _tweens.has(player):
 		var fade: Tween = _tweens.get(player)
 		fade.kill()
 		_tweens.erase(player)
+
+
+func _prune_invalid_players() -> void:
+	for index in range(available_players.size() - 1, -1, -1):
+		var player := available_players[index]
+		if player == null or not is_instance_valid(player):
+			available_players.remove_at(index)
+
+	for index in range(busy_players.size() - 1, -1, -1):
+		var player := busy_players[index]
+		if player == null or not is_instance_valid(player):
+			busy_players.remove_at(index)
+
+	_prune_invalid_tweens()
+
+
+func _prune_invalid_tweens() -> void:
+	for player in _tweens.keys():
+		if player == null or not is_instance_valid(player):
+			var fade: Tween = _tweens.get(player)
+			if fade != null and fade.is_valid():
+				fade.kill()
+			_tweens.erase(player)
 
 
 #endregion

@@ -105,8 +105,6 @@ func _break_crystal() -> void:
 	if _destroyed:
 		return
 	_destroyed = true
-	monitoring = false
-	monitorable = false
 	if collision_shape != null:
 		collision_shape.set_deferred("disabled", true)
 	if break_particles != null:

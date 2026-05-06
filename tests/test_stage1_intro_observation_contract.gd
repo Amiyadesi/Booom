@@ -51,6 +51,9 @@ func _test_intro_script_contract(failures: Array[String]) -> void:
 	_expect(source.contains("SetPlayerInputEnabled(false)"), failures, "Stage1 should disable player input before the intro rail completes.")
 	_expect(source.contains("set_stage_intro_logic_locked"), failures, "Stage1 should disable player normal logic during menu preview and intro animation.")
 	_expect(source.contains("set_player_canvas_layers_visible"), failures, "Stage1 should hide player CanvasLayers while in monitor preview.")
+	_expect(source.contains("_stage1EyeStoryArmed"), failures, "Stage1 should keep the weapon eye-platform story disarmed during intro preview/sweep.")
+	_expect(source.contains("ArmStage1EyePlatformStory"), failures, "Stage1 should arm weapon eye-platform teleports only after the first start dialogue releases player control.")
+	_expect(source.contains("if (!_stage1EyeStoryArmed") or source.contains("if (!_stage1EyeStoryArmed)"), failures, "Stage1 should ignore eye-platform teleported signals until gameplay resumes.")
 
 
 func _test_stage_scene_contract(failures: Array[String]) -> void:

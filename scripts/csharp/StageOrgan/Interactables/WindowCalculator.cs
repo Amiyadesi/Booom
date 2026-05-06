@@ -95,7 +95,7 @@ public partial class WindowCalculator : Node
         _isApplied = true;
         SetProcess(false);
         EndActiveTemporary(manager);
-        _temporaryToken = manager.Call("begin_temporary_edges", _currentEdges, (int)GetInstanceId()).AsInt32();
+        _temporaryToken = manager.begin_temporary_edges(_currentEdges, (int)GetInstanceId());
         EmitSignal(SignalName.calculation_applied, _currentEdges);
 
         if (restore_after_seconds > 0.0)
@@ -179,20 +179,20 @@ public partial class WindowCalculator : Node
         return NewEdges();
     }
 
-    private void EndActiveTemporary(Node manager)
+    private void EndActiveTemporary(WindowBoundsManager manager)
     {
         if (_temporaryToken == 0)
         {
             return;
         }
 
-        manager.Call("end_temporary_edges", _temporaryToken);
+        manager.end_temporary_edges(_temporaryToken);
         _temporaryToken = 0;
     }
 
-    private Node? ResolveManager()
+    private WindowBoundsManager? ResolveManager()
     {
-        return GetTree()?.GetFirstNodeInGroup(WindowBoundsManager.GROUP_NAME);
+        return GetTree()?.GetFirstNodeInGroup(WindowBoundsManager.GROUP_NAME) as WindowBoundsManager;
     }
 
     private static Dictionary DefaultButtonEdges()

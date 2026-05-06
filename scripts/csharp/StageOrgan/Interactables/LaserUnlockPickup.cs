@@ -1,5 +1,6 @@
 using Godot;
 using Godot.Collections;
+using System;
 
 [GlobalClass]
 public partial class LaserUnlockPickup : Area2D
@@ -28,6 +29,7 @@ public partial class LaserUnlockPickup : Area2D
     private Node2D? _coreVisual;
     private CanvasItem? _prompt;
     private CollisionShape2D? _collisionShape;
+    public event Action<PlayerComponent?>? LaserUnlocked;
 
     public override void _Ready()
     {
@@ -110,10 +112,10 @@ public partial class LaserUnlockPickup : Area2D
         Monitorable = false;
         _collisionShape?.SetDeferred(CollisionShape2D.PropertyName.Disabled, true);
 
-        var player = _playerInRange ?? GetTree()?.GetFirstNodeInGroup("player");
-        if (player != null && player.HasMethod("unlock_laser"))
+        var player = ResolvePlayer(_playerInRange) ?? ResolvePlayer(GetTree()?.GetFirstNodeInGroup("player"));
+        if (player != null)
         {
-            player.Call("unlock_laser");
+            player.unlock_laser();
         }
         else
         {
@@ -121,7 +123,9 @@ public partial class LaserUnlockPickup : Area2D
         }
 
         AudioCues.Play(AudioCue.LaserUnlock);
-        EmitSignal(SignalName.laser_unlocked, player ?? this);
+        LaserUnlocked?.Invoke(player);
+        Node signalPlayer = player != null ? player : this;
+        EmitSignal(SignalName.laser_unlocked, signalPlayer);
         RequestStageDialogue(dialogue_title);
         if (_visualRoot != null)
         {
@@ -133,7 +137,13 @@ public partial class LaserUnlockPickup : Area2D
 
     private static bool IsPlayer(Node body)
     {
-        return body.IsInGroup("player") || body is CharacterBody2D;
+        return ResolvePlayer(body) != null;
+    }
+
+    private static PlayerComponent? ResolvePlayer(Node? body)
+    {
+        return body as PlayerComponent
+            ?? (body?.IsInGroup("player") == true ? body as PlayerComponent : null);
     }
 
     private static bool IsLaserAlreadyUnlocked()

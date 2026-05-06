@@ -1,33 +1,24 @@
 [gd_scene format=3 uid="uid://ckfnqqkwsx7x3"]
 
-[ext_resource type="Script" path="res://scripts/csharp/EntityOrgan/Player/PlayerComponent.cs" id="1_player"]
-[ext_resource type="Script" path="res://scripts/csharp/ComponentOrgan/Movement/InputComponent.cs" id="2_m6ei3"]
+[ext_resource type="Script" uid="uid://b4heqyq2jx0nb" path="res://scripts/csharp/EntityOrgan/Player/PlayerComponent.cs" id="1_player"]
+[ext_resource type="Script" uid="uid://bag4by16arsct" path="res://scripts/csharp/ComponentOrgan/Movement/InputComponent.cs" id="2_m6ei3"]
 [ext_resource type="Texture2D" uid="uid://lk7b82kyni0c" path="res://assets/Short-haired girl/girl-Sheet.png" id="2_rnxpx"]
-[ext_resource type="Script" path="res://scripts/csharp/ComponentOrgan/Movement/GravityComponent.cs" id="3_5f6p3"]
+[ext_resource type="Script" uid="uid://sa5krdl8g84w" path="res://scripts/csharp/ComponentOrgan/Movement/GravityComponent.cs" id="3_5f6p3"]
 [ext_resource type="Shader" uid="uid://buf8yeaddr4xg" path="res://reousrces/shader/error.gdshader" id="3_h5rqd"]
-[ext_resource type="Script" path="res://scripts/csharp/ComponentOrgan/Movement/MoveComponent.cs" id="4_uldgb"]
-[ext_resource type="Script" path="res://scripts/csharp/ComponentOrgan/Movement/JumpComponent.cs" id="5_dg2uf"]
+[ext_resource type="Script" uid="uid://bd3wb501466wr" path="res://scripts/csharp/ComponentOrgan/Movement/MoveComponent.cs" id="4_uldgb"]
+[ext_resource type="Script" uid="uid://x0v6sdn4kw1f" path="res://scripts/csharp/ComponentOrgan/Movement/JumpComponent.cs" id="5_dg2uf"]
 [ext_resource type="Script" uid="uid://oayhciuk0fc5" path="res://scenes/EntityOrgan/Player/animation_component.gd" id="8_d86f1"]
 [ext_resource type="Script" uid="uid://j431vdy6qlw1" path="res://scenes/ComponentOrgan/State/state_coordinator.gd" id="9_4cx1w"]
 [ext_resource type="Script" uid="uid://sl05k6aoy1oa" path="res://scenes/EntityOrgan/Player/animation_config.gd" id="9_uldgb"]
-[ext_resource type="Script" path="res://scripts/csharp/ComponentOrgan/Combat/HealthComponent.cs" id="10_health"]
-[ext_resource type="Script" path="res://scripts/csharp/ComponentOrgan/Movement/FallDamageComponent.cs" id="11_fall"]
-[ext_resource type="Script" path="res://scripts/csharp/ComponentOrgan/Movement/DashComponent.cs" id="11_s26on"]
+[ext_resource type="Script" uid="uid://cna87cl0v51mt" path="res://scripts/csharp/ComponentOrgan/Combat/HealthComponent.cs" id="10_health"]
+[ext_resource type="Script" uid="uid://bjuqcjr0w748o" path="res://scripts/csharp/ComponentOrgan/Movement/FallDamageComponent.cs" id="11_fall"]
+[ext_resource type="Script" uid="uid://cxb6ta5msbh6o" path="res://scripts/csharp/ComponentOrgan/Movement/DashComponent.cs" id="11_s26on"]
 [ext_resource type="Script" uid="uid://ddup5xawg6y3m" path="res://scenes/VfxOrgan/canying.gd" id="12_6a0bx"]
 [ext_resource type="Script" uid="uid://dp66ds17cm8so" path="res://scenes/CoreOrgan/Visibility/main_viewport_visibility_2d.gd" id="13_visibility"]
-[ext_resource type="Script" path="res://scripts/csharp/ComponentOrgan/Combat/Hitbox2D.cs" id="14_hitbox"]
-[ext_resource type="Script" path="res://scripts/csharp/ComponentOrgan/Combat/Hurtbox2D.cs" id="15_hurtbox"]
+[ext_resource type="Script" uid="uid://cd7gbw6ib6t8" path="res://scripts/csharp/ComponentOrgan/Combat/Hitbox2D.cs" id="14_hitbox"]
+[ext_resource type="Script" uid="uid://chrvhstr7hu8" path="res://scripts/csharp/ComponentOrgan/Combat/Hurtbox2D.cs" id="15_hurtbox"]
 [ext_resource type="PackedScene" uid="uid://dogsc4rbmfvjk" path="res://scenes/ComponentOrgan/Combat/laser_beam_2d.tscn" id="16_laser"]
 [ext_resource type="Shader" uid="uid://bdrnee5253sy7" path="res://reousrces/shader/circle_progress.gdshader" id="18_24xkf"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_ggdq2"]
-shader = ExtResource("3_h5rqd")
-shader_parameter/shake_power = 0.0
-shader_parameter/shake_rate = 1.0
-shader_parameter/shake_speed = 5.0
-shader_parameter/shake_block_size = 30.5
-shader_parameter/shake_color_rate = 0.0
-shader_parameter/transparent_by_tex = true
 
 [sub_resource type="Gradient" id="Gradient_player_light"]
 colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
@@ -39,6 +30,15 @@ height = 192
 fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ggdq2"]
+shader = ExtResource("3_h5rqd")
+shader_parameter/shake_power = 0.0
+shader_parameter/shake_rate = 1.0
+shader_parameter/shake_speed = 5.0
+shader_parameter/shake_block_size = 30.5
+shader_parameter/shake_color_rate = 0.0
+shader_parameter/transparent_by_tex = true
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_attack"]
 size = Vector2(24, 30)
@@ -248,7 +248,7 @@ tracks/3/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 1,
-"values": [false]
+"values": [true]
 }
 
 [sub_resource type="Animation" id="Animation_fall"]
@@ -415,10 +415,10 @@ tracks/3/path = NodePath("Body/ErrorVfx:material:shader_parameter/transparent_by
 tracks/3/interp = 1
 tracks/3/loop_wrap = true
 tracks/3/keys = {
-"times": PackedFloat32Array(0, 0.35),
-"transitions": PackedFloat32Array(1, 1),
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
 "update": 1,
-"values": [false, true]
+"values": [true]
 }
 
 [sub_resource type="Animation" id="Animation_run"]
@@ -486,10 +486,10 @@ tracks/3/path = NodePath("Body/ErrorVfx:material:shader_parameter/transparent_by
 tracks/3/interp = 1
 tracks/3/loop_wrap = true
 tracks/3/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
+"times": PackedFloat32Array(0, 5),
+"transitions": PackedFloat32Array(1, 1),
 "update": 1,
-"values": [false]
+"values": [false, true]
 }
 tracks/4/type = "value"
 tracks/4/imported = false
@@ -549,7 +549,7 @@ color = Color(0.9736275, 0.84151304, 0.43882135, 0.54901963)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_mvh0m"]
 shader = ExtResource("18_24xkf")
-shader_parameter/progress = 0.346000016435
+shader_parameter/progress = 1.0
 shader_parameter/liquid_color = Color(0.88453954, 0.68676984, 0.11409374, 1)
 shader_parameter/liquid_back_color = Color(0.5584466, 0.33672157, 0.13679817, 1)
 shader_parameter/rim_color = Color(0.81002206, 0.5170413, 0.10091429, 1)
@@ -571,7 +571,7 @@ max_error_color_rate = 0.03
 [node name="Body" type="Node2D" parent="." unique_id=1075307601]
 unique_name_in_owner = true
 
-[node name="PresenceLight" type="PointLight2D" parent="Body"]
+[node name="PresenceLight" type="PointLight2D" parent="Body" unique_id=768119264]
 position = Vector2(-2, -27)
 color = Color(1, 0.84, 0.38, 1)
 energy = 0.26
@@ -683,7 +683,7 @@ thickness = 12.0
 beam_color = Color(1.6951203, 1.4416981, 7.088022e-06, 0.949)
 hit_interval = 0.08
 
-[node name="MuzzleStreamParticles" parent="PlayerLaserBeam" index="4" unique_id=136986130]
+[node name="MuzzleStreamParticles" parent="PlayerLaserBeam" index="6" unique_id=136986130]
 process_material = SubResource("ParticleProcessMaterial_wqg38")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=483838968]

@@ -5,9 +5,6 @@ using Godot;
 public partial class KeyPromptHud : Control
 {
     [Export]
-    public Texture2D? keyboard_atlas;
-
-    [Export]
     public Vector2 pause_hint_screen_offset = new(18.0f, -76.0f);
 
     [Export(PropertyHint.Range, "0.0,1.0,0.01,suffix:s")]
@@ -15,10 +12,6 @@ public partial class KeyPromptHud : Control
 
     [Export(PropertyHint.Range, "0.0,10.0,0.1,suffix:s")]
     public float pause_hint_visible_seconds = 3.0f;
-
-    private static readonly Rect2 SmallKeyRegion = new(32.0f, 592.0f, 16.0f, 16.0f);
-    private static readonly Rect2 WideKeyRegion = new(32.0f, 592.0f, 64.0f, 16.0f);
-    private static readonly Rect2 MouseKeyRegion = new(112.0f, 592.0f, 16.0f, 16.0f);
 
     private Control? _introBasics;
     private Control? _leftPrompt;
@@ -107,34 +100,26 @@ public partial class KeyPromptHud : Control
 
     public void refresh_all_icons()
     {
-        ConfigureActionPrompt("IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Up", "up");
-        ConfigureActionPrompt("IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Left", "left");
-        ConfigureActionPrompt("IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Down", "down");
-        ConfigureActionPrompt("IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Right", "right");
-        ConfigureActionPrompt("IntroBasics/RightPrompt/MarginContainer/VBoxContainer/Jump", "jump");
-        ConfigureActionPrompt("IntroBasics/RightPrompt/MarginContainer/VBoxContainer/Dash", "dash");
-        ConfigureActionPrompt("PausePrompt/MarginContainer/HBoxContainer/Pause", "pause");
+        ConfigureActionPrompt("IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Up", "up", "上");
+        ConfigureActionPrompt("IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Left", "left", "左");
+        ConfigureActionPrompt("IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Down", "down", "下");
+        ConfigureActionPrompt("IntroBasics/LeftPrompt/MarginContainer/VBoxContainer/Grid/Right", "right", "右");
+        ConfigureActionPrompt("IntroBasics/RightPrompt/MarginContainer/VBoxContainer/Jump", "jump", "跳跃");
+        ConfigureActionPrompt("IntroBasics/RightPrompt/MarginContainer/VBoxContainer/Dash", "dash", "冲刺");
+        ConfigureActionPrompt("PausePrompt/MarginContainer/HBoxContainer/Pause", "pause", "暂停相机");
     }
 
-    private void ConfigureActionPrompt(string rowPath, string actionName)
+    private void ConfigureActionPrompt(string labelPath, string actionName, string actionText)
     {
-        var row = GetNodeOrNull<Control>(rowPath);
-        if (row == null)
+        var label = GetNodeOrNull<RichTextLabel>(labelPath);
+        if (label == null)
         {
             return;
         }
 
-        var icon = row.GetNodeOrNull<TextureRect>("KeyIcon");
-        var label = row.GetNodeOrNull<Label>("KeyLabel");
         var inputEvent = GetPrimaryEvent(actionName);
-        if (icon != null)
-        {
-            icon.Texture = MakeAtlas(GetRegionForEvent(inputEvent));
-        }
-        if (label != null)
-        {
-            label.Text = GetLabelForEvent(inputEvent);
-        }
+        label.BbcodeEnabled = true;
+        label.Text = $"{FormatKey(GetLabelForEvent(inputEvent))}  {EscapeBbcode(actionText)}";
     }
 
     private static InputEvent? GetPrimaryEvent(string actionName)
@@ -147,36 +132,6 @@ public partial class KeyPromptHud : Control
 
         var events = InputMap.ActionGetEvents(action);
         return events.Count > 0 ? events[0] : null;
-    }
-
-    private Texture2D? MakeAtlas(Rect2 region)
-    {
-        if (keyboard_atlas == null)
-        {
-            return null;
-        }
-
-        return new AtlasTexture
-        {
-            Atlas = keyboard_atlas,
-            Region = region,
-        };
-    }
-
-    private static Rect2 GetRegionForEvent(InputEvent? inputEvent)
-    {
-        if (inputEvent is InputEventMouseButton)
-        {
-            return MouseKeyRegion;
-        }
-
-        if (inputEvent is InputEventKey key)
-        {
-            var keycode = ResolveKeycode(key);
-            return keycode == Key.Space ? WideKeyRegion : SmallKeyRegion;
-        }
-
-        return SmallKeyRegion;
     }
 
     private static string GetLabelForEvent(InputEvent? inputEvent)
@@ -223,6 +178,18 @@ public partial class KeyPromptHud : Control
             return key.Keycode;
         }
         return key.KeyLabel;
+    }
+
+    private static string FormatKey(string keyLabel)
+    {
+        return $"[b][color=#f2c94c]{EscapeBbcode(keyLabel)}[/color][/b]";
+    }
+
+    private static string EscapeBbcode(string value)
+    {
+        return value
+            .Replace("[", "[lb]")
+            .Replace("]", "[rb]");
     }
 
     private void PositionPausePrompt()

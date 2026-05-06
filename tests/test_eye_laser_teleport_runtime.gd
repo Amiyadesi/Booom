@@ -4,6 +4,7 @@ extends SceneTree
 func _init() -> void:
 	var failures: Array[String] = []
 	await _test_laser_hit_teleports_in_sequence(failures)
+	await _test_laser_hit_plays_platform_animation_and_gold_visual(failures)
 	await process_frame
 
 	if failures.is_empty():
@@ -64,6 +65,54 @@ func _test_laser_hit_teleports_in_sequence(failures: Array[String]) -> void:
 	_expect(target.global_position == point_c.global_position, failures, "Laser hits should always advance to the next authored point; legacy stasis opt-out is removed.")
 
 	target.queue_free()
+	points_root.queue_free()
+	laser.queue_free()
+
+
+func _test_laser_hit_plays_platform_animation_and_gold_visual(failures: Array[String]) -> void:
+	var platform_scene := load("res://scenes/StageOrgan/Interactables/eye_teleport_platform.tscn") as PackedScene
+	_expect(platform_scene != null, failures, "EyeTeleportPlatform scene should load for laser animation runtime test.")
+	if platform_scene == null:
+		return
+
+	var platform := platform_scene.instantiate()
+	var points_root := Node2D.new()
+	var point := EyeTeleportPoint.new()
+	var laser := LaserBeam2D.new()
+	root.add_child(platform)
+	root.add_child(points_root)
+	root.add_child(laser)
+	await process_frame
+
+	var state := platform.get_node_or_null("EyeObservedState") as EyeObservedState
+	var glow := platform.get_node_or_null("Glow") as Sprite2D
+	_expect(state != null, failures, "EyeTeleportPlatform should expose its EyeObservedState child.")
+	_expect(glow != null, failures, "EyeTeleportPlatform should expose its Glow child.")
+	if state == null:
+		platform.queue_free()
+		points_root.queue_free()
+		laser.queue_free()
+		return
+
+	point.point_id = state.teleport_point_id
+	point.global_position = Vector2(480, 96)
+	points_root.add_child(point)
+	state.teleport_points_root_path = state.get_path_to(points_root)
+	laser.beam_color = Color(0.15, 0.3, 1.0, 0.95)
+	await process_frame
+
+	var start_position: Vector2 = platform.global_position
+	_expect(state.receive_hit(laser), failures, "EyeObservedState should accept laser hits for animated teleport.")
+	_expect(platform.call("is_teleporting"), failures, "Laser hits should put the platform into the authored teleport animation before moving it.")
+	_expect(platform.global_position == start_position, failures, "Laser teleport should not instantly move before the disappear animation starts.")
+	if glow != null:
+		_expect(glow.visible, failures, "Laser hits should force the eye platform glow visible during teleport.")
+		_expect(glow.modulate.r > glow.modulate.b and glow.modulate.g > glow.modulate.b, failures, "Laser hit glow should turn gold instead of inheriting the raw beam color.")
+
+	await create_timer(0.45).timeout
+	_expect(platform.global_position == point.global_position, failures, "Laser teleport should land on the next point after the animation.")
+
+	platform.queue_free()
 	points_root.queue_free()
 	laser.queue_free()
 

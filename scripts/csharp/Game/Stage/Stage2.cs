@@ -31,7 +31,7 @@ public partial class Stage2 : BaseStage
     private readonly RandomNumberGenerator _rng = new();
     private Node? _phantomCamera2D;
     private Node? _bossArena;
-    private Node? _laserUnlockPickup;
+    private LaserUnlockPickup? _laserUnlockPickup;
     private bool _triggerConnected;
     private bool _dialogueTriggersConnected;
     private bool _laserUnlockConnected;
@@ -47,8 +47,9 @@ public partial class Stage2 : BaseStage
     {
         _phantomCamera2D = GetNodeOrNull<Node>("CameraZone/PhantomCamera2D");
         _bossArena = GetNodeOrNull<Node>("Stage2BossArena");
-        _laserUnlockPickup = GetNodeOrNull<Node>("Mechanism/LaserUnlockPickup");
+        _laserUnlockPickup = GetNodeOrNull<LaserUnlockPickup>("Mechanism/LaserUnlockPickup");
         _rng.Randomize();
+        ConfigurePhase3ChaseRoute();
         ConnectDialogueTriggers();
         Connect(SignalName.dialogue_finished, Callable.From<string>(OnDialogueFinished));
     }
@@ -66,6 +67,7 @@ public partial class Stage2 : BaseStage
             _bossArena?.Call("setup", player, _phantomCamera2D);
         }
 
+        ConfigurePhase3ChaseRoute();
         RegisterPhase3RespawnProvider();
         ConnectPlayerDeathSignal();
         ConnectLaserUnlockPickup();
@@ -179,21 +181,18 @@ public partial class Stage2 : BaseStage
 
     private void ConnectLaserUnlockPickup()
     {
-        if (_laserUnlockPickup == null || _laserUnlockConnected || !_laserUnlockPickup.HasSignal("laser_unlocked"))
+        if (_laserUnlockPickup == null || _laserUnlockConnected)
         {
             return;
         }
 
-        _laserUnlockPickup.Connect("laser_unlocked", Callable.From<Node>(OnLaserUnlocked));
+        _laserUnlockPickup.LaserUnlocked += OnLaserUnlocked;
         _laserUnlockConnected = true;
     }
 
-    private void OnLaserUnlocked(Node playerNode)
+    private void OnLaserUnlocked(PlayerComponent? playerNode)
     {
-        if (playerNode != null && playerNode.HasMethod("unlock_laser"))
-        {
-            playerNode.Call("unlock_laser");
-        }
+        playerNode?.unlock_laser();
     }
 
     private void ConnectCrystalSignals()
@@ -277,6 +276,42 @@ public partial class Stage2 : BaseStage
         _phase3DeathZoneConnected = true;
     }
 
+    private void ConfigurePhase3ChaseRoute()
+    {
+        if (_bossArena == null)
+        {
+            return;
+        }
+
+        var coordinator = _bossArena.GetNodeOrNull<Stage2Phase3ChaseCoordinator>("Phase3ChaseCoordinator");
+        var chaseStart = GetNodeOrNull<Node2D>("Phase3HorizontalChaseRoute/HorizontalChaseStart");
+        var playerStart = GetNodeOrNull<Node2D>("Phase3HorizontalChaseRoute/PlayerChaseStart");
+        var bossStart = GetNodeOrNull<Node2D>("Phase3HorizontalChaseRoute/BossChaseStart");
+        var spawner = _bossArena.GetNodeOrNull<Node>("Phase3ChasePlatformSpawner");
+        var returnPortal = _bossArena.GetNodeOrNull<Node>("Phase3ReturnPortal");
+        var flashRect = _bossArena.GetNodeOrNull<Node>("FlashLayer/FlashRect");
+        if (coordinator == null || chaseStart == null || playerStart == null || bossStart == null)
+        {
+            return;
+        }
+
+        coordinator.horizontal_chase_start_path = coordinator.GetPathTo(chaseStart);
+        coordinator.player_chase_start_path = coordinator.GetPathTo(playerStart);
+        coordinator.boss_chase_start_path = coordinator.GetPathTo(bossStart);
+        if (spawner != null)
+        {
+            coordinator.spawner_path = coordinator.GetPathTo(spawner);
+        }
+        if (returnPortal != null)
+        {
+            coordinator.return_portal_path = coordinator.GetPathTo(returnPortal);
+        }
+        if (flashRect != null)
+        {
+            coordinator.flash_rect_path = coordinator.GetPathTo(flashRect);
+        }
+    }
+
     private void OnPhase3DeathZoneBodyEntered(Node2D body)
     {
         if (!BodyIsPlayer(body))
@@ -284,10 +319,7 @@ public partial class Stage2 : BaseStage
             return;
         }
 
-        if (player?.HasMethod("spend_observation") == true)
-        {
-            player.Call("spend_observation", 1.0f);
-        }
+        player?.spend_observation(1.0f);
     }
 
     private async void OnPlayerDied()
@@ -417,11 +449,11 @@ public partial class Stage2 : BaseStage
         SetPlayerInputEnabled(!locked);
         if (locked)
         {
-            player?.Call("freeze");
+            player?.freeze();
         }
         else
         {
-            player?.Call("set_paused", false);
+            player?.set_paused(false);
         }
     }
 

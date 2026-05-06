@@ -20,7 +20,7 @@ public partial class BaseStage : Node2D
     [Export]
     public Resource? dialogue_resource;
 
-    public Node2D? player;
+    public PlayerComponent? player;
     public Camera2D? camera;
 
     public virtual void enter()

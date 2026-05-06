@@ -27,9 +27,9 @@ public partial class WindowResizeButton2D : MechanismButton2D
         }
 
         base._Ready();
-        Connect("triggered", Callable.From<MechanismButton2D, int>(_on_triggered));
-        Connect("activation_started", Callable.From<MechanismButton2D, int>(_on_activation_started));
-        Connect("activation_ended", Callable.From<MechanismButton2D>(_on_activation_ended));
+        TriggeredEvent += _on_triggered;
+        ActivationStartedEvent += _on_activation_started;
+        ActivationEndedEvent += _on_activation_ended;
     }
 
     public void _on_triggered(MechanismButton2D button, int triggerCount)
@@ -40,7 +40,7 @@ public partial class WindowResizeButton2D : MechanismButton2D
             return;
         }
 
-        manager.Call("apply_permanent_edges", _edge_deltas(), _resolve_effect_id());
+        manager.apply_permanent_edges(_edge_deltas(), _resolve_effect_id());
     }
 
     public void _on_activation_started(MechanismButton2D button, int triggerCount)
@@ -56,7 +56,7 @@ public partial class WindowResizeButton2D : MechanismButton2D
             return;
         }
 
-        _temporaryToken = manager.Call("begin_temporary_edges", _edge_deltas(), (int)GetInstanceId()).AsInt32();
+        _temporaryToken = manager.begin_temporary_edges(_edge_deltas(), (int)GetInstanceId());
     }
 
     public void _on_activation_ended(MechanismButton2D button)
@@ -66,7 +66,7 @@ public partial class WindowResizeButton2D : MechanismButton2D
             return;
         }
 
-        _resolve_manager()?.Call("end_temporary_edges", _temporaryToken);
+        _resolve_manager()?.end_temporary_edges(_temporaryToken);
         _temporaryToken = 0;
     }
 
@@ -86,8 +86,8 @@ public partial class WindowResizeButton2D : MechanismButton2D
         return !effect_id.IsEmpty ? effect_id : new StringName(GetPath().ToString());
     }
 
-    private Node? _resolve_manager()
+    private WindowBoundsManager? _resolve_manager()
     {
-        return GetTree()?.GetFirstNodeInGroup(WindowBoundsManager.GROUP_NAME);
+        return GetTree()?.GetFirstNodeInGroup(WindowBoundsManager.GROUP_NAME) as WindowBoundsManager;
     }
 }

@@ -134,7 +134,7 @@ public partial class Stage3 : BaseStage
             return;
         }
 
-        button.triggered += (_, _) => action();
+        button.TriggeredEvent += (_, _) => action();
     }
 
     private void ConnectWindowAlignTarget(string nodePath, Action action)
@@ -165,7 +165,7 @@ public partial class Stage3 : BaseStage
             }
 
             var capturedButtonId = new StringName(buttonId);
-            button.triggered += (_, _) => calculator.press_button(capturedButtonId);
+            button.TriggeredEvent += (_, _) => calculator.press_button(capturedButtonId);
         }
     }
 
@@ -180,7 +180,7 @@ public partial class Stage3 : BaseStage
         var manager = ResolveWindowBoundsManager();
         if (manager != null)
         {
-            _puzzle1WindowToken = manager.Call("begin_temporary_edges", Puzzle1SqueezeEdges(), (int)GetInstanceId()).AsInt32();
+            _puzzle1WindowToken = manager.begin_temporary_edges(Puzzle1SqueezeEdges(), (int)GetInstanceId());
         }
 
         SetNodeEnabled("Puzzle1_WindowExpand/FrontSpikes", true);
@@ -193,7 +193,7 @@ public partial class Stage3 : BaseStage
         var manager = ResolveWindowBoundsManager();
         if (manager != null && _puzzle1WindowToken != 0)
         {
-            manager.Call("end_temporary_edges", _puzzle1WindowToken);
+            manager.end_temporary_edges(_puzzle1WindowToken);
             _puzzle1WindowToken = 0;
         }
 
@@ -347,9 +347,9 @@ public partial class Stage3 : BaseStage
 
     private void UnlockWindowExpandOnPlayer()
     {
-        if (player?.HasMethod("unlock_window_expand") == true)
+        player?.unlock_window_expand();
+        if (player != null)
         {
-            player.Call("unlock_window_expand");
             return;
         }
 
@@ -364,9 +364,9 @@ public partial class Stage3 : BaseStage
         SetNodeEnabled("AbilityUnlockZone", !IsWindowExpandUnlocked());
     }
 
-    private Node? ResolveWindowBoundsManager()
+    private WindowBoundsManager? ResolveWindowBoundsManager()
     {
-        return GetTree()?.GetFirstNodeInGroup(WindowBoundsManager.GROUP_NAME);
+        return GetTree()?.GetFirstNodeInGroup(WindowBoundsManager.GROUP_NAME) as WindowBoundsManager;
     }
 
     private static Dictionary Puzzle1SqueezeEdges()
