@@ -122,32 +122,36 @@ func _test_stage4_scene_contract(failures: Array[String]) -> void:
 	var stage := packed.instantiate()
 	_expect(stage.get("dialogue_resource") != null, failures, "Stage4 root should assign stage4.dialogue as dialogue_resource.")
 
-	var return_door := stage.get_node_or_null("ReturnDoor")
+	_expect(stage.get_node_or_null("TileLayer") is Node2D, failures, "Stage4 should group authored terrain/background under TileLayer.")
+	_expect(stage.get_node_or_null("Mechanism") is Node2D, failures, "Stage4 should group doors and boss mechanisms under Mechanism.")
+	var terrain_tilemap := stage.get_node_or_null("TileLayer/TileMapLayer") as TileMapLayer
+	var bg_layer := stage.get_node_or_null("TileLayer/BgLayer") as TileMapLayer
+	_expect(terrain_tilemap != null and terrain_tilemap.collision_enabled, failures, "Stage4 terrain should use a root TileLayer/TileMapLayer with collision enabled.")
+	_expect(bg_layer != null and not bg_layer.collision_enabled, failures, "Stage4 background should use a root TileLayer/BgLayer without collision.")
+	_expect(terrain_tilemap != null and terrain_tilemap.get_used_cells().size() >= 80, failures, "Stage4 TileMap terrain should keep the authored boss-room shell coverage.")
+	_expect(bg_layer != null and bg_layer.get_used_cells().size() >= 30, failures, "Stage4 TileMap background should keep authored wall coverage.")
+	_expect(stage.get_node_or_null("Mechanism/FinalBossArena/TileMapLayer_Terrain") == null, failures, "FinalBossArena should no longer own terrain TileMaps.")
+	_expect(stage.get_node_or_null("Mechanism/FinalBossArena/TileMapLayer_Background") == null, failures, "FinalBossArena should no longer own background TileMaps.")
+	for removed_path in ["Mechanism/FinalBossArena/ArenaFloorVisual", "Mechanism/FinalBossArena/FrameGuideLeft", "Mechanism/FinalBossArena/FrameGuideRight", "Mechanism/FinalBossArena/PhaseGuideLabels"]:
+		_expect(stage.get_node_or_null(removed_path) == null, failures, "Stage4 should remove greybox/debug boss arena node: %s" % removed_path)
+	_expect(_find_visible_phase_label(stage) == null, failures, "Stage4 should not show permanent Phase1/Phase2/Phase3 debug labels at scene start.")
+
+	var return_door := stage.get_node_or_null("Mechanism/ReturnDoor")
 	_expect(return_door != null, failures, "Stage4 should keep a return door to Stage3.")
 	if return_door != null:
 		_expect(return_door.get("door_id") == &"stage4_enter", failures, "Stage4 return/entry door id should be stage4_enter.")
 		_expect(int(return_door.get("target_stage_id")) == 3, failures, "Stage4 entry door should return to Stage3.")
 		_expect(return_door.get("target_door_id") == &"stage3_end", failures, "Stage4 return door should target Stage3 end.")
 
-	_expect(stage.get_node_or_null("FinalBossArena/FinalBoss") != null, failures, "Stage4 greybox should instance FinalBoss inside the arena.")
-	var spawn_points := stage.get_node_or_null("FinalBossArena/SpawnPoints")
+	_expect(stage.get_node_or_null("Mechanism/FinalBossArena/FinalBoss") != null, failures, "Stage4 greybox should instance FinalBoss inside the arena.")
+	var spawn_points := stage.get_node_or_null("Mechanism/FinalBossArena/SpawnPoints")
 	_expect(spawn_points != null, failures, "Stage4 should author FinalBossArena/SpawnPoints outside the moving boss.")
 	if spawn_points != null:
 		for index in range(1, 5):
 			_expect(spawn_points.get_node_or_null("SpawnPoint%d" % index) is Marker2D, failures, "Stage4 should author SpawnPoint%d as Marker2D." % index)
-	_expect(stage.get_node_or_null("FinalBossArena/BossStartTrigger") is Area2D, failures, "Stage4 should have an authored boss start trigger.")
-	_expect(stage.get_node_or_null("FinalBossArena/TileMapLayer_Terrain") is TileMapLayer, failures, "Stage4 terrain should use TileMapLayer, not StaticBody2D.")
-	_expect(stage.get_node_or_null("FinalBossArena/Phase3HintLabel") is Label, failures, "Stage4 should have a Phase 3 drag-window hint label.")
-	_expect(stage.get_node_or_null("FinalBossArena/VictoryBeacon") != null, failures, "Stage4 should have a victory beacon revealed after boss defeat.")
-	var guide_labels := stage.get_node_or_null("FinalBossArena/PhaseGuideLabels")
-	_expect(guide_labels != null, failures, "Stage4 should include concise authored guide labels for FinalBoss exam rules.")
-	if guide_labels != null:
-		var phase1 := guide_labels.get_node_or_null("Phase1GuideLabel") as Label
-		var phase2 := guide_labels.get_node_or_null("Phase2GuideLabel") as Label
-		var phase3 := guide_labels.get_node_or_null("Phase3GuideLabel") as Label
-		_expect(phase1 != null and phase1.text.contains("观察 0.5 秒"), failures, "Phase1 guide should teach the 0.5s observed teleport rule.")
-		_expect(phase2 != null and phase2.text.contains("F 反制缩窗/引力"), failures, "Phase2 guide should teach the F-key counter rhythm after the Stage4 opening unlock.")
-		_expect(phase3 != null and phase3.text.contains("拖动窗口追上它"), failures, "Phase3 guide should reinforce the OS-window chase goal.")
+	_expect(stage.get_node_or_null("Mechanism/FinalBossArena/BossStartTrigger") is Area2D, failures, "Stage4 should have an authored boss start trigger.")
+	_expect(stage.get_node_or_null("Mechanism/FinalBossArena/Phase3HintLabel") is Label, failures, "Stage4 should have a hidden Phase 3 drag-window hint label.")
+	_expect(stage.get_node_or_null("Mechanism/FinalBossArena/VictoryBeacon") != null, failures, "Stage4 should have a victory beacon revealed after boss defeat.")
 
 	stage.free()
 
@@ -159,7 +163,7 @@ func _test_stage3_to_stage4_route(failures: Array[String]) -> void:
 		return
 
 	var stage := packed.instantiate()
-	var end_door := stage.get_node_or_null("Stage4Door")
+	var end_door := stage.get_node_or_null("Mechanism/Stage4Door")
 	_expect(end_door != null, failures, "Stage3 should expose a Stage4Door from the current end platform.")
 	if end_door != null:
 		_expect(end_door.get("door_id") == &"stage3_end", failures, "Stage3 final door id should be stage3_end.")
@@ -243,6 +247,18 @@ func _read_text(path: String) -> String:
 	if file == null:
 		return ""
 	return file.get_as_text()
+
+
+func _find_visible_phase_label(root_node: Node) -> Label:
+	if root_node is Label:
+		var label := root_node as Label
+		if label.visible and (label.text.contains("Phase1") or label.text.contains("Phase2") or label.text.contains("Phase3")):
+			return label
+	for child in root_node.get_children():
+		var found := _find_visible_phase_label(child)
+		if found != null:
+			return found
+	return null
 
 
 func _expect(condition: bool, failures: Array[String], message: String) -> void:

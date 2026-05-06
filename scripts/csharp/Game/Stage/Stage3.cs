@@ -16,6 +16,10 @@ public partial class Stage3 : BaseStage
     private const string D02Die5Snark = "stage3_d02_die5_snark";
     private const string StageDeathCountFlag = "stage3_death_count";
     private const string FinalCompressionLoopKey = "stage3_final_compression";
+    private const string FinalCompressionPath = "Mechanism/FinalCompression";
+    private const string DialogueTriggersPath = "Mechanism/DialogueTriggers";
+    private const string Puzzle3WindowAlignPath = "Mechanism/Puzzle3_WindowAlign";
+    private const string Puzzle4WindowCalculatorPath = "Mechanism/Puzzle4_WindowCalculator";
     private const float DeathSnarkChance = 0.4f;
 
     private bool _dialogueTriggersConnected;
@@ -37,8 +41,8 @@ public partial class Stage3 : BaseStage
     public override void enter(StringName spawnDoorId, bool restoreSavedPosition)
     {
         base.enter(spawnDoorId, restoreSavedPosition);
-        SetNodeEnabled("FinalCompression/PressureHazards", false);
-        SetNodeEnabled("FinalCompression/SidePath", false);
+        SetNodeEnabled($"{FinalCompressionPath}/PressureHazards", false);
+        SetNodeEnabled($"{FinalCompressionPath}/SidePath", false);
         ConnectPlayerDeathSignal();
         CallDeferred(nameof(request_stage3_arrival_dialogue));
     }
@@ -61,10 +65,10 @@ public partial class Stage3 : BaseStage
             return;
         }
 
-        ConnectDialogueArea("DialogueTriggers/T03_SqueezeFirst", T03SqueezeFirst);
-        ConnectDialogueArea("DialogueTriggers/T04_StandAgain", T04StandAgain);
-        ConnectDialogueArea("DialogueTriggers/T05_WindowAlign", T05WindowAlign);
-        ConnectDialogueArea("DialogueTriggers/T06_Calculator", T06Calculator);
+        ConnectDialogueArea($"{DialogueTriggersPath}/T03_SqueezeFirst", T03SqueezeFirst);
+        ConnectDialogueArea($"{DialogueTriggersPath}/T04_StandAgain", T04StandAgain);
+        ConnectDialogueArea($"{DialogueTriggersPath}/T05_WindowAlign", T05WindowAlign);
+        ConnectDialogueArea($"{DialogueTriggersPath}/T06_Calculator", T06Calculator);
         _dialogueTriggersConnected = true;
     }
 
@@ -75,10 +79,10 @@ public partial class Stage3 : BaseStage
             return;
         }
 
-        ConnectMechanismTrigger("FinalCompression/CompressionStartTrigger", OnFinalCompressionStarted);
-        ConnectMechanismTrigger("FinalCompression/CompressionReleaseSwitch", OnFinalCompressionReleased);
-        ConnectWindowAlignTarget("Puzzle3_WindowAlign/WindowAlignTarget", OnPuzzle3Aligned);
-        ConnectWindowAlignTarget("Puzzle4_WindowCalculator/WindowAlignTarget2", OnPuzzle4Aligned);
+        ConnectMechanismTrigger($"{FinalCompressionPath}/CompressionStartTrigger", OnFinalCompressionStarted);
+        ConnectMechanismTrigger($"{FinalCompressionPath}/CompressionReleaseSwitch", OnFinalCompressionReleased);
+        ConnectWindowAlignTarget($"{Puzzle3WindowAlignPath}/WindowAlignTarget", OnPuzzle3Aligned);
+        ConnectWindowAlignTarget($"{Puzzle4WindowCalculatorPath}/WindowAlignTarget2", OnPuzzle4Aligned);
         ConnectCalculatorButtons();
         _mechanismSignalsConnected = true;
     }
@@ -132,7 +136,7 @@ public partial class Stage3 : BaseStage
 
     private void ConnectCalculatorButtons()
     {
-        var calculator = GetNodeOrNull<WindowCalculator>("Puzzle4_WindowCalculator/WindowCalculator");
+        var calculator = GetNodeOrNull<WindowCalculator>($"{Puzzle4WindowCalculatorPath}/WindowCalculator");
         if (calculator == null)
         {
             return;
@@ -140,7 +144,7 @@ public partial class Stage3 : BaseStage
 
         foreach (var buttonId in new[] { "A", "B", "C", "D", "E" })
         {
-            var button = GetNodeOrNull<MechanismButton2D>($"Puzzle4_WindowCalculator/Buttons/Button{buttonId}");
+            var button = GetNodeOrNull<MechanismButton2D>($"{Puzzle4WindowCalculatorPath}/Buttons/Button{buttonId}");
             if (button == null)
             {
                 continue;
@@ -171,8 +175,8 @@ public partial class Stage3 : BaseStage
         AudioCues.StartLoop(AudioCue.SqueezePressureLoop, FinalCompressionLoopKey, "", 0.12f);
         AudioCues.Play(AudioCue.WindowResize);
         PulseStageWindowVignette(0.54, 0.18, 0.28);
-        SetNodeEnabled("FinalCompression/PressureHazards", true);
-        SetNodeEnabled("FinalCompression/SidePath", true);
+        SetNodeEnabled($"{FinalCompressionPath}/PressureHazards", true);
+        SetNodeEnabled($"{FinalCompressionPath}/SidePath", true);
     }
 
     private void OnFinalCompressionReleased()
@@ -182,16 +186,16 @@ public partial class Stage3 : BaseStage
 
     private void OnPuzzle3Aligned()
     {
-        SetNodeEnabled("Puzzle3_WindowAlign/AlignGate", false);
-        SetNodeEnabled("Puzzle3_WindowAlign/AlignCompleteGlow", true);
+        SetNodeEnabled($"{Puzzle3WindowAlignPath}/AlignGate", false);
+        SetNodeEnabled($"{Puzzle3WindowAlignPath}/AlignCompleteGlow", true);
         AudioCues.Play(AudioCue.WindowAlignSuccess);
         PulseStageWindowVignette(0.36, 0.10, 0.22);
     }
 
     private void OnPuzzle4Aligned()
     {
-        SetNodeEnabled("Puzzle4_WindowCalculator/CalculatorGate", false);
-        SetNodeEnabled("Puzzle4_WindowCalculator/CalculatorCompleteGlow", true);
+        SetNodeEnabled($"{Puzzle4WindowCalculatorPath}/CalculatorGate", false);
+        SetNodeEnabled($"{Puzzle4WindowCalculatorPath}/CalculatorCompleteGlow", true);
         AudioCues.Play(AudioCue.WindowAlignSuccess);
         PulseStageWindowVignette(0.36, 0.10, 0.22);
     }
@@ -335,8 +339,8 @@ public partial class Stage3 : BaseStage
 
         _finalCompressionWindowToken = 0;
         AudioCues.StopLoop(FinalCompressionLoopKey, 0.12f);
-        SetNodeEnabled("FinalCompression/PressureHazards", false);
-        SetNodeEnabled("FinalCompression/SidePath", false);
+        SetNodeEnabled($"{FinalCompressionPath}/PressureHazards", false);
+        SetNodeEnabled($"{FinalCompressionPath}/SidePath", false);
     }
 
     private void PulseStageWindowVignette(double strength, double attackSeconds, double releaseSeconds)

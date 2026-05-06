@@ -13,6 +13,7 @@ public partial class Stage4 : BaseStage
     private const string WindowExpandUnlockedFlag = "window_expand_unlocked";
     private const string Phase2WindowTug = "phase2_window_tug";
     private const string Phase3CameraDetach = "phase3_camera_detach";
+    private const string FinalBossArenaPath = "Mechanism/FinalBossArena";
     private const float Phase2WindowCounterObservationCost = 0.5f;
 
     private FinalBoss? _finalBoss;
@@ -29,10 +30,10 @@ public partial class Stage4 : BaseStage
     public override void _Ready()
     {
         AddToGroup("stage4");
-        _finalBoss = GetNodeOrNull<FinalBoss>("FinalBossArena/FinalBoss");
-        _bossStartTrigger = GetNodeOrNull<Area2D>("FinalBossArena/BossStartTrigger");
-        _phase3HintLabel = GetNodeOrNull<Label>("FinalBossArena/Phase3HintLabel");
-        _victoryBeacon = GetNodeOrNull<Node>("FinalBossArena/VictoryBeacon");
+        _finalBoss = GetNodeOrNull<FinalBoss>($"{FinalBossArenaPath}/FinalBoss");
+        _bossStartTrigger = GetNodeOrNull<Area2D>($"{FinalBossArenaPath}/BossStartTrigger");
+        _phase3HintLabel = GetNodeOrNull<Label>($"{FinalBossArenaPath}/Phase3HintLabel");
+        _victoryBeacon = GetNodeOrNull<Node>($"{FinalBossArenaPath}/VictoryBeacon");
         _phantomCamera2D = FindChild("PhantomCamera2D", true, false);
 
         if (_finalBoss != null)

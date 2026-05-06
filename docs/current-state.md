@@ -4,7 +4,7 @@
 
 ## 当前目标
 
-Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段横向追逐、Boss 坠落演出、击败后返回 `stage2_end` 的传送门和 Stage3 出口已接入。Stage3 现在回收到“正常推进后以时空压缩收尾”的短关卡：窗口对齐、窗口计算器、最终压缩综合段、压缩中激光顺序传送平台、解除机关和 Stage4Door；Stage3 不再解锁 F，也不再写 `window_expand_unlocked`。Stage4 / FinalBoss 现在在开场触发器解锁 F，播放一次 `stage4_t02_window_expand_unlock` 后进入 C# 三阶段机制 Boss：Phase1 四角点位弹幕/激光/受伤瞬移，Phase2 串行缩窗/引力节奏 + F 键反制清压，Phase3 相机解绑后拖窗口追 Boss，死亡停在 Stage4 胜利信标和对白。下一步优先做 Stage2/Stage3/Stage4 实机走查、手感调参和演出打磨。
+Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段横向追逐、Boss 坠落演出、击败后返回 `stage2_end` 的传送门和 Stage3 出口已接入。Stage3 现在回收到 Stage1 式 TileMap 关卡外壳内的“正常推进后以时空压缩收尾”短关卡：窗口对齐、窗口计算器、最终压缩综合段、压缩中激光顺序传送平台、解除机关和 Stage4Door；Stage3 不再解锁 F，也不再写 `window_expand_unlocked`。Stage4 / FinalBoss 现在也使用根 `TileLayer` 承载 Boss 房间地形和背景，开场触发器解锁 F，播放一次 `stage4_t02_window_expand_unlock` 后进入 C# 三阶段机制 Boss：Phase1 四角点位弹幕/激光/受伤瞬移，Phase2 串行缩窗/引力节奏 + F 键反制清压，Phase3 相机解绑后拖窗口追 Boss，死亡停在 Stage4 胜利信标和对白。下一步优先做 Stage2/Stage3/Stage4 实机走查、手感调参和演出打磨。
 
 ---
 
@@ -55,7 +55,7 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 	- Phase2 `phase2_window_tug`：70% 血量进入；继续弹幕和激光压力，但缩窗与引力不再乱叠。缩窗通过 `WindowBoundsManager.apply_timed_edges()` 开启 4 秒压力并记录 `_windowCrushHoldRemaining`，`CanStartGravityPressure()` 只在缩窗 hold 结束后放行引力；F 键反制只在 Phase2 压力 active 时消耗观测值，清掉 timed edge / gravity 并给短 relief，不接管 `PlayerComponent` 的 F 键扩展能力。
 	- Phase3 `phase3_camera_detach`：35% 血量进入；`Stage4.cs` 负责相机解绑、OS Window 可拖动、提示“拖动窗口追上它”和追逐 BGM。Phase3 不禁用、不改写、不恢复玩家已有 F 键窗口扩展能力，F 仍由 `PlayerComponent` 管。
 	- Boss 完全离屏时回血，但按阶段封顶：Phase1 最高 100%，Phase2 最高 70%，Phase3 最高 35%。Boss 死亡本轮只恢复相机/窗口状态、显示 VictoryBeacon、请求 Stage4 胜利对白，不新建 Stage5。
-	- Stage4 使用 TileMapLayer 地形和背景、ReturnDoor、BossStartTrigger、Phase3HintLabel、PhaseGuideLabels、VictoryBeacon 和 authored SpawnPoints；没有新增 `StaticBody2D`，提示文本只解释三阶段规则，不写长篇设定。
+	- Stage4 使用根 `TileLayer/TileMapLayer` 地形和 `TileLayer/BgLayer` 背景；`Mechanism/FinalBossArena` 只保留 Boss、BossStartTrigger、DeathZone、Phase3HintLabel、VictoryBeacon 和 authored SpawnPoints。不要恢复 `ArenaFloorVisual`、`FrameGuideLeft/Right`、PhaseGuideLabels 或可见 Phase 调试文字。
 
 ### 7. 音频与视觉打磨（2026-05-06）
 - `AudioCues.cs` 是唯一音频注册入口。新增玩家冲刺、近战、受伤、死亡、4 个金属脚步、眼睛平台传送、窗口缩放、窗口对齐成功、检查点、实验室 ambient、挤压 pressure、Phase3 flash，以及 5 个 BGM cue。
@@ -75,7 +75,7 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 - 新增 `PolygonCrystal`：挂 `MainViewportVisibility2D`，只有 `PARTIAL` 时接受伤害；近战立即破坏，玩家激光持续照射 1.5 秒破坏，`FULL/NONE` 只给无效反馈。
 - Stage2 普通谜题眼睛平台继续使用 `EyeTeleportPoint`；Boss Phase3 专用 `BossChaseEyePlatform` 不依赖点位，由 `Phase3ChasePlatformSpawner` 在 Boss 房间 x 范围内回收生成。
 - `Stage2BossArena` 负责三阶段场地扩展、横向追逐平台启动、三阶段临时复活点、Boss 坠落演出和击败后的 `Phase3ReturnPortal`；传送门把玩家送回 Stage2 的 `stage2_end`，再由常规门进入 Stage3。Boss 脚本只发信号，不直接操作场地。
-- `stage3.tscn` / `Stage3.cs` 已回收到 Stage3 压缩收尾短关卡：Stage2 出口可加载，Stage3 入口门可返回 `stage2_end`，流程为窗口对齐、窗口计算器、`FinalCompression` 最终压缩综合段、压缩中激光顺序传送平台、解除机关和 Stage4Door。Stage3 不包含 `AbilityUnlockZone`，不调用 `unlock_window_expand()`，不写 `window_expand_unlocked`；最终压缩只用 `begin_temporary_edges/end_temporary_edges` 临时边界，并在解除机关、玩家死亡或 stage exit 时恢复，同时停止 keyed loop。窗口对齐、计算器和压缩反馈保留短音效 / vignette，计算器临时边界仍不污染永久 LevelModule 状态。
+- `stage3.tscn` / `Stage3.cs` 已回收到 Stage3 压缩收尾短关卡：Stage2 出口可加载，Stage3 入口门可返回 `stage2_end`，流程为窗口对齐、窗口计算器、`FinalCompression` 最终压缩综合段、压缩中激光顺序传送平台、解除机关和 Stage4Door。场景结构按 Stage1 风格整理为根 `TileLayer` + `Mechanism`：`TileLayer/TileMapLayer` 承载碰撞地形，`TileLayer/BgLayer` 和 `BgLayer2` 只做非碰撞背景；门、检查点、对白触发器、Puzzle3、Puzzle4、FinalCompression 和 KeyPrompts 都在 `Mechanism`。Stage3 不包含 `AbilityUnlockZone`，不调用 `unlock_window_expand()`，不写 `window_expand_unlocked`；最终压缩只用 `begin_temporary_edges/end_temporary_edges` 临时边界，并在解除机关、玩家死亡或 stage exit 时恢复，同时停止 keyed loop。窗口对齐、计算器和压缩反馈保留短音效 / vignette，计算器临时边界仍不污染永久 LevelModule 状态。
 
 ---
 
@@ -113,6 +113,14 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 ---
 
 ## 验证记录
+
+2026-05-06 Stage3/Stage4 TileMap 化与结构修复：
+- `dotnet build Human.csproj`：通过，31 个既有 addons nullable / unused warning，0 error。
+- `git diff --check`：通过，无 whitespace error。
+- Godot MCP `list_tilemap_layers`：确认 Stage3 的 `root/TileLayer/BgLayer2` / `TileMapLayer` / `BgLayer` 均在根 `TileLayer`，其中 terrain collision enabled、背景 non-collision；Stage4 的 `root/TileLayer/TileMapLayer` / `BgLayer` 同步成立。
+- Stage3 / Stage4 composition OK marker：`STAGE3_FINAL_COMPRESSION_CONTRACT_OK`、`STAGE4_FINAL_BOSS_CONTRACT_OK`；覆盖 Stage3 `TileLayer` + `Mechanism`、FinalCompression 顺序、无 F 解锁、无可见调试提示，以及 Stage4 root TileMap + mechanism-only `FinalBossArena`。
+- 回归 OK marker：`WINDOW_PUZZLE_COMPONENTS_RUNTIME_OK`、`STAGE2_FLOW_CONTRACT_OK`、`EYE_LASER_TELEPORT_RUNTIME_OK`、`CSHARP_TYPE_BOUNDARIES_CONTRACT_OK`。
+- Stage4 / Stage2 / eye / C# 边界测试仍会在 OK 后因 C# dispose / ObjectDB/resource cleanup 噪声返回非零；本轮无 assertion failure。
 
 2026-05-06 Stage3 压缩收尾 / Stage4 F 解锁修正：
 - `dotnet build Human.csproj`：通过，31 个既有 addons nullable / unused warning，0 error（未改 addons）。

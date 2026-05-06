@@ -26,6 +26,7 @@
 - 主入口：`scenes/Game/boot_strap.tscn`
 - 游戏主场景：`scenes/Game/Game.tscn`
 - 当前已有关卡：`scenes/Game/Stage/stage1.tscn`、`scenes/Game/Stage/stage2.tscn`、Stage3 窗口对齐 / 计算器 / 最终压缩收尾短关卡 `scenes/Game/Stage/stage3.tscn`、Stage4 开场解锁 F 并进入 FinalBoss 的 C# 三阶段机制 Boss `scenes/Game/Stage/stage4.tscn`
+- Stage3 / Stage4 场景结构已按 Stage1 风格收回：根下 `TileLayer` 承载碰撞地形 TileMap 与非碰撞背景层，`Mechanism` 承载门、检查点、对白触发器、谜题机关和 Boss 机关。不要再用散落的 StaticBody / Polygon2D 灰盒替代地形。
 - 设计设定笔记：`D:\tools\obsidian\notes\littel-story\小故事的笔记\其他项目\Booom Jam\Boundary Window_设定_2026-04-28.md`
 - 项目内交接文档：`docs/current-state.md`
 
@@ -55,6 +56,7 @@
 ## 当前稳定约定
 
 - 固定脚本、固定资源、固定场景优先。不要把主要功能做成运行时动态生成结构，调试会变困难。
+- Stage3/Stage4 的关卡外壳必须保持 authored TileMap：`TileLayer/TileMapLayer` 负责碰撞地形，`TileLayer/BgLayer` / `BgLayer2` 只做背景；`Mechanism` 下面只放真正机制节点。不要恢复 `ArenaFloorVisual`、`FrameGuideLeft/Right`、Phase 常驻调试标签，或用平台 StaticBody 重新铺地。
 - 关卡内状态继续写入 `LevelModule.levels[str(level_id)].state`，不要另开平行保存变量。
 - 读档进入游戏时使用保存位置，不要被门传送点覆盖。
 - 门之间跨场景传递 `target_stage_id` 和 `target_door_id`，由 `Game` 切关卡，再由目标 `BaseStage` 找门的 spawn 位置。
@@ -72,7 +74,7 @@
 - Polygon Boss 受击规则继续只认 `MainViewportPolygonVisibility2D.VisibilityState.PARTIAL`，不要改 `MainViewportVisibility` 判定本身。
 - 玩家生命只由观测值驱动：玩家场景不挂 `HealthComponent` / 摔落伤害组件，普通受击扣观测值，秒杀清空观测值后进入死亡流程。
 - 音频循环只由 `AudioCues.StartLoop/StopLoop` 控制，禁止用导入规则里的 loop flag 作为循环来源；激光持续音、相机暂停音、ambient/drone 都走 keyed loop，重复启动不得叠播放器。
-- Stage4 / FinalBoss 目前是 C# 三阶段机制 Boss：`Stage4.cs` 在开场触发器中解锁 F，播放 `stage4_t02_window_expand_unlock` 后调用统一 `StartFinalBoss()`；`FinalBoss.cs` 是权威实现，旧 `States/*.gd` 占位已删除。Phase1 固定四角点位弹幕/激光/受伤 0.5 秒瞬移；Phase2 继续弹幕，并让 `WindowBoundsManager.apply_timed_edges()` 缩窗与引力拉玩家保持非重叠节奏，F 键反制只清当前 Phase2 压力；Phase3 由 `Stage4.cs` 负责相机解绑、OS Window 可拖动、提示显示和胜利收尾。Phase3 不禁用、不改写玩家已有 F 键窗口扩展能力。
+- Stage4 / FinalBoss 目前是 C# 三阶段机制 Boss：`Stage4.cs` 在开场触发器中解锁 F，播放 `stage4_t02_window_expand_unlock` 后调用统一 `StartFinalBoss()`；`FinalBoss.cs` 是权威实现，旧 `States/*.gd` 占位已删除。Boss 房间地形和背景在根 `TileLayer`，`Mechanism/FinalBossArena` 只保留 Boss、SpawnPoints、BossStartTrigger、DeathZone、Phase3HintLabel、VictoryBeacon 等机制节点。Phase1 固定四角点位弹幕/激光/受伤 0.5 秒瞬移；Phase2 继续弹幕，并让 `WindowBoundsManager.apply_timed_edges()` 缩窗与引力拉玩家保持非重叠节奏，F 键反制只清当前 Phase2 压力；Phase3 由 `Stage4.cs` 负责相机解绑、OS Window 可拖动、提示显示和胜利收尾。Phase3 不禁用、不改写玩家已有 F 键窗口扩展能力。
 
 ## 视觉和 UI 约定
 

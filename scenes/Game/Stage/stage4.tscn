@@ -37,83 +37,62 @@ size = Vector2(2200, 80)
 
 [node name="Stage4" type="Node2D" unique_id=1086708988 node_paths=PackedStringArray("doors")]
 script = ExtResource("1_stage4")
-doors = [NodePath("ReturnDoor")]
+doors = [NodePath("Mechanism/ReturnDoor")]
 dialogue_resource = ExtResource("4_dialogue")
 
-[node name="ReturnDoor" type="Area2D" parent="." unique_id=581133220 instance=ExtResource("2_door")]
-position = Vector2(120, 584)
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("4_4kt5n")
-door_id = &"stage4_enter"
-target_stage_id = 3
-target_door_id = &"stage3_end"
-spawn_offset = Vector2(0, -72)
+[node name="TileLayer" type="Node2D" parent="." unique_id=1551917205]
 
-[node name="FinalBossArena" type="Node2D" parent="." unique_id=1785680907]
-
-[node name="TileMapLayer_Background" type="TileMapLayer" parent="FinalBossArena" unique_id=1105624922]
+[node name="BgLayer" type="TileMapLayer" parent="TileLayer" unique_id=1105624922]
+z_index = -4
 scale = Vector2(2, 2)
 tile_map_data = PackedByteArray("AAADAAcAAQAEAA8AAAAEAAcAAQAFAA8AAAAFAAcAAQAGABEAAAAKAAgAAQAHABIAAAALAAgAAQAEAA8AAAAMAAgAAQAFAA8AAAASAAYAAQAGABEAAAATAAYAAQAHABIAAAAUAAYAAQAEAA8AAAAaAAkAAQAFAA8AAAAbAAkAAQAGABEAAAAcAAkAAQAHABIAAAAiAAcAAQAEAA8AAAAjAAcAAQAFAA8AAAAkAAcAAQAGABEAAAAGAA0AAQAHABIAAAAHAA0AAQAEAA8AAAANAAwAAQAFAA8AAAAOAAwAAQAGABEAAAAVAA0AAQAHABIAAAAWAA0AAQAEAA8AAAAeAAwAAQAFAA8AAAAfAAwAAQAGABEAAAAgAAwAAQAHABIAAAACABIAAQAEAA8AAAADABIAAQAFAA8AAAAJABEAAQAGABEAAAAKABEAAQAHABIAAAARABIAAQAEAA8AAAASABIAAQAFAA8AAAAYABEAAQAGABEAAAAZABEAAQAHABIAAAAhABIAAQAEAA8AAAAiABIAAQAFAA8AAAA=")
 tile_set = SubResource("TileSet_stage4")
 collision_enabled = false
 
-[node name="TileMapLayer_Terrain" type="TileMapLayer" parent="FinalBossArena" unique_id=280910199]
+[node name="TileMapLayer" type="TileMapLayer" parent="TileLayer" unique_id=280910199]
 scale = Vector2(2, 2)
 tile_map_data = PackedByteArray("AAAAABQAAQAAAAAAAAABABQAAQABAAAAAAACABQAAQACAAAAAAADABQAAQADAAAAAAAEABQAAQAAAAAAAAAFABQAAQABAAAAAAAGABQAAQACAAAAAAAHABQAAQADAAAAAAAIABQAAQAAAAAAAAAJABQAAQABAAAAAAAKABQAAQACAAAAAAALABQAAQADAAAAAAAMABQAAQAAAAAAAAANABQAAQABAAAAAAAOABQAAQACAAAAAAAPABQAAQADAAAAAAAQABQAAQAAAAAAAAARABQAAQABAAAAAAASABQAAQACAAAAAAATABQAAQADAAAAAAAUABQAAQAAAAAAAAAVABQAAQABAAAAAAAWABQAAQACAAAAAAAXABQAAQADAAAAAAAYABQAAQAAAAAAAAAZABQAAQABAAAAAAAaABQAAQACAAAAAAAbABQAAQADAAAAAAAcABQAAQAAAAAAAAAdABQAAQABAAAAAAAeABQAAQACAAAAAAAfABQAAQADAAAAAAAgABQAAQAAAAAAAAAhABQAAQABAAAAAAAiABQAAQACAAAAAAAjABQAAQADAAAAAAAkABQAAQAAAAAAAAAlABQAAQABAAAAAAAmABQAAQACAAAAAAAnABQAAQADAAAAAAAoABQAAQAAAAAAAAAAABMAAQAAAAAAAAAoABMAAQAAAAAAAAAAABIAAQAAAAAAAAAoABIAAQAAAAAAAAAAABEAAQAAAAAAAAAoABEAAQAAAAAAAAAAABAAAQAAAAAAAAAoABAAAQAAAAAAAAAAAA8AAQAAAAAAAAAoAA8AAQAAAAAAAAAAAA4AAQAAAAAAAAAoAA4AAQAAAAAAAAAAAA0AAQAAAAAAAAAoAA0AAQAAAAAAAAAAAAwAAQAAAAAAAAAoAAwAAQAAAAAAAAAAAAsAAQAAAAAAAAAoAAsAAQAAAAAAAAAAAAoAAQAAAAAAAAAoAAoAAQAAAAAAAAAIAA8AAQAAAAAAAAAJAA8AAQABAAAAAAAKAA8AAQACAAAAAAALAA8AAQADAAAAAAAMAA8AAQAAAAAAAAANAA8AAQABAAAAAAAOAA8AAQACAAAAAAAPAA8AAQADAAAAAAAZAA4AAQAAAAAAAAAaAA4AAQABAAAAAAAbAA4AAQACAAAAAAAcAA4AAQADAAAAAAAdAA4AAQAAAAAAAAAeAA4AAQABAAAAAAAfAA4AAQACAAAAAAAgAA4AAQADAAAAAAAQAAsAAQAAAAAAAAARAAsAAQABAAAAAAASAAsAAQACAAAAAAATAAsAAQADAAAAAAAUAAsAAQAAAAAAAAAVAAsAAQABAAAAAAAWAAsAAQACAAAAAAAXAAsAAQADAAAAAAAYAAsAAQAAAAAAAAA=")
 tile_set = SubResource("TileSet_stage4")
 
-[node name="ArenaFloorVisual" type="Polygon2D" parent="FinalBossArena" unique_id=1144353692]
-position = Vector2(640, 640)
-color = Color(0.06, 0.12, 0.14, 1)
-polygon = PackedVector2Array(-620, -18, 620, -18, 620, 18, -620, 18)
+[node name="Mechanism" type="Node2D" parent="." unique_id=2140197131]
 
-[node name="FrameGuideLeft" type="Polygon2D" parent="FinalBossArena" unique_id=2134755944]
-position = Vector2(128, 360)
-color = Color(0, 0.88, 1, 0.25)
-polygon = PackedVector2Array(-8, -240, 8, -240, 8, 240, -8, 240)
+[node name="FinalBossArena" type="Node2D" parent="Mechanism" unique_id=1785680907]
 
-[node name="FrameGuideRight" type="Polygon2D" parent="FinalBossArena" unique_id=772085413]
-position = Vector2(1152, 360)
-color = Color(1, 0.24, 0, 0.18)
-polygon = PackedVector2Array(-8, -240, 8, -240, 8, 240, -8, 240)
+[node name="SpawnPoints" type="Node2D" parent="Mechanism/FinalBossArena" unique_id=1415538872]
 
-[node name="SpawnPoints" type="Node2D" parent="FinalBossArena" unique_id=1415538872]
-
-[node name="SpawnPoint1" type="Marker2D" parent="FinalBossArena/SpawnPoints" unique_id=174461632]
+[node name="SpawnPoint1" type="Marker2D" parent="Mechanism/FinalBossArena/SpawnPoints" unique_id=174461632]
 position = Vector2(1060, 220)
 
-[node name="SpawnPoint2" type="Marker2D" parent="FinalBossArena/SpawnPoints" unique_id=657413980]
+[node name="SpawnPoint2" type="Marker2D" parent="Mechanism/FinalBossArena/SpawnPoints" unique_id=657413980]
 position = Vector2(220, 220)
 
-[node name="SpawnPoint3" type="Marker2D" parent="FinalBossArena/SpawnPoints" unique_id=1977627049]
+[node name="SpawnPoint3" type="Marker2D" parent="Mechanism/FinalBossArena/SpawnPoints" unique_id=1977627049]
 position = Vector2(1060, 520)
 
-[node name="SpawnPoint4" type="Marker2D" parent="FinalBossArena/SpawnPoints" unique_id=2137217660]
+[node name="SpawnPoint4" type="Marker2D" parent="Mechanism/FinalBossArena/SpawnPoints" unique_id=2137217660]
 position = Vector2(220, 520)
 
-[node name="FinalBoss" type="Node2D" parent="FinalBossArena" unique_id=201306381 instance=ExtResource("3_final_boss")]
+[node name="FinalBoss" type="Node2D" parent="Mechanism/FinalBossArena" unique_id=201306381 instance=ExtResource("3_final_boss")]
 position = Vector2(1060, 338)
 script = ExtResource("7_v8u0j")
-spawn_points_path = NodePath("../SpawnPoints")
 
-[node name="BossStartTrigger" type="Area2D" parent="FinalBossArena" unique_id=1121682855]
+[node name="BossStartTrigger" type="Area2D" parent="Mechanism/FinalBossArena" unique_id=1121682855]
 position = Vector2(680, 520)
 collision_layer = 0
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FinalBossArena/BossStartTrigger" unique_id=304383658]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/FinalBossArena/BossStartTrigger" unique_id=304383658]
 shape = SubResource("RectangleShape2D_boss_start")
 
-[node name="DeathZone" type="Area2D" parent="FinalBossArena" unique_id=1829640698]
+[node name="DeathZone" type="Area2D" parent="Mechanism/FinalBossArena" unique_id=1829640698]
 position = Vector2(640, 740)
 collision_layer = 0
 collision_mask = 2
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="FinalBossArena/DeathZone" unique_id=1123200955]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/FinalBossArena/DeathZone" unique_id=1123200955]
 shape = SubResource("RectangleShape2D_death_zone")
 
-[node name="Phase3HintLabel" type="Label" parent="FinalBossArena" unique_id=1404300892]
+[node name="Phase3HintLabel" type="Label" parent="Mechanism/FinalBossArena" unique_id=1404300892]
 visible = false
 offset_left = 430.0
 offset_top = 88.0
@@ -122,34 +101,18 @@ offset_bottom = 128.0
 text = "拖动窗口追上它"
 horizontal_alignment = 1
 
-
-[node name="PhaseGuideLabels" type="Node2D" parent="FinalBossArena"]
-z_index = 6
-
-[node name="Phase1GuideLabel" type="Label" parent="FinalBossArena/PhaseGuideLabels"]
-offset_left = 170.0
-offset_top = 120.0
-offset_right = 650.0
-offset_bottom = 158.0
-text = "Phase1：观察 0.5 秒，换角后再追击"
-
-[node name="Phase2GuideLabel" type="Label" parent="FinalBossArena/PhaseGuideLabels"]
-offset_left = 410.0
-offset_top = 610.0
-offset_right = 930.0
-offset_bottom = 648.0
-text = "Phase2：F 反制缩窗/引力，等节奏再按"
-horizontal_alignment = 1
-
-[node name="Phase3GuideLabel" type="Label" parent="FinalBossArena/PhaseGuideLabels"]
-offset_left = 730.0
-offset_top = 120.0
-offset_right = 1210.0
-offset_bottom = 158.0
-text = "Phase3：拖动窗口追上它，F 仍可救急"
-
-[node name="VictoryBeacon" type="Polygon2D" parent="FinalBossArena" unique_id=1930422000]
+[node name="VictoryBeacon" type="Polygon2D" parent="Mechanism/FinalBossArena" unique_id=1930422000]
 visible = false
 position = Vector2(1180, 548)
 color = Color(0, 0.9, 1, 0.55)
 polygon = PackedVector2Array(0, -52, 40, 0, 0, 52, -40, 0)
+
+[node name="ReturnDoor" type="Area2D" parent="Mechanism" unique_id=581133220 instance=ExtResource("2_door")]
+position = Vector2(120, 584)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("4_4kt5n")
+door_id = &"stage4_enter"
+target_stage_id = 3
+target_door_id = &"stage3_end"
+spawn_offset = Vector2(0, -72)
