@@ -141,6 +141,13 @@ func _test_stage3_scene_contract(failures: Array[String]) -> void:
 	_expect(tile_map != null and tile_map.get_used_cells().size() >= 500, failures, "Stage3 terrain TileMap should be filled beyond the earlier 40-cell placeholder.")
 	_expect(bg_layer != null and bg_layer.get_used_cells().size() >= 1000, failures, "Stage3 background TileMap should contain full authored wall coverage, not a 40-cell placeholder.")
 	_expect(bg_layer2 != null and bg_layer2.get_used_cells().size() >= 4, failures, "Stage3 secondary background TileMap should contain authored accent coverage.")
+	if tile_map != null and bg_layer != null and stage4_door is Node2D:
+		var terrain_bounds := _tilemap_world_bounds(tile_map)
+		var bg_bounds := _tilemap_world_bounds(bg_layer)
+		var stage4_door_x := (stage4_door as Node2D).global_position.x
+		_expect(terrain_bounds.end.x >= stage4_door_x + 256.0, failures, "Stage3 terrain shell should extend past Stage4Door instead of ending before final compression.")
+		_expect(bg_bounds.end.x >= stage4_door_x + 128.0, failures, "Stage3 background wall should extend through the Stage4Door area.")
+		_expect(tile_map.get_cell_source_id(Vector2i(104, 10)) == -1 and tile_map.get_cell_source_id(Vector2i(105, 10)) == -1, failures, "Stage3 old right wall should be opened so final compression is inside the authored shell.")
 
 	for path in ["Puzzle3_WindowAlign", "Puzzle4_WindowCalculator", "FinalCompression"]:
 		_expect(stage.get_node_or_null("Mechanism/%s" % path) != null, failures, "Stage3 should contain authored puzzle container: %s" % path)
@@ -291,6 +298,23 @@ func _node_x(root_node: Node, path: String) -> float:
 	if node == null:
 		return INF
 	return node.global_position.x
+
+
+func _tilemap_world_bounds(layer: TileMapLayer) -> Rect2:
+	var cells := layer.get_used_cells()
+	if cells.is_empty():
+		return Rect2()
+	var min_cell := cells[0]
+	var max_cell := cells[0]
+	for cell in cells:
+		min_cell.x = min(min_cell.x, cell.x)
+		min_cell.y = min(min_cell.y, cell.y)
+		max_cell.x = max(max_cell.x, cell.x)
+		max_cell.y = max(max_cell.y, cell.y)
+	var half_tile := Vector2(layer.tile_set.tile_size) * 0.5
+	var start := layer.to_global(layer.map_to_local(min_cell) - half_tile)
+	var end := layer.to_global(layer.map_to_local(max_cell) + half_tile)
+	return Rect2(start, end - start)
 
 
 func _find_visible_label_with_text(root_node: Node, text: String, inherited_visible: bool) -> Label:

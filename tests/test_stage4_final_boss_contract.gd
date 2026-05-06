@@ -90,7 +90,7 @@ func _test_final_boss_contract(failures: Array[String]) -> void:
 
 func _test_stage4_script_and_dialogue_contract(failures: Array[String]) -> void:
 	_expect(ResourceLoader.exists(STAGE4_SCRIPT), failures, "Stage4 C# script should exist.")
-	_expect(ResourceLoader.exists(STAGE4_SCENE), failures, "Stage4 greybox scene should exist.")
+	_expect(ResourceLoader.exists(STAGE4_SCENE), failures, "Stage4 scene should exist.")
 	_expect(ResourceLoader.exists(STAGE4_DIALOGUE), failures, "Stage4 dialogue resource should exist.")
 	_expect(ResourceLoader.exists(STAGE4_SCRIPT) and load(STAGE4_SCRIPT) != null, failures, "Stage4 script should load.")
 	_expect(ResourceLoader.exists(STAGE4_SCENE) and load(STAGE4_SCENE) != null, failures, "Stage4 scene should load.")
@@ -128,8 +128,14 @@ func _test_stage4_scene_contract(failures: Array[String]) -> void:
 	var bg_layer := stage.get_node_or_null("TileLayer/BgLayer") as TileMapLayer
 	_expect(terrain_tilemap != null and terrain_tilemap.collision_enabled, failures, "Stage4 terrain should use a root TileLayer/TileMapLayer with collision enabled.")
 	_expect(bg_layer != null and not bg_layer.collision_enabled, failures, "Stage4 background should use a root TileLayer/BgLayer without collision.")
-	_expect(terrain_tilemap != null and terrain_tilemap.get_used_cells().size() >= 80, failures, "Stage4 TileMap terrain should keep the authored boss-room shell coverage.")
-	_expect(bg_layer != null and bg_layer.get_used_cells().size() >= 30, failures, "Stage4 TileMap background should keep authored wall coverage.")
+	_expect(terrain_tilemap != null and terrain_tilemap.get_used_cells().size() >= 300, failures, "Stage4 TileMap terrain should be a complete authored boss-room shell, not scattered platform pieces.")
+	_expect(bg_layer != null and bg_layer.get_used_cells().size() >= 600, failures, "Stage4 TileMap background should keep dense authored wall coverage.")
+	if terrain_tilemap != null and bg_layer != null:
+		var terrain_bounds := _tilemap_world_bounds(terrain_tilemap)
+		var bg_bounds := _tilemap_world_bounds(bg_layer)
+		_expect(terrain_bounds.position.x <= 32.0 and terrain_bounds.end.x >= 1280.0, failures, "Stage4 terrain shell should span the full boss-room width.")
+		_expect(terrain_bounds.position.y <= 32.0 and terrain_bounds.end.y >= 704.0, failures, "Stage4 terrain shell should include ceiling and floor bounds.")
+		_expect(bg_bounds.position.y <= 96.0 and bg_bounds.end.y >= 608.0, failures, "Stage4 background should fill the boss-room wall height.")
 	_expect(stage.get_node_or_null("Mechanism/FinalBossArena/TileMapLayer_Terrain") == null, failures, "FinalBossArena should no longer own terrain TileMaps.")
 	_expect(stage.get_node_or_null("Mechanism/FinalBossArena/TileMapLayer_Background") == null, failures, "FinalBossArena should no longer own background TileMaps.")
 	for removed_path in ["Mechanism/FinalBossArena/ArenaFloorVisual", "Mechanism/FinalBossArena/FrameGuideLeft", "Mechanism/FinalBossArena/FrameGuideRight", "Mechanism/FinalBossArena/PhaseGuideLabels"]:
@@ -143,7 +149,13 @@ func _test_stage4_scene_contract(failures: Array[String]) -> void:
 		_expect(int(return_door.get("target_stage_id")) == 3, failures, "Stage4 entry door should return to Stage3.")
 		_expect(return_door.get("target_door_id") == &"stage3_end", failures, "Stage4 return door should target Stage3 end.")
 
-	_expect(stage.get_node_or_null("Mechanism/FinalBossArena/FinalBoss") != null, failures, "Stage4 greybox should instance FinalBoss inside the arena.")
+	var final_boss := stage.get_node_or_null("Mechanism/FinalBossArena/FinalBoss") as Node2D
+	_expect(final_boss != null, failures, "Stage4 should instance FinalBoss inside the arena.")
+	if terrain_tilemap != null and bg_layer != null and final_boss != null:
+		var boss_terrain_bounds := _tilemap_world_bounds(terrain_tilemap)
+		var boss_bg_bounds := _tilemap_world_bounds(bg_layer)
+		_expect(boss_terrain_bounds.end.x >= final_boss.global_position.x + 160.0, failures, "Stage4 terrain shell should extend past FinalBoss, not stop at a platform edge.")
+		_expect(boss_bg_bounds.end.x >= final_boss.global_position.x + 96.0, failures, "Stage4 background wall should cover behind FinalBoss.")
 	var spawn_points := stage.get_node_or_null("Mechanism/FinalBossArena/SpawnPoints")
 	_expect(spawn_points != null, failures, "Stage4 should author FinalBossArena/SpawnPoints outside the moving boss.")
 	if spawn_points != null:
@@ -247,6 +259,23 @@ func _read_text(path: String) -> String:
 	if file == null:
 		return ""
 	return file.get_as_text()
+
+
+func _tilemap_world_bounds(layer: TileMapLayer) -> Rect2:
+	var cells := layer.get_used_cells()
+	if cells.is_empty():
+		return Rect2()
+	var min_cell := cells[0]
+	var max_cell := cells[0]
+	for cell in cells:
+		min_cell.x = min(min_cell.x, cell.x)
+		min_cell.y = min(min_cell.y, cell.y)
+		max_cell.x = max(max_cell.x, cell.x)
+		max_cell.y = max(max_cell.y, cell.y)
+	var half_tile := Vector2(layer.tile_set.tile_size) * 0.5
+	var start := layer.to_global(layer.map_to_local(min_cell) - half_tile)
+	var end := layer.to_global(layer.map_to_local(max_cell) + half_tile)
+	return Rect2(start, end - start)
 
 
 func _find_visible_phase_label(root_node: Node) -> Label:

@@ -114,6 +114,13 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 
 ## 验证记录
 
+2026-05-06 Stage3/Stage4 TileMap 外壳回修：
+- 复查 `main` 合并范围：`codex/stage3-stage4-flow-fix` 是 fast-forward 合入，没有冲突选边；`6306f5c..f7030ac` 只动 Stage3/Stage4 相关脚本、场景、对话、测试和文档，未发现 Stage1/Stage2 场景进度被合并覆盖。
+- Root cause：上一次合同只检查“有 TileMap”和很低的格子数量阈值，Stage3 后半段机制节点越过 TileMap 外壳，Stage4 只有零散平台仍能通过测试。
+- 本轮修复后量测：Stage3 `TileLayer/TileMapLayer` 覆盖到约 `x=4560`，背景覆盖到约 `x=4496`，包住 `Stage4Door x=4240`；Stage4 terrain 为 330 个碰撞 TileMap cell，background 为 666 个非碰撞 cell，房间 bounds 覆盖约 `x=16..1296 / y=16..720`。
+- 合同加严：`test_stage3_window_expand_contract.gd` 断言 Stage3 shell 必须延伸到 Stage4Door 后方并打开旧右墙；`test_stage4_final_boss_contract.gd` 断言 Stage4 必须是完整 Boss 房间外壳，不再允许 80 格平台式回退。
+- 验证：`dotnet build Human.csproj` 通过，最后一次全量输出 31 个既有 addons warning、0 error；`git diff --check` 通过；OK marker 包括 `STAGE3_FINAL_COMPRESSION_CONTRACT_OK`、`STAGE4_FINAL_BOSS_CONTRACT_OK`、`WINDOW_PUZZLE_COMPONENTS_RUNTIME_OK`、`STAGE2_FLOW_CONTRACT_OK`、`CSHARP_TYPE_BOUNDARIES_CONTRACT_OK`。Stage4/Stage2/C# 边界测试仍有既有 C# dispose / ObjectDB cleanup 噪声导致非零退出，无 assertion failure。
+
 2026-05-06 Stage3/Stage4 TileMap 化与结构修复：
 - `dotnet build Human.csproj`：通过，31 个既有 addons nullable / unused warning，0 error。
 - `git diff --check`：通过，无 whitespace error。
