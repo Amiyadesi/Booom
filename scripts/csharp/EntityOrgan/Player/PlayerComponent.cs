@@ -48,6 +48,10 @@ public partial class PlayerComponent : CharacterComponent
     [ExportGroup("Camera Pause Seal")]
     [Export(PropertyHint.Range, "0.0,20.0,0.1,suffix:s")] public float camera_pause_seal_default_seconds = 3.0f;
 
+    [ExportGroup("Audio")]
+    [Export(PropertyHint.Range, "0.05,1.0,0.01,suffix:s")] public float footstep_interval_seconds = 0.28f;
+    [Export(PropertyHint.Range, "0.0,600.0,1.0,suffix:px/s")] public float footstep_min_horizontal_speed = 36.0f;
+
     public bool is_dead = false;
     public bool can_pause = true;
 
@@ -68,20 +72,30 @@ public partial class PlayerComponent : CharacterComponent
     private int _windowExpandTemporaryToken;
     private bool _stageIntroLogicLocked = false;
     private bool _introObservationAnimationActive = false;
+    private float _footstepTimer = 0.0f;
+    private float _hitBlinkAlpha = 1.0f;
+    private float _observationSpriteAlpha = 1.0f;
+    private Vector2 _observationProgressBaseScale = Vector2.One;
     private Color _defaultSpriteModulate = Colors.White;
     private Tween? _introObservationTween;
 
     private Sprite2D? _sprite2D;
+    private Sprite2D? _dissolveOverlay;
     private Sprite2D? _errorVfx;
     private Area2D? _attackBox;
     private LaserBeam2D? _playerLaser;
     private ColorRect? _observationProgressBar;
     private Node? _mainViewportVisibility;
     private Control? _offscreenProjection;
+    private CanvasItem? _projectionBorder;
+    private Label? _trackingLabel;
+    private ColorRect? _observationWarningFrame;
     private SubViewport? _projectionViewport;
     private Camera2D? _projectionCamera;
+    private DashComponent? _dashComponent;
     private ShaderMaterial? _errorVfxMaterial;
     private ShaderMaterial? _observationBallMaterial;
+    private ShaderMaterial? _dissolveMaterial;
 
     public override void _Ready()
     {
@@ -92,12 +106,16 @@ public partial class PlayerComponent : CharacterComponent
         health_component = GetNodeOrNull<HealthComponent>("%HealthComponent");
         animation_component = GetNodeOrNull<Node>("%AnimationComponent");
         _sprite2D = GetNodeOrNull<Sprite2D>("%Sprite2D");
+        _dissolveOverlay = GetNodeOrNull<Sprite2D>("%DissolveOverlay");
         _errorVfx = GetNodeOrNull<Sprite2D>("%ErrorVfx");
         _attackBox = GetNodeOrNull<Area2D>("%AttackBox");
         _playerLaser = GetNodeOrNull<LaserBeam2D>("%PlayerLaserBeam");
         _observationProgressBar = GetNodeOrNull<ColorRect>("CanvasLayer/ProgressBar");
+        _observationWarningFrame = GetNodeOrNull<ColorRect>("CanvasLayer/ObservationWarningFrame");
         _mainViewportVisibility = GetNodeOrNull<Node>("%MainViewportVisibility2D");
         _offscreenProjection = GetNodeOrNull<Control>("%OffscreenProjection");
+        _projectionBorder = GetNodeOrNull<CanvasItem>("%ProjectionBorder");
+        _trackingLabel = GetNodeOrNull<Label>("%TrackingLabel");
         _projectionViewport = GetNodeOrNull<SubViewport>("%ProjectionViewport");
         _projectionCamera = GetNodeOrNull<Camera2D>("%ProjectionCamera");
 
@@ -105,12 +123,21 @@ public partial class PlayerComponent : CharacterComponent
         {
             _defaultSpriteModulate = _sprite2D.Modulate;
         }
-
-        var dashComponent = GetComponent<DashComponent>();
-        if (dashComponent != null)
+        if (_dissolveOverlay != null)
         {
-            dashComponent.Connect(DashComponent.SignalName.dash_started, Callable.From<Vector2>(OnDashStart));
-            dashComponent.Connect(DashComponent.SignalName.dash_ended, Callable.From(OnDashEnd));
+            _dissolveMaterial = _dissolveOverlay.Material as ShaderMaterial;
+            _dissolveOverlay.Visible = false;
+        }
+        if (_observationProgressBar != null)
+        {
+            _observationProgressBaseScale = _observationProgressBar.Scale;
+        }
+
+        _dashComponent = GetComponent<DashComponent>();
+        if (_dashComponent != null)
+        {
+            _dashComponent.Connect(DashComponent.SignalName.dash_started, Callable.From<Vector2>(OnDashStart));
+            _dashComponent.Connect(DashComponent.SignalName.dash_ended, Callable.From(OnDashEnd));
         }
 
         if (health_component != null)
@@ -159,6 +186,7 @@ public partial class PlayerComponent : CharacterComponent
         }
 
         base._PhysicsProcess(delta);
+        TickFootstepAudio((float)delta);
         if (!IsOnFloor() && _body_flip_pending)
         {
             _body_flip_pending = false;
@@ -254,12 +282,14 @@ public partial class PlayerComponent : CharacterComponent
 
         if (IsLethalHitbox(hitbox))
         {
+            AudioCues.Play(AudioCue.PlayerHurt);
             health_component?.damage(LethalHitDamage);
             return true;
         }
 
         spend_observation(GetHitboxDamage(hitbox) * 0.15f);
         _hit_invulnerable_timer = hit_invulnerable_seconds;
+        AudioCues.Play(AudioCue.PlayerHurt);
         PlayHitFeedback();
         return true;
     }
@@ -273,6 +303,7 @@ public partial class PlayerComponent : CharacterComponent
 
         if (active)
         {
+            AudioCues.Play(AudioCue.PlayerAttack);
             PlayMeleeAttackAnimation();
         }
     }
@@ -351,6 +382,7 @@ public partial class PlayerComponent : CharacterComponent
         is_dead = true;
         SetPlayerLaserActive(false);
         EndWindowExpand();
+        AudioCues.Play(AudioCue.PlayerDeath);
         freeze();
         EmitSignal(SignalName.died);
     }
@@ -363,12 +395,10 @@ public partial class PlayerComponent : CharacterComponent
             return;
         }
 
-        _sprite2D.Modulate = _sprite2D.Modulate with
-        {
-            A = _hit_invulnerable_timer > 0.0f
-                ? 0.5f + 0.5f * Mathf.Sin(Time.GetTicksMsec() * 0.001f * Mathf.Tau * 10.0f)
-                : 1.0f,
-        };
+        _hitBlinkAlpha = _hit_invulnerable_timer > 0.0f
+            ? 0.5f + 0.5f * Mathf.Sin(Time.GetTicksMsec() * 0.001f * Mathf.Tau * 10.0f)
+            : 1.0f;
+        ApplySpriteAlpha();
     }
 
     private void PlayHitFeedback()
@@ -649,7 +679,11 @@ public partial class PlayerComponent : CharacterComponent
             var instability = 1.0f - _observationValue;
             SetErrorFeedback(max_error_shake_power * instability, max_error_color_rate * instability);
         }
+        UpdateObservationPulse(_observationValue);
+        UpdateObservationWarningFrame(_observationValue);
+        UpdateObservationDissolve(_observationValue);
         UpdateOffscreenProjection();
+        UpdateOffscreenProjectionStyle(_observationValue);
     }
 
     private void SetGameplayComponentsForStageIntro(bool enabled, bool allowAnimation)
@@ -706,6 +740,90 @@ public partial class PlayerComponent : CharacterComponent
         _observationBallMaterial?.SetShaderParameter("progress", Mathf.Clamp(value, 0.0f, DefaultObservationValue));
     }
 
+    private void UpdateObservationPulse(float ratio)
+    {
+        if (_observationProgressBar == null)
+        {
+            return;
+        }
+
+        if (ratio >= 0.3f || _introObservationAnimationActive)
+        {
+            _observationProgressBar.Scale = _observationProgressBaseScale;
+            return;
+        }
+
+        var pulse = 1.0f + 0.05f * Mathf.Sin(Time.GetTicksMsec() * 0.001f * Mathf.Tau * 2.8f);
+        _observationProgressBar.Scale = _observationProgressBaseScale * pulse;
+    }
+
+    private void UpdateObservationWarningFrame(float ratio)
+    {
+        if (_observationWarningFrame == null)
+        {
+            return;
+        }
+
+        var critical = ratio < 0.2f && !_introObservationAnimationActive;
+        _observationWarningFrame.Visible = critical;
+        if (!critical)
+        {
+            return;
+        }
+
+        var alpha = 0.22f + 0.28f * (0.5f + 0.5f * Mathf.Sin(Time.GetTicksMsec() * 0.001f * Mathf.Tau * 5.0f));
+        _observationWarningFrame.Color = new Color(1.0f, 0.08f, 0.0f, alpha);
+    }
+
+    private void UpdateObservationDissolve(float ratio)
+    {
+        _observationSpriteAlpha = Mathf.Lerp(0.4f, 1.0f, ratio);
+        ApplySpriteAlpha();
+
+        if (_dissolveOverlay == null)
+        {
+            return;
+        }
+
+        SyncDissolveOverlay();
+        var active = ratio < 0.3f && !_introObservationAnimationActive;
+        _dissolveOverlay.Visible = active;
+        if (!active)
+        {
+            return;
+        }
+
+        _dissolveOverlay.Modulate = new Color(1.0f, 1.0f, 1.0f, Mathf.Clamp(1.0f - ratio, 0.0f, 0.85f));
+        _dissolveMaterial?.SetShaderParameter("dissolve_amount", Mathf.Clamp(1.0f - ratio / 0.3f, 0.0f, 1.0f));
+    }
+
+    private void SyncDissolveOverlay()
+    {
+        if (_dissolveOverlay == null || _sprite2D == null)
+        {
+            return;
+        }
+
+        _dissolveOverlay.Texture = _sprite2D.Texture;
+        _dissolveOverlay.Frame = _sprite2D.Frame;
+        _dissolveOverlay.Hframes = _sprite2D.Hframes;
+        _dissolveOverlay.Vframes = _sprite2D.Vframes;
+        _dissolveOverlay.FlipH = _sprite2D.FlipH;
+        _dissolveOverlay.FlipV = _sprite2D.FlipV;
+    }
+
+    private void ApplySpriteAlpha()
+    {
+        if (_sprite2D == null)
+        {
+            return;
+        }
+
+        var modulate = _sprite2D.Modulate;
+        modulate.A = _defaultSpriteModulate.A * _observationSpriteAlpha * _hitBlinkAlpha;
+        _sprite2D.Modulate = modulate;
+    }
+
     private void UpdateOffscreenProjection()
     {
         if (_offscreenProjection == null)
@@ -723,6 +841,26 @@ public partial class PlayerComponent : CharacterComponent
         if (_projectionCamera != null)
         {
             _projectionCamera.GlobalPosition = GlobalPosition;
+        }
+    }
+
+    private void UpdateOffscreenProjectionStyle(float ratio)
+    {
+        var danger = 1.0f - Mathf.Clamp((ratio - 0.15f) / 0.35f, 0.0f, 1.0f);
+        var color = new Color(
+            Mathf.Lerp(0.0f, 1.0f, danger),
+            Mathf.Lerp(0.88f, 0.08f, danger),
+            Mathf.Lerp(1.0f, 0.0f, danger),
+            1.0f
+        );
+
+        if (_projectionBorder != null)
+        {
+            _projectionBorder.Modulate = color;
+        }
+        if (_trackingLabel != null)
+        {
+            _trackingLabel.Modulate = color;
         }
     }
 
@@ -977,6 +1115,8 @@ public partial class PlayerComponent : CharacterComponent
 
     private void OnDashStart(Vector2 dashDirection)
     {
+        _footstepTimer = 0.0f;
+        AudioCues.Play(AudioCue.PlayerDash);
         AnchorHeadingToDash(dashDirection);
         canying_component?.Call("set_enable", true);
     }
@@ -985,6 +1125,35 @@ public partial class PlayerComponent : CharacterComponent
     {
         _dash_heading_locked = false;
         canying_component?.Call("set_enable", false);
+    }
+
+    private void TickFootstepAudio(float delta)
+    {
+        if (!ShouldPlayFootstepAudio())
+        {
+            _footstepTimer = 0.0f;
+            return;
+        }
+
+        _footstepTimer -= delta;
+        if (_footstepTimer > 0.0f)
+        {
+            return;
+        }
+
+        AudioCues.PlayFootstepMetal();
+        var speedScale = Mathf.Clamp(Mathf.Abs(Velocity.X) / 220.0f, 0.85f, 1.2f);
+        _footstepTimer = footstep_interval_seconds / speedScale;
+    }
+
+    private bool ShouldPlayFootstepAudio()
+    {
+        return !_stageIntroLogicLocked
+            && !is_dead
+            && !_inputLockedByDialogue
+            && IsOnFloor()
+            && Mathf.Abs(Velocity.X) >= footstep_min_horizontal_speed
+            && _dashComponent?.is_dashing != true;
     }
 
     public override void _update_body_scale()

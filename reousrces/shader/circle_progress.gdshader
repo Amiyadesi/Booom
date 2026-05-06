@@ -10,6 +10,7 @@ uniform float progress : hint_range(0.0, 1.0) = 0.5;
 group_uniforms Color;
 uniform vec4 liquid_color : source_color = vec4(0.2, 0.7, 1.0, 1.0);
 uniform vec4 liquid_back_color : source_color = vec4(0.1, 0.4, 0.7, 1.0);
+uniform vec4 danger_color : source_color = vec4(1.0, 0.239, 0.0, 1.0);
 uniform vec4 rim_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform vec4 bg_color : source_color = vec4(0.0, 0.0, 0.0, 0.2);
 uniform vec4 shine_color : source_color = vec4(1.0, 1.0, 1.0, 0.3);
@@ -57,18 +58,22 @@ void fragment() {
 
     // Composite colors
     vec4 final_color = vec4(0.0);
+    float danger_factor = 1.0 - smoothstep(0.1, 0.4, progress);
+    vec4 front_liquid_color = vec4(mix(liquid_color.rgb, danger_color.rgb, danger_factor), liquid_color.a);
+    vec4 back_liquid_color = vec4(mix(liquid_back_color.rgb, danger_color.rgb * 0.5, danger_factor), liquid_back_color.a);
+    vec4 danger_rim_color = vec4(mix(rim_color.rgb, danger_color.rgb, danger_factor * 0.8), rim_color.a);
     
     // 1. Background inside
     final_color = mix(final_color, bg_color, inner_circle);
     
     // 2. Back liquid
-    final_color = mix(final_color, liquid_back_color, bF);
+    final_color = mix(final_color, back_liquid_color, bF);
     
     // 3. Front liquid (Mix over back liquid)
-    final_color = mix(final_color, liquid_color, fF);
+    final_color = mix(final_color, front_liquid_color, fF);
     
     // 4. Rim
-    final_color = mix(final_color, rim_color, rim_mask);
+    final_color = mix(final_color, danger_rim_color, rim_mask);
     
     // 5. Inner shine
     final_color += shine * shine_color;

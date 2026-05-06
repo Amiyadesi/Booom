@@ -1,0 +1,114 @@
+[gd_scene format=4]
+
+[ext_resource type="Script" path="res://scripts/csharp/Game/Stage/Stage4.cs" id="1_stage4"]
+[ext_resource type="PackedScene" path="res://scenes/StageOrgan/Interactables/Door.tscn" id="2_door"]
+[ext_resource type="PackedScene" path="res://scenes/EntityOrgan/FinalBoss/final_boss.tscn" id="3_final_boss"]
+[ext_resource type="Script" path="res://scripts/csharp/StageOrgan/Interactables/GameDoor.cs" id="4_4kt5n"]
+[ext_resource type="Resource" path="res://addons/dialogue_manager/dialogue_file/stage4.dialogue" id="4_dialogue"]
+[ext_resource type="Texture2D" path="res://assets/LaboratoryTileset.png" id="5_tileset"]
+[ext_resource type="Script" path="res://scripts/csharp/EntityOrgan/FinalBoss/FinalBoss.cs" id="7_v8u0j"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_stage4"]
+texture = ExtResource("5_tileset")
+margins = Vector2i(1, 1)
+separation = Vector2i(1, 1)
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+1:0/0 = 0
+1:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+2:0/0 = 0
+2:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+3:0/0 = 0
+3:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)
+4:15/0 = 0
+5:15/0 = 0
+6:17/0 = 0
+7:18/0 = 0
+
+[sub_resource type="TileSet" id="TileSet_stage4"]
+physics_layer_0/collision_layer = 1
+sources/1 = SubResource("TileSetAtlasSource_stage4")
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_boss_start"]
+size = Vector2(180, 180)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_death_zone"]
+size = Vector2(2200, 80)
+
+[node name="Stage4" type="Node2D" unique_id=1086708988 node_paths=PackedStringArray("doors")]
+script = ExtResource("1_stage4")
+doors = [NodePath("ReturnDoor")]
+dialogue_resource = ExtResource("4_dialogue")
+
+[node name="ReturnDoor" type="Area2D" parent="." unique_id=581133220 instance=ExtResource("2_door")]
+position = Vector2(120, 584)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("4_4kt5n")
+door_id = &"stage4_enter"
+target_stage_id = 3
+target_door_id = &"stage3_end"
+spawn_offset = Vector2(0, -72)
+
+[node name="FinalBossArena" type="Node2D" parent="." unique_id=1785680907]
+
+[node name="TileMapLayer_Background" type="TileMapLayer" parent="FinalBossArena" unique_id=1105624922]
+scale = Vector2(2, 2)
+tile_map_data = PackedByteArray("AAADAAcAAQAEAA8AAAAEAAcAAQAFAA8AAAAFAAcAAQAGABEAAAAKAAgAAQAHABIAAAALAAgAAQAEAA8AAAAMAAgAAQAFAA8AAAASAAYAAQAGABEAAAATAAYAAQAHABIAAAAUAAYAAQAEAA8AAAAaAAkAAQAFAA8AAAAbAAkAAQAGABEAAAAcAAkAAQAHABIAAAAiAAcAAQAEAA8AAAAjAAcAAQAFAA8AAAAkAAcAAQAGABEAAAAGAA0AAQAHABIAAAAHAA0AAQAEAA8AAAANAAwAAQAFAA8AAAAOAAwAAQAGABEAAAAVAA0AAQAHABIAAAAWAA0AAQAEAA8AAAAeAAwAAQAFAA8AAAAfAAwAAQAGABEAAAAgAAwAAQAHABIAAAACABIAAQAEAA8AAAADABIAAQAFAA8AAAAJABEAAQAGABEAAAAKABEAAQAHABIAAAARABIAAQAEAA8AAAASABIAAQAFAA8AAAAYABEAAQAGABEAAAAZABEAAQAHABIAAAAhABIAAQAEAA8AAAAiABIAAQAFAA8AAAA=")
+tile_set = SubResource("TileSet_stage4")
+collision_enabled = false
+
+[node name="TileMapLayer_Terrain" type="TileMapLayer" parent="FinalBossArena" unique_id=280910199]
+scale = Vector2(2, 2)
+tile_map_data = PackedByteArray("AAAAABQAAQAAAAAAAAABABQAAQABAAAAAAACABQAAQACAAAAAAADABQAAQADAAAAAAAEABQAAQAAAAAAAAAFABQAAQABAAAAAAAGABQAAQACAAAAAAAHABQAAQADAAAAAAAIABQAAQAAAAAAAAAJABQAAQABAAAAAAAKABQAAQACAAAAAAALABQAAQADAAAAAAAMABQAAQAAAAAAAAANABQAAQABAAAAAAAOABQAAQACAAAAAAAPABQAAQADAAAAAAAQABQAAQAAAAAAAAARABQAAQABAAAAAAASABQAAQACAAAAAAATABQAAQADAAAAAAAUABQAAQAAAAAAAAAVABQAAQABAAAAAAAWABQAAQACAAAAAAAXABQAAQADAAAAAAAYABQAAQAAAAAAAAAZABQAAQABAAAAAAAaABQAAQACAAAAAAAbABQAAQADAAAAAAAcABQAAQAAAAAAAAAdABQAAQABAAAAAAAeABQAAQACAAAAAAAfABQAAQADAAAAAAAgABQAAQAAAAAAAAAhABQAAQABAAAAAAAiABQAAQACAAAAAAAjABQAAQADAAAAAAAkABQAAQAAAAAAAAAlABQAAQABAAAAAAAmABQAAQACAAAAAAAnABQAAQADAAAAAAAoABQAAQAAAAAAAAAAABMAAQAAAAAAAAAoABMAAQAAAAAAAAAAABIAAQAAAAAAAAAoABIAAQAAAAAAAAAAABEAAQAAAAAAAAAoABEAAQAAAAAAAAAAABAAAQAAAAAAAAAoABAAAQAAAAAAAAAAAA8AAQAAAAAAAAAoAA8AAQAAAAAAAAAAAA4AAQAAAAAAAAAoAA4AAQAAAAAAAAAAAA0AAQAAAAAAAAAoAA0AAQAAAAAAAAAAAAwAAQAAAAAAAAAoAAwAAQAAAAAAAAAAAAsAAQAAAAAAAAAoAAsAAQAAAAAAAAAAAAoAAQAAAAAAAAAoAAoAAQAAAAAAAAAIAA8AAQAAAAAAAAAJAA8AAQABAAAAAAAKAA8AAQACAAAAAAALAA8AAQADAAAAAAAMAA8AAQAAAAAAAAANAA8AAQABAAAAAAAOAA8AAQACAAAAAAAPAA8AAQADAAAAAAAZAA4AAQAAAAAAAAAaAA4AAQABAAAAAAAbAA4AAQACAAAAAAAcAA4AAQADAAAAAAAdAA4AAQAAAAAAAAAeAA4AAQABAAAAAAAfAA4AAQACAAAAAAAgAA4AAQADAAAAAAAQAAsAAQAAAAAAAAARAAsAAQABAAAAAAASAAsAAQACAAAAAAATAAsAAQADAAAAAAAUAAsAAQAAAAAAAAAVAAsAAQABAAAAAAAWAAsAAQACAAAAAAAXAAsAAQADAAAAAAAYAAsAAQAAAAAAAAA=")
+tile_set = SubResource("TileSet_stage4")
+
+[node name="ArenaFloorVisual" type="Polygon2D" parent="FinalBossArena" unique_id=1144353692]
+position = Vector2(640, 640)
+color = Color(0.06, 0.12, 0.14, 1)
+polygon = PackedVector2Array(-620, -18, 620, -18, 620, 18, -620, 18)
+
+[node name="FrameGuideLeft" type="Polygon2D" parent="FinalBossArena" unique_id=2134755944]
+position = Vector2(128, 360)
+color = Color(0, 0.88, 1, 0.25)
+polygon = PackedVector2Array(-8, -240, 8, -240, 8, 240, -8, 240)
+
+[node name="FrameGuideRight" type="Polygon2D" parent="FinalBossArena" unique_id=772085413]
+position = Vector2(1152, 360)
+color = Color(1, 0.24, 0, 0.18)
+polygon = PackedVector2Array(-8, -240, 8, -240, 8, 240, -8, 240)
+
+[node name="FinalBoss" type="Node2D" parent="FinalBossArena" unique_id=201306381 instance=ExtResource("3_final_boss")]
+position = Vector2(1060, 338)
+script = ExtResource("7_v8u0j")
+
+[node name="BossStartTrigger" type="Area2D" parent="FinalBossArena" unique_id=1121682855]
+position = Vector2(680, 520)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FinalBossArena/BossStartTrigger" unique_id=304383658]
+shape = SubResource("RectangleShape2D_boss_start")
+
+[node name="DeathZone" type="Area2D" parent="FinalBossArena" unique_id=1829640698]
+position = Vector2(640, 740)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FinalBossArena/DeathZone" unique_id=1123200955]
+shape = SubResource("RectangleShape2D_death_zone")
+
+[node name="Phase3HintLabel" type="Label" parent="FinalBossArena" unique_id=1404300892]
+visible = false
+offset_left = 430.0
+offset_top = 88.0
+offset_right = 850.0
+offset_bottom = 128.0
+text = "拖动窗口追上它"
+horizontal_alignment = 1
+
+[node name="VictoryBeacon" type="Polygon2D" parent="FinalBossArena" unique_id=1930422000]
+visible = false
+position = Vector2(1180, 548)
+color = Color(0, 0.9, 1, 0.55)
+polygon = PackedVector2Array(0, -52, 40, 0, 0, 52, -40, 0)

@@ -24,6 +24,8 @@ public partial class EyeTeleportPlatform : StaticBody2D
     private EyeObservedState? _observedState;
     private Polygon2D? _visual;
     private Sprite2D? _glow;
+    private PointLight2D? _platformLight;
+    private Tween? _platformLightTween;
     private bool _isTeleporting;
     private Vector2 _baseScale = Vector2.One;
 
@@ -32,10 +34,12 @@ public partial class EyeTeleportPlatform : StaticBody2D
         _observedState = GetNodeOrNull<EyeObservedState>("%EyeObservedState");
         _visual = GetNodeOrNull<Polygon2D>("Visual");
         _glow = GetNodeOrNull<Sprite2D>("Glow");
+        _platformLight = GetNodeOrNull<PointLight2D>("%PlatformLight");
         _baseScale = Scale;
         CollisionLayer |= 64;
         _sync_observed_state();
         SetGlowVisible(false, Colors.White);
+        SetPlatformLight(Colors.Cyan, 0.8f);
 
         if (_visual?.Material is ShaderMaterial material)
         {
@@ -65,6 +69,8 @@ public partial class EyeTeleportPlatform : StaticBody2D
     public async Task play_teleport_animation_async(bool is_appearing)
     {
         _isTeleporting = true;
+        AudioCues.Play(AudioCue.EyePlatformTeleport);
+        SpikePlatformLight();
         var tween = CreateTween();
         tween.SetParallel(true);
         var carriedNodes = _get_carried_nodes();
@@ -138,6 +144,7 @@ public partial class EyeTeleportPlatform : StaticBody2D
     private void OnLaserHitVisualRequested(bool isActive, Color laserColor)
     {
         SetGlowVisible(isActive, laserColor);
+        SetPlatformLight(isActive ? Colors.White : Colors.Cyan, isActive ? 1.25f : 0.8f);
     }
 
     private void SetGlowVisible(bool isVisible, Color color)
@@ -150,5 +157,29 @@ public partial class EyeTeleportPlatform : StaticBody2D
         _glow.Visible = isVisible;
         _glow.Modulate = new Color(color.R, color.G, color.B, isVisible ? 0.72f : 0.0f);
         _glow.SelfModulate = _glow.Modulate;
+    }
+
+    private void SpikePlatformLight()
+    {
+        if (_platformLight == null)
+        {
+            return;
+        }
+
+        _platformLightTween?.Kill();
+        _platformLightTween = CreateTween();
+        _platformLightTween.TweenProperty(_platformLight, "energy", 2.0f, 0.08f);
+        _platformLightTween.TweenProperty(_platformLight, "energy", 0.8f, 0.16f);
+    }
+
+    private void SetPlatformLight(Color color, float energy)
+    {
+        if (_platformLight == null)
+        {
+            return;
+        }
+
+        _platformLight.Color = color;
+        _platformLight.Energy = energy;
     }
 }

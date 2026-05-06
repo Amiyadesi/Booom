@@ -2,12 +2,18 @@
 
 [ext_resource type="Script" path="res://scripts/csharp/EntityOrgan/FinalBoss/FinalBoss.cs" id="1_script"]
 [ext_resource type="Script" uid="uid://chrvhstr7hu8" path="res://scripts/csharp/ComponentOrgan/Combat/Hurtbox2D.cs" id="2_hurtbox"]
+[ext_resource type="Script" uid="uid://dp66ds17cm8so" path="res://scenes/CoreOrgan/Visibility/main_viewport_polygon_visibility_2d.gd" id="3_visibility"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_hurtbox"]
 radius = 72.0
 
 [node name="FinalBoss" type="Node2D" unique_id=1524104139]
 script = ExtResource("1_script")
+
+[node name="MainViewportVisibility" type="Node2D" parent="." unique_id=1683585574]
+unique_name_in_owner = true
+script = ExtResource("3_visibility")
+polygon = PackedVector2Array(0, -100, 68, -82, 100, -16, 82, 62, 20, 102, -58, 78, -104, 10, -78, -68)
 
 [node name="Body" type="Node2D" parent="." unique_id=159914160]
 
@@ -20,6 +26,8 @@ polygon = PackedVector2Array(0, -80, 52, -58, 80, 0, 48, 60, 0, 82, -52, 58, -82
 [node name="Core" type="Polygon2D" parent="Body/Visuals" unique_id=1232976207]
 color = Color(0.08, 0.95, 1, 0.95)
 polygon = PackedVector2Array(0, -28, 24, 0, 0, 28, -24, 0)
+
+[node name="BulletSpawner" type="Node2D" parent="." unique_id=889364700]
 
 [node name="Hurtbox" type="Area2D" parent="." unique_id=747903343]
 collision_layer = 16

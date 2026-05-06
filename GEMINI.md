@@ -33,6 +33,11 @@ This is a meta-narrative platformer developed in Godot 4.6 (Forward Plus). The c
     - Player has a brief invulnerability period and blink effect after being hit.
     - **Laser System:** Controlled via shader parameters (`thickness`, `progress`, `color`) for smooth digital visuals and physics-aligned collisions.
     - Stage2 laser starts locked; `LaserUnlockPickup` sets `PlayerModule.custom["laser_unlocked"]` and `PlayerComponent.can_laser`.
+- **Audio System (2026-05-06):**
+    - `AudioCues.cs` is the only gameplay audio registry. New one-shot cues cover dash, melee, hurt, death, eye teleport, window resize/align, checkpoint, and Phase3 flash.
+    - Sustained sounds use code-owned keyed loops only: `StartLoop/StopLoop` listens for `Finished` and restarts while the key remains active. Do not enable import-time loop flags for these assets.
+    - Metal footsteps use four variants under `assets/sfx/player/footsteps/` with pitch jitter via `AudioCues.PlayFootstepMetal()`.
+    - BGM uses `MusicCue`, `PlayBgm`, and `CrossfadeBgm`; ambient lab hum and pressure drone use keyed loops rather than imported loop mode.
 - **Stage2 Systems (2026-05-04):**
     - `stage2.tscn` is an authored floating-platform greybox with a visible bottom `LaserDeathZone`, laser unlock pickup, two checkpoints, eye-platform sections, polygon crystals, and a Boss arena entrance.
     - Stage2 laser memory dialogue is owned by `LaserUnlockPickup.dialogue_title = "stage2_t02_laser_memory"`; `Stage2.cs` must not request that dialogue a second time.
@@ -44,6 +49,15 @@ This is a meta-narrative platformer developed in Godot 4.6 (Forward Plus). The c
     - Window expansion unlock persists to `LevelModule` stage 3 state and `PlayerModule.custom["window_expand_unlocked"]`; held-F expansion uses `WindowBoundsManager.begin_temporary_edges/end_temporary_edges` and must not persist temporary window size.
     - Laser hits on eye platforms always request a sequential teleport/recycle; do not reintroduce laser stasis/fixed-platform behavior.
     - The Stage3 return door targets Stage2 `stage2_end`; the Stage3 end door is `Stage4Door` (`stage3_end -> stage4_enter`).
+- **Stage4 / Final Boss Systems (2026-05-06):**
+    - `stage4.tscn` / `Stage4.cs` are a first playable greybox with a TileMapLayer arena, return door, boss start trigger, Phase3 hint label, and victory beacon.
+    - `FinalBoss.cs` is the authoritative initial implementation. It takes passive damage while `MainViewportVisibility` is PARTIAL/FULL, regenerates while NONE, switches at 70% and 35% health, and restores temporary window edges on defeat.
+    - Phase2 calls the existing `WindowBoundsManager.begin_temporary_edges/end_temporary_edges`; Phase3 asks Stage4 to detach camera follow, enable OS-window dragging, show the hint, and crossfade to chase BGM.
+- **Visual Polish (2026-05-06):**
+    - Observation sphere shader shifts from cyan to red below low fill values; `PlayerComponent` pulses the HUD sphere and flashes a warning frame below 20%.
+    - Low observation makes the player sprite fade and shows a dissolve overlay using `assets/shader/player_dissolve.gdshader`.
+    - `Game.tscn` has a `WindowVignette` overlay controlled by `Game.set_window_vignette_strength` / `PulseWindowVignette`.
+    - Eye teleport platforms include a cyan `PlatformLight` that spikes on teleport and turns white during laser-hit visual state.
 - **Save System:** Uses `addons/enhance_save_system` with custom modules:
     - `LevelModule`: Level-specific state storage (`levels[id].state`).
     - `PlayerModule`: Player position and stats.
@@ -75,5 +89,9 @@ Tests are run using the Godot console executable in headless mode.
 - `scripts/csharp/EntityOrgan/Player/PlayerComponent.cs`: Main player controller.
 - `scripts/csharp/Game/Stage/Stage2.cs`: Stage2 setup, laser pickup wiring, and Phase3 respawn provider registration.
 - `scripts/csharp/Game/Stage/Stage3.cs`: Stage3 window-expansion unlock and one-shot dialogue wiring.
+- `scripts/csharp/Game/Stage/Stage4.cs`: Stage4 first playable FinalBoss arena and Phase3 camera-detach orchestration.
+- `scripts/csharp/EntityOrgan/FinalBoss/FinalBoss.cs`: FinalBoss three-phase visibility, regen, window tug, and defeat logic.
+- `scripts/csharp/CoreOrgan/Audio/AudioCues.cs`: Audio registry, keyed loop authority, footstep variants, and BGM crossfade API.
 - `tests/test_stage3_window_expand_contract.gd`: Contract for the Stage3 four-puzzle window greybox.
+- `tests/test_audio_cues_contract.gd`, `tests/test_visual_polish_contract.gd`, `tests/test_stage4_final_boss_contract.gd`: Contracts for this audio/visual/FinalBoss pass.
 - `tests/test_eye_laser_teleport_runtime.gd` and `tests/test_window_puzzle_components_runtime.gd`: Runtime coverage for laser-forced eye teleports and Stage3 window puzzle components.

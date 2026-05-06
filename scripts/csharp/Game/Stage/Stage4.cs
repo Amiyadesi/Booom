@@ -1,0 +1,199 @@
+using Godot;
+
+[GlobalClass]
+public partial class Stage4 : BaseStage
+{
+    private const int StageLevelId = 4;
+    private const string T01Arrival = "stage4_t01_arrival";
+    private const string T02BossAwake = "stage4_t02_boss_awake";
+    private const string T03WindowTug = "stage4_t03_window_tug";
+    private const string T04CameraDetach = "stage4_t04_camera_detach";
+    private const string T05BossDefeated = "stage4_t05_boss_defeated";
+
+    private FinalBoss? _finalBoss;
+    private Area2D? _bossStartTrigger;
+    private Label? _phase3HintLabel;
+    private Node? _victoryBeacon;
+    private Node? _phantomCamera2D;
+    private bool _bossAwake;
+    private bool _phase3Detached;
+    private Variant _previousWindowUnresizable;
+
+    public override void _Ready()
+    {
+        AddToGroup("stage4");
+        _finalBoss = GetNodeOrNull<FinalBoss>("FinalBossArena/FinalBoss");
+        _bossStartTrigger = GetNodeOrNull<Area2D>("FinalBossArena/BossStartTrigger");
+        _phase3HintLabel = GetNodeOrNull<Label>("FinalBossArena/Phase3HintLabel");
+        _victoryBeacon = GetNodeOrNull<Node>("FinalBossArena/VictoryBeacon");
+        _phantomCamera2D = FindChild("PhantomCamera2D", true, false);
+
+        if (_finalBoss != null)
+        {
+            _finalBoss.ProcessMode = ProcessModeEnum.Disabled;
+            _finalBoss.Connect("phase_changed", Callable.From<string>(OnFinalBossPhaseChanged));
+            _finalBoss.Connect("defeated", Callable.From(OnFinalBossDefeated));
+        }
+        if (_bossStartTrigger != null)
+        {
+            _bossStartTrigger.BodyEntered += OnBossStartTriggerEntered;
+        }
+        if (_phase3HintLabel != null)
+        {
+            _phase3HintLabel.Visible = false;
+        }
+        if (_victoryBeacon is CanvasItem victoryCanvas)
+        {
+            victoryCanvas.Visible = false;
+        }
+    }
+
+    public override void enter(StringName spawnDoorId, bool restoreSavedPosition)
+    {
+        base.enter(spawnDoorId, restoreSavedPosition);
+        if (_phantomCamera2D != null && player != null)
+        {
+            _phantomCamera2D.Set("follow_target", player);
+        }
+
+        AudioCues.CrossfadeBgm(MusicCue.FinalBoss, 1.0f);
+        CallDeferred(nameof(request_stage4_arrival_dialogue));
+    }
+
+    public override void exit()
+    {
+        restore_phase3_camera_detach();
+        base.exit();
+    }
+
+    public void request_stage4_arrival_dialogue()
+    {
+        RequestStage4DialogueOnce(T01Arrival);
+    }
+
+    public void trigger_phase3_camera_detach()
+    {
+        if (_phase3Detached)
+        {
+            return;
+        }
+
+        _phase3Detached = true;
+        var game = GetTree().GetFirstNodeInGroup("game");
+        if (game != null && game.HasMethod("force_camera_pause"))
+        {
+            game.Call("force_camera_pause", true);
+        }
+        if (_phantomCamera2D != null)
+        {
+            _phantomCamera2D.Set("follow_mode", 0);
+        }
+
+        var window = GetWindow();
+        _previousWindowUnresizable = window.Get("unresizable");
+        window.Set("unresizable", false);
+        if (_phase3HintLabel != null)
+        {
+            _phase3HintLabel.Visible = true;
+        }
+
+        AudioCues.CrossfadeBgm(MusicCue.Chase, 0.8f);
+        RequestStage4DialogueOnce(T04CameraDetach);
+    }
+
+    public void restore_phase3_camera_detach()
+    {
+        if (!_phase3Detached)
+        {
+            return;
+        }
+
+        _phase3Detached = false;
+        var game = GetTree().GetFirstNodeInGroup("game");
+        if (game != null && game.HasMethod("force_camera_pause"))
+        {
+            game.Call("force_camera_pause", false);
+        }
+        if (_phantomCamera2D != null && player != null)
+        {
+            _phantomCamera2D.Set("follow_target", player);
+        }
+        var window = GetWindow();
+        if (_previousWindowUnresizable.VariantType != Variant.Type.Nil)
+        {
+            window.Set("unresizable", _previousWindowUnresizable);
+        }
+        if (_phase3HintLabel != null)
+        {
+            _phase3HintLabel.Visible = false;
+        }
+    }
+
+    private void OnBossStartTriggerEntered(Node2D body)
+    {
+        if (_bossAwake || !BodyIsPlayer(body))
+        {
+            return;
+        }
+
+        _bossAwake = true;
+        _bossStartTrigger?.SetDeferred(Area2D.PropertyName.Monitoring, false);
+        if (_finalBoss != null)
+        {
+            _finalBoss.ProcessMode = ProcessModeEnum.Inherit;
+        }
+        AudioCues.CrossfadeBgm(MusicCue.FinalBoss, 0.8f);
+        RequestStage4DialogueOnce(T02BossAwake);
+    }
+
+    private void OnFinalBossPhaseChanged(string phase)
+    {
+        if (phase == "window_tug")
+        {
+            RequestStage4DialogueOnce(T03WindowTug);
+        }
+    }
+
+    private void OnFinalBossDefeated()
+    {
+        restore_phase3_camera_detach();
+        AudioCues.CrossfadeBgm(MusicCue.Stage, 1.0f);
+        if (_victoryBeacon is CanvasItem victoryCanvas)
+        {
+            victoryCanvas.Visible = true;
+        }
+        RequestStage4DialogueOnce(T05BossDefeated);
+    }
+
+    private bool RequestStage4DialogueOnce(string title)
+    {
+        if (HasDialogueSeen(title) || dialogue_resource == null)
+        {
+            return false;
+        }
+
+        SetStageFlag(DialogueSeenFlag(title), true);
+        EmitSignal(SignalName.dialogue_requested, dialogue_resource, title);
+        return true;
+    }
+
+    private bool HasDialogueSeen(string title) => GetStageFlag(DialogueSeenFlag(title), false).AsBool();
+    private static StringName DialogueSeenFlag(string title) => new($"dialogue_seen_{title}");
+
+    private Variant GetStageFlag(StringName flag, Variant defaultValue)
+    {
+        return GdAccess.LevelModule != null
+            ? GdAccess.LevelModule.Call("get_stage_flag", StageLevelId, flag, defaultValue)
+            : defaultValue;
+    }
+
+    private void SetStageFlag(StringName flag, Variant value)
+    {
+        GdAccess.LevelModule?.Call("set_stage_flag", StageLevelId, flag, value);
+    }
+
+    private bool BodyIsPlayer(Node body)
+    {
+        return body == player || body.IsInGroup("player") || body.Name == "PlayerComponent";
+    }
+}

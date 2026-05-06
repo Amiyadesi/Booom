@@ -33,6 +33,9 @@ public partial class Game : Node2D
     private Node? _modularBalloon;
     private WindowBoundsManager? _windowBoundsManager;
     private ColorRect? _ctr;
+    private ColorRect? _windowVignette;
+    private ShaderMaterial? _windowVignetteMaterial;
+    private Tween? _windowVignetteTween;
     private string _activeStageDialogueTitle = "";
     private Resource? _queuedStageDialogueResource;
     private string _queuedStageDialogueTitle = "";
@@ -60,6 +63,9 @@ public partial class Game : Node2D
         _modularBalloon = GetNode<Node>("ModularBalloon");
         _windowBoundsManager = GetNode<WindowBoundsManager>("WindowBoundsManager");
         _ctr = GetNode<ColorRect>("%CTR");
+        _windowVignette = GetNodeOrNull<ColorRect>("%WindowVignette");
+        _windowVignetteMaterial = _windowVignette?.Material as ShaderMaterial;
+        set_window_vignette_strength(0.3);
         _shouldPlayGameEntryDialogue = !start_with_menu;
         var tween = CreateTween();
         tween.TweenProperty(_ctr.Material, "shader_parameter/alpha", 0.0, 0.3);
@@ -434,7 +440,7 @@ public partial class Game : Node2D
         if (paused)
         {
             _gameCamera.ProcessMode = ProcessModeEnum.Disabled;
-            AudioCues.StartLoop(AudioCue.PlayerCameraStop, AudioCues.PlayerCameraPauseLoopKey, "", CameraPauseAudioFadeSeconds);
+            AudioCues.StartLoop(AudioCue.PlayerCameraPauseLoop, AudioCues.PlayerCameraPauseLoopKey, "", CameraPauseAudioFadeSeconds);
             tween.TweenProperty(_ctr.Material, "shader_parameter/alpha", 1.0, 0.3);
         }
         else
@@ -443,6 +449,24 @@ public partial class Game : Node2D
             AudioCues.StopLoop(AudioCues.PlayerCameraPauseLoopKey, CameraPauseAudioFadeSeconds);
             tween.TweenProperty(_ctr.Material, "shader_parameter/alpha", 0.0, 0.3);
         }
+    }
+
+    public void set_window_vignette_strength(double strength)
+    {
+        _windowVignetteMaterial?.SetShaderParameter("strength", Mathf.Clamp((float)strength, 0.0f, 1.0f));
+    }
+
+    public void PulseWindowVignette(double targetStrength = 0.7, double duration = 0.3, double releaseDuration = 0.5)
+    {
+        if (_windowVignetteMaterial == null)
+        {
+            return;
+        }
+
+        _windowVignetteTween?.Kill();
+        _windowVignetteTween = CreateTween();
+        _windowVignetteTween.TweenProperty(_windowVignetteMaterial, "shader_parameter/strength", Mathf.Clamp((float)targetStrength, 0.0f, 1.0f), duration);
+        _windowVignetteTween.TweenProperty(_windowVignetteMaterial, "shader_parameter/strength", 0.3f, releaseDuration);
     }
 
     public void seal_camera_pause(double seconds)

@@ -19,6 +19,8 @@
 [ext_resource type="Script" uid="uid://chrvhstr7hu8" path="res://scripts/csharp/ComponentOrgan/Combat/Hurtbox2D.cs" id="15_hurtbox"]
 [ext_resource type="PackedScene" uid="uid://dogsc4rbmfvjk" path="res://scenes/ComponentOrgan/Combat/laser_beam_2d.tscn" id="16_laser"]
 [ext_resource type="Shader" uid="uid://bdrnee5253sy7" path="res://reousrces/shader/circle_progress.gdshader" id="18_24xkf"]
+[ext_resource type="FontFile" path="res://assets/ZhengGeDianHei-16.ttf" id="19_tracking_font"]
+[ext_resource type="Shader" path="res://assets/shader/player_dissolve.gdshader" id="20_dissolve"]
 
 [sub_resource type="Gradient" id="Gradient_player_light"]
 colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
@@ -552,6 +554,7 @@ shader = ExtResource("18_24xkf")
 shader_parameter/progress = 1.0
 shader_parameter/liquid_color = Color(0.88453954, 0.68676984, 0.11409374, 1)
 shader_parameter/liquid_back_color = Color(0.5584466, 0.33672157, 0.13679817, 1)
+shader_parameter/danger_color = Color(1, 0.239, 0, 1)
 shader_parameter/rim_color = Color(0.81002206, 0.5170413, 0.10091429, 1)
 shader_parameter/bg_color = Color(0.9564906, 0.8394315, 0.47768444, 0.2)
 shader_parameter/shine_color = Color(1, 1, 1, 1)
@@ -560,6 +563,28 @@ shader_parameter/wave_amplitude = 0.05
 shader_parameter/wave_frequency = 2.0
 shader_parameter/rim_thickness = 0.1
 shader_parameter/circle_radius = 0.85
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_dissolve"]
+frequency = 0.085
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_dissolve"]
+width = 128
+height = 128
+noise = SubResource("FastNoiseLite_dissolve")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dissolve"]
+shader = ExtResource("20_dissolve")
+shader_parameter/dissolve_amount = 0.0
+shader_parameter/noise_texture = SubResource("NoiseTexture2D_dissolve")
+shader_parameter/edge_color = Color(0, 0.9, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_projection"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0, 0.88, 1, 0.95)
 
 [node name="PlayerComponent" type="CharacterBody2D" unique_id=289685672]
 collision_layer = 2
@@ -580,6 +605,16 @@ texture_scale = 0.58
 
 [node name="Sprite2D" type="Sprite2D" parent="Body" unique_id=309574445]
 unique_name_in_owner = true
+position = Vector2(-2, -30.000002)
+scale = Vector2(1.5, 1.5)
+texture = ExtResource("2_rnxpx")
+hframes = 7
+vframes = 7
+
+[node name="DissolveOverlay" type="Sprite2D" parent="Body" unique_id=1546028311]
+unique_name_in_owner = true
+visible = false
+material = SubResource("ShaderMaterial_dissolve")
 position = Vector2(-2, -30.000002)
 scale = Vector2(1.5, 1.5)
 texture = ExtResource("2_rnxpx")
@@ -716,6 +751,20 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
+[node name="ObservationWarningFrame" type="ColorRect" parent="CanvasLayer" unique_id=1834991067]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 56.0
+offset_top = 4.0
+offset_right = -490.0
+offset_bottom = -664.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 0.08, 0, 0.25)
+
 [node name="MainViewportVisibility2D" type="Node2D" parent="." unique_id=1090584658]
 unique_name_in_owner = true
 script = ExtResource("13_visibility")
@@ -744,5 +793,26 @@ render_target_update_mode = 0
 
 [node name="ProjectionCamera" type="Camera2D" parent="CanvasLayer2/OffscreenProjection/ProjectionViewport" unique_id=1185486100]
 unique_name_in_owner = true
+
+[node name="ProjectionBorder" type="Panel" parent="CanvasLayer2/OffscreenProjection" unique_id=1613906032]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_projection")
+
+[node name="TrackingLabel" type="Label" parent="CanvasLayer2/OffscreenProjection" unique_id=891828526]
+unique_name_in_owner = true
+offset_left = 6.0
+offset_top = 4.0
+offset_right = 96.0
+offset_bottom = 24.0
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("19_tracking_font")
+theme_override_font_sizes/font_size = 12
+text = "[TRACKING]"
 
 [editable path="PlayerLaserBeam"]

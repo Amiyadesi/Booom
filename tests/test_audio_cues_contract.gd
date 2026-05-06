@@ -13,7 +13,13 @@ const REQUIRED_CUES := [
 	"PlayerLaserShot",
 	"PlayerLaserShutdown",
 	"PlayerLaserLoop",
-	"PlayerCameraStop",
+	"PlayerCameraPauseLoop",
+	"PlayerFootstepMetal01",
+	"PlayerFootstepMetal02",
+	"PlayerFootstepMetal03",
+	"PlayerFootstepMetal04",
+	"LabAmbientLoop",
+	"SqueezePressureLoop",
 	"BossAppear",
 	"BossPreAttack",
 	"BossDash",
@@ -28,6 +34,12 @@ const REQUIRED_AUDIO_PATHS := [
 	"res://assets/sfx/player_laser_shotdown.wav",
 	"res://assets/sfx/laser_loop.wav",
 	"res://assets/sfx/player_camera_stop.wav",
+	"res://assets/sfx/player/footsteps/metal_step_01.wav",
+	"res://assets/sfx/player/footsteps/metal_step_02.wav",
+	"res://assets/sfx/player/footsteps/metal_step_03.wav",
+	"res://assets/sfx/player/footsteps/metal_step_04.wav",
+	"res://assets/sfx/ambient/lab_ambient_loop.wav",
+	"res://assets/sfx/ambient/squeeze_pressure.wav",
 	"res://assets/sfx/polygon_boss/boss_appear.wav",
 	"res://assets/sfx/polygon_boss/pre_attack.wav",
 	"res://assets/sfx/polygon_boss/boss_dash.wav",
@@ -61,16 +73,20 @@ func _test_audio_cues_source_contract(failures: Array[String]) -> void:
 		_expect(source.contains(cue), failures, "AudioCues should declare cue %s." % cue)
 	_expect(source.contains("StartLoop"), failures, "AudioCues should expose StartLoop for sustained sounds.")
 	_expect(source.contains("StopLoop"), failures, "AudioCues should expose StopLoop for sustained sounds.")
+	_expect(source.contains("IsLoopPlaying"), failures, "AudioCues should expose IsLoopPlaying for keyed sustained sounds.")
+	_expect(source.contains("PlayFootstepMetal"), failures, "AudioCues should expose a randomized metal footstep helper.")
+	_expect(source.contains("MusicCue") and source.contains("CrossfadeBgm"), failures, "AudioCues should expose BGM cues and crossfade helpers.")
 	_expect(source.contains("PlayerCameraPauseLoopKey"), failures, "AudioCues should name the sustained camera pause loop.")
-	_expect(source.contains("AudioStreamWav") and source.contains("LoopMode"), failures, "AudioCues should force wav loop streams to loop for sustained cues.")
+	_expect(not source.contains("LoopMode"), failures, "AudioCues should not rely on import/resource loop flags; code controls sustained cue restart.")
 	_expect(source.contains("player.Finished") and source.contains("LoopPlayers.TryGetValue(key"), failures, "AudioCues should restart sustained loop players if the imported stream still finishes once.")
 	_expect(source.contains("fadeInSeconds") and source.contains("fadeOutSeconds"), failures, "AudioCues loop helpers should support fade in/out.")
 	_expect(source.contains("NathanHoad.SoundManager"), failures, "AudioCues should use the existing C# SoundManager backend.")
 	var game_source := _read_text(GAME_PATH)
 	var player_source := _read_text(PLAYER_COMPONENT_PATH)
-	_expect(game_source.contains("PlayerCameraPauseLoopKey") and game_source.contains("force_camera_pause"), failures, "Game should start/stop the camera pause loop from the actual camera pause state.")
+	_expect(game_source.contains("PlayerCameraPauseLoop") and game_source.contains("PlayerCameraPauseLoopKey") and game_source.contains("force_camera_pause"), failures, "Game should start/stop the camera pause loop from the actual camera pause state.")
 	_expect(player_source.contains("AudioCues.StartLoop(AudioCue.PlayerLaserLoop, AudioCues.PlayerLaserLoopKey);"), failures, "PlayerComponent should keep the laser loop alive while the laser input is held.")
-	_expect(not player_source.contains("AudioCues.Play(AudioCue.PlayerCameraStop)"), failures, "PlayerComponent should not one-shot the pause sound before Game knows whether Q paused or unpaused the camera.")
+	_expect(player_source.contains("TickFootstepAudio") and player_source.contains("AudioCues.PlayFootstepMetal"), failures, "PlayerComponent should trigger metal footsteps from grounded movement.")
+	_expect(not player_source.contains("AudioCues.Play(AudioCue.PlayerCamera"), failures, "PlayerComponent should not one-shot the camera pause sound before Game knows whether Q paused or unpaused the camera.")
 
 
 func _test_polygon_boss_audio_hooks_contract(failures: Array[String]) -> void:

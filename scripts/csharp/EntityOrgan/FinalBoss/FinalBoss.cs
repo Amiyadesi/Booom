@@ -5,67 +5,60 @@ using Godot.Collections;
 [GlobalClass]
 public partial class FinalBoss : Node2D
 {
-    [Signal]
-    public delegate void health_changedEventHandler(int current, int max);
+    [Signal] public delegate void health_changedEventHandler(int current, int max);
+    [Signal] public delegate void phase_changedEventHandler(string phase);
+    [Signal] public delegate void defeatedEventHandler();
 
-    [Signal]
-    public delegate void phase_changedEventHandler(string phase);
+    private const string PhaseEdgeEscape = "edge_escape";
+    private const string PhaseWindowTug = "window_tug";
+    private const string PhaseCameraDetach = "camera_detach";
+    private const float Phase2HealthRatio = 0.70f;
+    private const float Phase3HealthRatio = 0.35f;
+    private const int VisibilityStateNone = 0;
+    private const int VisibilityStatePartial = 1;
+    private const int VisibilityStateFull = 2;
 
-    [Signal]
-    public delegate void defeatedEventHandler();
-
-    [Export]
-    public int max_health = 200;
-
-    [Export]
-    public StringName window_id = new("game");
-
-    [Export]
-    public double ui_deception_interval = 2.6;
-
-    [Export]
-    public double window_attack_interval = 3.2;
-
-    [Export]
-    public Vector2I window_shift_offset = new(180, -64);
-
-    [Export]
-    public Dictionary crush_edges = new()
+    [Export] public int max_health = 240;
+    [Export] public StringName window_id = new("game");
+    [Export] public float visible_damage_per_second = 10.0f;
+    [Export] public float offscreen_regen_per_second = 5.0f;
+    [Export] public float edge_escape_speed = 86.0f;
+    [Export] public float window_tug_speed = 126.0f;
+    [Export] public float camera_detach_speed = 158.0f;
+    [Export] public double window_tug_interval = 3.1;
+    [Export] public double window_tug_hold_seconds = 0.8;
+    [Export] public double window_tug_duration = 0.26;
+    [Export] public Dictionary window_tug_edges = new()
     {
-        ["left"] = -96,
-        ["top"] = -48,
-        ["right"] = -96,
+        ["left"] = -120,
+        ["top"] = -72,
+        ["right"] = -120,
         ["bottom"] = -72,
     };
 
-    [Export]
-    public double crush_duration = 0.28;
-
-    [Export]
-    public double crush_hold_seconds = 0.65;
-
-    [Export]
-    public int teaser_window_count = 3;
-
     public int current_health;
 
-    private StringName _phase = new("ui");
-    private CanvasLayer? _fakeUiLayer;
-    private int _shiftSign = 1;
-    private int _activeCrushToken;
+    private string _phase = PhaseEdgeEscape;
     private bool _defeated;
-    private double _tellTimer;
     private double _attackTimer;
-    private int _attackIndex;
+    private int _activeTugToken;
+    private bool _tugRunning;
+    private float _visibleDamageAccumulator;
+    private float _offscreenRegenAccumulator;
+    private Node? _mainViewportVisibility;
+    private Polygon2D? _outerRing;
+    private Polygon2D? _core;
+    private Vector2 _edgeOrbitDirection = Vector2.Right;
 
     public override void _Ready()
     {
         current_health = max_health;
-        _tellTimer = 0.0;
-        _attackTimer = 0.0;
+        _mainViewportVisibility = GetNodeOrNull<Node>("%MainViewportVisibility");
+        _outerRing = GetNodeOrNull<Polygon2D>("Body/Visuals/OuterRing");
+        _core = GetNodeOrNull<Polygon2D>("Body/Visuals/Core");
+        _attackTimer = window_tug_interval;
         EmitSignal(SignalName.health_changed, current_health, max_health);
-        EmitSignal(SignalName.phase_changed, _phase.ToString());
-        perform_ui_deception();
+        EmitSignal(SignalName.phase_changed, _phase);
     }
 
     public override void _PhysicsProcess(double delta)
@@ -75,45 +68,35 @@ public partial class FinalBoss : Node2D
             return;
         }
 
-        if (_phase == new StringName("ui"))
+        var visible = IsVisibleToMainViewport();
+        if (visible)
         {
-            _tellTimer -= delta;
-            if (_tellTimer <= 0.0)
-            {
-                perform_ui_deception();
-                _tellTimer = ui_deception_interval;
-            }
-
-            return;
-        }
-
-        _attackTimer -= delta;
-        if (_attackTimer > 0.0)
-        {
-            return;
-        }
-
-        if (_attackIndex % 2 == 0)
-        {
-            perform_window_crush();
+            ApplyPassiveDamage((float)delta);
         }
         else
         {
-            perform_window_shift();
+            ApplyOffscreenRegen((float)delta);
         }
 
-        _attackIndex += 1;
-        _attackTimer = window_attack_interval;
+        if (_phase == PhaseEdgeEscape)
+        {
+            perform_edge_escape((float)delta);
+        }
+        else if (_phase == PhaseWindowTug)
+        {
+            perform_window_tug((float)delta);
+        }
+        else if (_phase == PhaseCameraDetach)
+        {
+            perform_camera_detach_chase((float)delta);
+        }
+
+        UpdateVisualState(visible);
     }
 
     public bool receive_hit(Area2D? hitbox)
     {
-        if (_defeated)
-        {
-            return false;
-        }
-
-        if (hitbox != null && hitbox.HasMethod("get_team") && hitbox.Call("get_team").AsStringName() != new StringName("player"))
+        if (_defeated || !IsVisibleToMainViewport())
         {
             return false;
         }
@@ -125,7 +108,7 @@ public partial class FinalBoss : Node2D
 
     public void take_damage(int amount)
     {
-        if (_defeated)
+        if (_defeated || amount <= 0)
         {
             return;
         }
@@ -138,136 +121,171 @@ public partial class FinalBoss : Node2D
             return;
         }
 
-        if (current_health <= (int)(max_health * 0.67) && _phase == new StringName("ui"))
+        UpdatePhaseFromHealth();
+    }
+
+    public string get_current_phase() => _phase;
+    public bool is_defeated() => _defeated;
+
+    public void perform_edge_escape(float delta)
+    {
+        var player = GetTree()?.GetFirstNodeInGroup("player") as Node2D;
+        var away = player == null ? _edgeOrbitDirection : (GlobalPosition - player.GlobalPosition).Normalized();
+        if (away == Vector2.Zero)
         {
-            _change_phase(new StringName("window"));
+            away = _edgeOrbitDirection;
         }
+
+        _edgeOrbitDirection = _edgeOrbitDirection.Rotated(delta * 0.7f).Normalized();
+        GlobalPosition += (away * 0.7f + _edgeOrbitDirection * 0.3f).Normalized() * edge_escape_speed * delta;
     }
 
-    public void perform_ui_deception()
+    public async void perform_window_tug(float delta = 0.0f)
     {
-        spawn_fake_error("Boundary access violation", new Vector2(320.0f + GD.Randf() * 420.0f, 110.0f + GD.Randf() * 220.0f));
-        var controller = _resolve_window_controller();
-        controller?.shake(new Vector2I(10, 0), 0.16, 2);
-    }
-
-    public void spawn_fake_error(string message, Vector2 pos)
-    {
-        var layer = _ensure_fake_ui_layer();
-        var panel = new PanelContainer
+        GlobalPosition += _edgeOrbitDirection.Rotated(0.35f).Normalized() * window_tug_speed * delta;
+        _attackTimer -= delta;
+        if (_attackTimer > 0.0)
         {
-            Position = pos,
-            CustomMinimumSize = new Vector2(280.0f, 86.0f),
-            Modulate = new Color(1, 1, 1, 0),
-        };
+            return;
+        }
 
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(0.05f, 0.05f, 0.06f, 0.92f),
-            BorderColor = new Color(0.92f, 0.15f, 0.08f, 0.95f),
-        };
-        style.SetBorderWidthAll(2);
-        panel.AddThemeStyleboxOverride("panel", style);
-
-        var label = new Label
-        {
-            Text = $"ERROR\n{message}",
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
-        };
-        label.AddThemeColorOverride("font_color", new Color(1.0f, 0.86f, 0.72f));
-        panel.AddChild(label);
-        layer.AddChild(panel);
-
-        var tween = CreateTween();
-        tween.TweenProperty(panel, "modulate:a", 1.0, 0.08);
-        tween.TweenInterval(1.15);
-        tween.TweenProperty(panel, "modulate:a", 0.0, 0.18);
-        tween.TweenCallback(Callable.From(panel.QueueFree));
-    }
-
-    public void perform_window_crush()
-    {
-        crush_window(crush_edges, crush_hold_seconds, crush_duration);
-    }
-
-    public void perform_window_shift()
-    {
-        _shiftSign *= -1;
-        shift_window(window_shift_offset * _shiftSign, 0.24);
-    }
-
-    public async void crush_window(Dictionary? edges = null, double holdSeconds = -1.0, double duration = -1.0)
-    {
-        var bounds = _resolve_window_bounds_manager();
+        var bounds = ResolveWindowBoundsManager();
         if (bounds == null)
         {
+            _attackTimer = window_tug_interval;
             return;
         }
-
-        if (_activeCrushToken != 0)
-        {
-            bounds.end_temporary_edges(_activeCrushToken);
-            _activeCrushToken = 0;
-        }
-
-        var resolvedEdges = edges == null || edges.Count == 0 ? crush_edges : edges;
-        _activeCrushToken = _call_bounds_with_duration(bounds, "begin_temporary_edges", resolvedEdges, duration);
-        if (holdSeconds < 0.0)
-        {
-            holdSeconds = crush_hold_seconds;
-        }
-
-        if (holdSeconds <= 0.0)
+        if (_tugRunning)
         {
             return;
         }
 
-        await ToSignal(GetTree().CreateTimer(holdSeconds), SceneTreeTimer.SignalName.Timeout);
-        if (_defeated || !IsInstanceValid(bounds) || _activeCrushToken == 0)
+        _tugRunning = true;
+        _attackTimer = window_tug_interval;
+        if (_activeTugToken != 0)
         {
+            bounds.end_temporary_edges(_activeTugToken);
+            _activeTugToken = 0;
+        }
+
+        var previousDuration = bounds.animation_duration;
+        bounds.animation_duration = window_tug_duration;
+        _activeTugToken = bounds.begin_temporary_edges(window_tug_edges);
+        bounds.animation_duration = previousDuration;
+        AudioCues.Play(AudioCue.WindowResize);
+
+        await ToSignal(GetTree().CreateTimer(window_tug_hold_seconds), SceneTreeTimer.SignalName.Timeout);
+        if (_defeated || !IsInstanceValid(bounds) || _activeTugToken == 0)
+        {
+            _tugRunning = false;
             return;
         }
 
-        _call_bounds_with_duration(bounds, "end_temporary_edges", _activeCrushToken, duration);
-        _activeCrushToken = 0;
+        previousDuration = bounds.animation_duration;
+        bounds.animation_duration = window_tug_duration;
+        bounds.end_temporary_edges(_activeTugToken);
+        bounds.animation_duration = previousDuration;
+        _activeTugToken = 0;
+        _tugRunning = false;
     }
 
-    public void shift_window(Vector2I offset, double duration = 0.24)
+    public void trigger_phase3_camera_detach()
     {
-        var bounds = _resolve_window_bounds_manager();
-        if (bounds != null)
+        var stage4 = GetTree()?.GetFirstNodeInGroup("stage4");
+        if (stage4 != null && stage4.HasMethod("trigger_phase3_camera_detach"))
         {
-            bounds.shift_window(offset, duration);
+            stage4.Call("trigger_phase3_camera_detach");
+        }
+    }
+
+    private void perform_camera_detach_chase(float delta)
+    {
+        GlobalPosition += _edgeOrbitDirection.Rotated(-0.5f).Normalized() * camera_detach_speed * delta;
+        _edgeOrbitDirection = _edgeOrbitDirection.Rotated(delta * 1.2f).Normalized();
+    }
+
+    private bool IsVisibleToMainViewport()
+    {
+        // VisibilityState values come from MainViewportVisibilityBase2D.VisibilityState.
+        var state = _mainViewportVisibility?.HasMethod("get_visibility_state") == true
+            ? _mainViewportVisibility.Call("get_visibility_state").AsInt32()
+            : VisibilityStatePartial;
+        return state == VisibilityStatePartial || state == VisibilityStateFull;
+    }
+
+    private void ApplyPassiveDamage(float delta)
+    {
+        _visibleDamageAccumulator += visible_damage_per_second * delta;
+        var damage = Mathf.FloorToInt(_visibleDamageAccumulator);
+        if (damage <= 0)
+        {
             return;
         }
 
-        var controller = _resolve_window_controller();
-        var targetWindow = _resolve_managed_window();
-        if (controller != null && targetWindow != null)
-        {
-            controller.animate_position(targetWindow.Position + offset, duration);
-        }
+        _visibleDamageAccumulator -= damage;
+        take_damage(damage);
     }
 
-    public void restore_window(double duration = 0.24)
+    private void ApplyOffscreenRegen(float delta)
     {
-        var bounds = _resolve_window_bounds_manager();
-        if (bounds != null)
+        if (current_health >= max_health)
         {
-            bounds.restore_base_window(duration);
+            _offscreenRegenAccumulator = 0.0f;
             return;
         }
 
-        _resolve_window_controller()?.restore_base_rect(duration);
+        _offscreenRegenAccumulator += offscreen_regen_per_second * delta;
+        var regen = Mathf.FloorToInt(_offscreenRegenAccumulator);
+        if (regen <= 0)
+        {
+            return;
+        }
+
+        _offscreenRegenAccumulator -= regen;
+        current_health = Math.Min(max_health, current_health + regen);
+        EmitSignal(SignalName.health_changed, current_health, max_health);
     }
 
-    public void show_multi_window_teaser()
+    private void UpdatePhaseFromHealth()
     {
-        var manager = _resolve_window_manager();
-        manager?.spawn_observation_teaser_windows(teaser_window_count);
+        var ratio = current_health / (float)Math.Max(max_health, 1);
+        if (ratio <= Phase3HealthRatio && _phase != PhaseCameraDetach)
+        {
+            ChangePhase(PhaseCameraDetach);
+            trigger_phase3_camera_detach();
+        }
+        else if (ratio <= Phase2HealthRatio && _phase == PhaseEdgeEscape)
+        {
+            ChangePhase(PhaseWindowTug);
+        }
     }
 
-    public void trigger_defeat()
+    private void ChangePhase(string nextPhase)
+    {
+        _phase = nextPhase;
+        _attackTimer = 0.0;
+        AudioCues.Play(nextPhase == PhaseCameraDetach ? AudioCue.Phase3Flash : AudioCue.BossPreAttack);
+        EmitSignal(SignalName.phase_changed, _phase);
+    }
+
+    private void UpdateVisualState(bool visible)
+    {
+        if (_outerRing != null)
+        {
+            var phaseDarken = _phase == PhaseCameraDetach ? 0.55f : 1.0f;
+            _outerRing.Color = visible
+                ? new Color(1.0f, 0.16f, 0.04f, 0.92f)
+                : new Color(0.18f * phaseDarken, 0.08f * phaseDarken, 0.12f * phaseDarken, 0.45f);
+        }
+        if (_core != null)
+        {
+            _core.Color = _phase == PhaseCameraDetach
+                ? new Color(0.32f, 0.05f, 0.08f, 0.92f)
+                : new Color(0.08f, 0.95f, 1.0f, visible ? 0.95f : 0.42f);
+        }
+    }
+
+    private void trigger_defeat()
     {
         if (_defeated)
         {
@@ -275,37 +293,26 @@ public partial class FinalBoss : Node2D
         }
 
         _defeated = true;
-        restore_window(0.22);
-        show_multi_window_teaser();
+        if (_activeTugToken != 0)
+        {
+            ResolveWindowBoundsManager()?.end_temporary_edges(_activeTugToken);
+            _activeTugToken = 0;
+        }
+        _tugRunning = false;
+
+        ResolveWindowBoundsManager()?.restore_base_window(0.24);
+        var stage4 = GetTree()?.GetFirstNodeInGroup("stage4");
+        if (stage4 != null && stage4.HasMethod("restore_phase3_camera_detach"))
+        {
+            stage4.Call("restore_phase3_camera_detach");
+        }
+
+        AudioCues.Play(AudioCue.BossDeath1);
         GameEvents.EmitFinalBossDefeated();
         EmitSignal(SignalName.defeated);
     }
 
-    private void _change_phase(StringName nextPhase)
-    {
-        _phase = nextPhase;
-        _attackTimer = 0.0;
-        _attackIndex = 0;
-        EmitSignal(SignalName.phase_changed, _phase.ToString());
-    }
-
-    private CanvasLayer _ensure_fake_ui_layer()
-    {
-        if (_fakeUiLayer != null)
-        {
-            return _fakeUiLayer;
-        }
-
-        _fakeUiLayer = new CanvasLayer
-        {
-            Name = "FakeErrorLayer",
-            Layer = 40,
-        };
-        AddChild(_fakeUiLayer);
-        return _fakeUiLayer;
-    }
-
-    private WindowBoundsManager? _resolve_window_bounds_manager()
+    private WindowBoundsManager? ResolveWindowBoundsManager()
     {
         foreach (var node in GetTree().GetNodesInGroup(WindowBoundsManager.GROUP_NAME))
         {
@@ -316,48 +323,5 @@ public partial class FinalBoss : Node2D
         }
 
         return GetTree().GetFirstNodeInGroup(WindowBoundsManager.GROUP_NAME) as WindowBoundsManager;
-    }
-
-    private ManagedWindowController? _resolve_window_controller()
-    {
-        var manager = _resolve_window_manager();
-        return manager?.get_controller_by_id(window_id);
-    }
-
-    private Window? _resolve_managed_window()
-    {
-        var manager = _resolve_window_manager();
-        return manager?.get_window_by_id(window_id);
-    }
-
-    private WindowManager? _resolve_window_manager()
-    {
-        return GetTree().GetFirstNodeInGroup(WindowManager.GROUP_NAME) as WindowManager;
-    }
-
-    private static int _call_bounds_with_duration(WindowBoundsManager bounds, string method, Variant firstArg, double duration)
-    {
-        var previousDuration = bounds.animation_duration;
-        if (duration >= 0.0)
-        {
-            bounds.animation_duration = duration;
-        }
-
-        var result = 0;
-        if (method == "begin_temporary_edges")
-        {
-            result = bounds.begin_temporary_edges(firstArg.AsGodotDictionary());
-        }
-        else if (method == "end_temporary_edges")
-        {
-            bounds.end_temporary_edges(firstArg.AsInt32());
-        }
-
-        if (duration >= 0.0)
-        {
-            bounds.animation_duration = previousDuration;
-        }
-
-        return result;
     }
 }
