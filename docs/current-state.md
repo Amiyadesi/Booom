@@ -4,7 +4,7 @@
 
 ## 当前目标
 
-Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段横向追逐、Boss 坠落演出、击败后返回 `stage2_end` 的传送门和 Stage3 出口已接入。Stage3 已从单机关灰盒扩为四段 Puzzle 灰盒：窗口扩展、激光顺序传送眼睛平台、窗口对齐目标、窗口计算器，并接到 Stage4Door。Stage4 / FinalBoss 现在有 first playable 灰盒：FinalBoss 受主视口观测伤害、离屏回血，70% 进入窗口拉锯，35% 进入相机解绑。下一步优先做 Stage2/Stage3/Stage4 实机走查、调参和演出打磨。
+Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段横向追逐、Boss 坠落演出、击败后返回 `stage2_end` 的传送门和 Stage3 出口已接入。Stage3 已从单机关灰盒扩为四段 Puzzle 灰盒：窗口扩展、激光顺序传送眼睛平台、窗口对齐目标、窗口计算器，并接到 Stage4Door。Stage4 / FinalBoss 现在有 C# 三阶段初版：Phase1 四角点位弹幕/激光/受伤瞬移，Phase2 缩窗+引力+F 键反制反馈，Phase3 相机解绑后拖窗口追 Boss，死亡停在 Stage4 胜利信标和对白。下一步优先做 Stage2/Stage3/Stage4 实机走查、调参和演出打磨。
 
 ---
 
@@ -18,7 +18,7 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 ### 2. 功能化 Organ 架构
 - 目录结构已按职责完全重组：
 	- `CoreOrgan`: 窗口/子窗口管理、视口观测基类、启用器。
-	- `ComponentOrgan`: 移动、战斗（血量/Hitbox）、状态机基础。
+	- `ComponentOrgan`: 移动、战斗（伤害/Hitbox）、状态机基础。
 	- `EntityOrgan`: 组装好的玩家 (`Player`)、Polygon Boss、Final Boss 骨架。
 	- `StageOrgan`: 关卡环境物件（门、拾取物、检查点、易碎障碍、尖刺）。
 	- `UiOrgan` & `VfxOrgan`: 界面缩放、视觉特效。
@@ -28,10 +28,11 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 - 统一了形状观测、多边形观测与逻辑启用器。
 
 ### 4. 战斗与生命系统 (2.0)
-- **观测值即生命值**：受击扣除观测值（0.0-1.0）而非即死。观测球 UI (Shader) 实时同步显示水位。
+- **观测值即生命值**：玩家不再有独立 HP / HealthComponent；受击直接扣除观测值（0.0-1.0），观测值归零触发死亡。观测球 UI (Shader) 实时同步显示水位。
 - **伤害分权**：受击损失由 `Hitbox2D.damage` 决定（1 点伤害 = 0.15 观测值）。
 - **受击反馈**：带有无敌时间、闪烁效果和红闪反馈。
-- **秒杀机制**：`Hitbox2D` 支持 `is_lethal` 属性。
+- **秒杀机制**：`Hitbox2D` 支持 `is_lethal` 属性，秒杀通过清空观测值进入死亡流程。
+- **摔落规则**：玩家没有摔落伤害组件；坠落危险应通过关卡危险区 / Hitbox 表达，而不是按落差扣血。
 
 ### 5. 增强版眼睛平台
 - **循环轮询传送**：使用 Shuffle 池确保所有预设点都被选中一次。
@@ -45,20 +46,23 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 	- **Phase1**：视口边缘慢速游荡，只发慢速基础弹幕，用于教学“半进半出才能打”。
 	- **Phase2**：视口边缘游荡，4-6 秒一轮预警，连续两次穿窗冲刺，每次后 1.5 秒硬直。
 	- **Phase3**：改为横向追逐。进入三阶段时由 BossArena 闪白、把玩家/Boss 传送到 authored 起点，平台从左向右回收生成，相机跟随 Boss；三阶段 Q 键冷却按 3 秒处理。
-	- **护卫保留**：三阶段继续召唤护卫，但 `BossMinion` 改为 Boss 下方横排/微弧布阵，不再挡在 Boss 与玩家中间。
+	- **护卫保留**：三阶段继续召唤护卫，但 `BossMinion` 改为 Boss 左侧纵向布阵，配合横向追逐的 Boss 右 / 玩家左站位，不再从 Boss 下方错位生成。
 	- **死亡演出**：Boss 先塌缩，再由 BossArena 接管实体下坠，留下彩色 `BossFallTrail`，出口门随后开启。
-- **Final Boss**：已搭建 HSM 骨架，预留“UI 欺骗”与“窗口挤压”接口。
-- **Final Boss 初版（2026-05-06）**：
-	- `FinalBoss.cs` 改为三阶段 first playable：进入主视口 PARTIAL/FULL 时按秒受伤，完全离屏时回血；血量 70% 进入窗口拉锯，35% 进入相机解绑。
-	- Phase2 复用 `WindowBoundsManager.begin_temporary_edges/end_temporary_edges` 做临时缩窗，不新建窗口系统。
-	- Phase3 由 `Stage4.cs` 负责解绑相机跟随、解锁 OS Window 拖动、显示“拖动窗口追上它”提示、切换追逐 BGM，并在胜利/退出时恢复。
-	- Stage4 是 first playable 灰盒：使用 TileMapLayer 地形和背景、ReturnDoor、BossStartTrigger、Phase3HintLabel 和 VictoryBeacon；没有新增 `StaticBody2D`。
+- **Final Boss 三阶段初版（2026-05-06）**：
+	- `FinalBoss.cs` 是当前权威实现，旧 `scenes/EntityOrgan/FinalBoss/States/*.gd` 占位脚本已删除，后续不要恢复旧 GDScript HSM。
+	- Phase1 `phase1_tracking`：Boss 固定在 Stage4 authored 的 `SpawnPoints/SpawnPoint1..4` 之一，每 2 秒朝玩家发 3 发扇形弹幕、每 5 秒横扫激光；处于 PARTIAL/FULL 并累计受伤 0.5 秒后瞬移到不同点位。
+	- Phase2 `phase2_window_tug`：70% 血量进入；继续弹幕和激光压力，每 8 秒调用 `WindowBoundsManager.apply_timed_edges()` 做 4 秒缩窗，每 6 秒启动 3 秒引力并通过 `PlayerComponent.apply_external_force(...)` 叠加外力。Stage4 只补 F 键反制的观测值消耗和相机回拉反馈，不新建第二套窗口系统。
+	- Phase3 `phase3_camera_detach`：35% 血量进入；`Stage4.cs` 负责相机解绑、OS Window 可拖动、提示“拖动窗口追上它”和追逐 BGM。Phase3 不禁用、不改写、不恢复玩家已有 F 键窗口扩展能力，F 仍由 `PlayerComponent` 管。
+	- Boss 完全离屏时回血，但按阶段封顶：Phase1 最高 100%，Phase2 最高 70%，Phase3 最高 35%。Boss 死亡本轮只恢复相机/窗口状态、显示 VictoryBeacon、请求 Stage4 胜利对白，不新建 Stage5。
+	- Stage4 使用 TileMapLayer 地形和背景、ReturnDoor、BossStartTrigger、Phase3HintLabel、VictoryBeacon 和 authored SpawnPoints；没有新增 `StaticBody2D`。
 
 ### 7. 音频与视觉打磨（2026-05-06）
 - `AudioCues.cs` 是唯一音频注册入口。新增玩家冲刺、近战、受伤、死亡、4 个金属脚步、眼睛平台传送、窗口缩放、窗口对齐成功、检查点、实验室 ambient、挤压 pressure、Phase3 flash，以及 5 个 BGM cue。
 - 循环音频只走代码层 keyed loop：`StartLoop/StopLoop` 持有 key，`Finished` 后仅在 key 仍有效时重启；不再修改 `.import` 的 loop flag。激光持续音、相机暂停循环、ambient/drone 都走这个路径。
-- `PlayerComponent` 在地面移动时触发金属脚步变体，并在冲刺、攻击、受伤、死亡时播放对应 cue。
-- 观测球 shader 低值转红；低于 30% 时 HUD 轻微 pulse，低于 20% 时警告框闪烁。玩家低观测值时 sprite 半透明，低于 30% 显示 dissolve overlay。
+- `PlayerComponent` 只在存活、地面、有水平输入时触发低沉金属脚步变体；死亡、跳起、离地、对白锁输入会停止当前脚步。跳跃和落地已有独立 cue，冲刺、攻击、受伤、死亡继续播放对应 cue。
+- 对话期间只锁玩家操作输入，不冻结 `GravityComponent` / `JumpComponent` / `MoveComponent`，所以空中触发对白时澄息会继续自然下落。
+- 观测球 shader 低值转红；低于 30% 时 HUD 轻微 pulse，低值警告只保留在观测球本身，不再使用全屏红色警告框。玩家低观测值时 sprite 半透明，低于 30% 显示 dissolve overlay，`ErrorVfx` 跟随玩家 Sprite 当前帧/翻转。
+- `LaserBeam2D.cs` 是窄范围 C# `[Tool]` 预览脚本：编辑器中只同步已有 Line2D / glow / collision 预览，不生成节点；运行时复制 Line2D ShaderMaterial，避免不同激光实例共享 shader 参数。
 - `Game.tscn` 新增 `WindowVignette`，由 `set_window_vignette_strength` / `PulseWindowVignette` 控制；眼睛平台新增 cyan `PlatformLight`，传送时 spike，激光照射时变白。
 - `assets/audio_sources.md` 记录本轮程序合成占位音频来源和后续替换规则；替换为下载素材时必须记录 source URL、作者、license 和置信度。
 
@@ -94,7 +98,7 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 1. **Stage2 实机调参**：走完整段，重点看浮空平台间距、底部激光危险层可读性、激光解锁提示、晶体 PARTIAL 输出窗口、Boss Phase3 平台密度和坠落滑道速度。
 2. **Stage1 情感曲线串联**：继续把“成长→恐惧→勇气→信任”的弧线和正式谜题/对话摆放完整。
 3. **窗口状态保存**：继续完善 `LevelModule` 对子窗口位置/尺寸的永久记忆。
-4. **FinalBoss 实机调参**：检查视口受伤/离屏回血是否容易理解，Phase2 缩窗频率是否压迫但不乱，Phase3 窗口拖动追 Boss 是否能在观测值耗尽前形成清晰目标。
+4. **FinalBoss 实机调参**：检查 Phase1 四角点位和受伤瞬移是否可读，Phase2 缩窗/引力/F 键反制是否压迫但不乱，Phase3 窗口拖动追 Boss 是否能在观测值耗尽前形成清晰目标。
 5. **Stage3 实机调参**：检查 F 键扩展消耗、窗口 Tween 手感、挤压踏板负 delta、激光顺序传送冷却、窗口对齐判定、计算器临时边界恢复和各平台间距是否真的能形成“自信→遭遇未知→动摇→重新站稳”的短流程。
 
 ---
@@ -108,6 +112,22 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 ---
 
 ## 验证记录
+
+2026-05-06 玩家生命统一为观测值：
+- `dotnet build Human.csproj`：通过，0 error；完整重编译仍有 31 个既有 addons nullable / unused warning。
+- `git diff --check`：通过。
+- `test_player_combat_animation_contract.gd`：输出 `PLAYER_COMBAT_ANIMATION_CONTRACT_OK`；覆盖玩家场景不再挂 HP / 摔落伤害组件、旧 HealthComponent / FallDamageComponent 文件删除、PlayerModule 不再持久化 `hp/max_hp`。
+- `test_player_combat_animation_runtime.gd`：输出 `PLAYER_COMBAT_ANIMATION_RUNTIME_OK`；覆盖普通受击扣观测值、秒杀清空观测值、复活恢复观测值。
+- 回归补测：`test_stage3_window_expand_contract.gd` 输出 `STAGE3_WINDOW_EXPAND_CONTRACT_OK`；`test_stage4_final_boss_contract.gd` 输出 `STAGE4_FINAL_BOSS_CONTRACT_OK`，OK 后仍有 C# dispose / ObjectDB cleanup 噪声导致非零退出。
+
+2026-05-06 FinalBoss 三阶段更新：
+- `dotnet build Human.csproj`：通过，0 error；完整重编译仍有 31 个既有 addons nullable / unused warning。
+- `git diff --check`：通过。
+- `test_stage4_final_boss_contract.gd`：输出 `STAGE4_FINAL_BOSS_CONTRACT_OK`；覆盖 C# 权威实现、旧 GDScript Phase 占位删除、Stage4 authored SpawnPoints、投射物/激光资源、70%/35% 阈值、Phase1 0.5 秒受观测瞬移、Phase3 回血封顶、defeated 信号，以及 Phase3 不禁用/改写 F 键窗口扩展能力。
+- `test_stage3_window_expand_contract.gd`：输出 `STAGE3_WINDOW_EXPAND_CONTRACT_OK`。
+- `test_audio_cues_contract.gd`：输出 `AUDIO_CUES_CONTRACT_OK`；OK 后仍有 ObjectDB/resource cleanup 噪声导致非零退出。
+- `test_player_combat_animation_runtime.gd`：输出 `PLAYER_COMBAT_ANIMATION_RUNTIME_OK`。
+- `test_window_manager_subwindow_contract.gd`：输出 `WINDOW_MANAGER_SUBWINDOW_CONTRACT_OK`；同步了 FinalBoss 窗口合同到 `apply_timed_edges()` 和 C# 三阶段设计，OK 后仍有 ObjectDB/resource cleanup 噪声导致非零退出。
 
 2026-05-06 音频 / 视觉 / FinalBoss 初版：
 - `dotnet build Human.csproj`：通过，0 error；仍有 31 个既有 addons nullable / unused warning。

@@ -355,6 +355,7 @@ func _physics_process(delta: float) -> void:
 	if state_machine != null:
 		state_machine.physics_update(delta)
 
+	_apply_contact_sweep_damage(frame_start_position, global_position)
 	_apply_contact_hitbox_damage()
 
 	if phase >= 3 and phase3_hijack_camera_permanently:
@@ -369,8 +370,9 @@ func setup(player: Node2D, camera: Node) -> void:
 
 func _apply_boss_laser_line_material() -> void:
 	var line := boss_laser.get_node_or_null("Line2D") as Line2D
-	if line != null:
-		line.material = load("res://scenes/EntityOrgan/Boss/boss_laser_shader.tres") as Material
+	var source_material := load("res://scenes/EntityOrgan/Boss/boss_laser_shader.tres") as Material
+	if line != null and source_material != null:
+		line.material = source_material.duplicate(true) as Material
 #endregion
 
 #region 受击 / 血量 / 阶段切换
@@ -752,6 +754,13 @@ func _object_has_property(object: Object, property_name: String) -> bool:
 
 func set_phase3_horizontal_chase_enabled(enabled: bool) -> void:
 	_phase3_horizontal_chase_enabled = enabled
+
+func reset_phase3_chase_minions() -> void:
+	if state_machine == null:
+		return
+	var current_state: BossBaseState = state_machine.current_state
+	if current_state != null and current_state.has_method("reset_minions_for_chase_loop"):
+		current_state.call("reset_minions_for_chase_loop")
 
 func _update_phase_3_escape_motion(delta: float, move_scale: float = 1.0) -> void:
 	if not _phase3_started:
@@ -1503,14 +1512,44 @@ func _apply_contact_hitbox_damage() -> void:
 	if not contact_hitbox.monitoring:
 		return
 	for area in contact_hitbox.get_overlapping_areas():
-		if area == null or not is_instance_valid(area):
-			continue
-		if not area.has_method("receive_hit"):
-			continue
-		if float(_hit_cooldowns.get(area, 0.0)) > 0.0:
-			continue
-		if bool(area.call("receive_hit", contact_hitbox)):
-			_hit_cooldowns[area] = contact_hit_interval
+		_try_apply_contact_damage_to_area(area)
+
+func _apply_contact_sweep_damage(start_position: Vector2, end_position: Vector2) -> void:
+	if not _contact_damage_enabled or contact_hitbox == null:
+		return
+	var motion := end_position - start_position
+	var distance := motion.length()
+	if distance <= 1.0:
+		return
+	var world := get_world_2d()
+	if world == null:
+		return
+
+	var sweep_shape := RectangleShape2D.new()
+	var sweep_width := maxf(body_radius * dash_width_multiplier * 1.65, 48.0)
+	sweep_shape.size = Vector2(distance + body_radius * 2.0, sweep_width)
+
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = sweep_shape
+	query.transform = Transform2D(motion.angle(), (start_position + end_position) * 0.5)
+	query.collision_mask = contact_hitbox.collision_mask
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	query.exclude = [contact_hitbox.get_rid()]
+
+	for result in world.direct_space_state.intersect_shape(query, 16):
+		var area := result.get("collider") as Area2D
+		_try_apply_contact_damage_to_area(area)
+
+func _try_apply_contact_damage_to_area(area: Area2D) -> void:
+	if area == null or not is_instance_valid(area):
+		return
+	if not area.has_method("receive_hit"):
+		return
+	if float(_hit_cooldowns.get(area, 0.0)) > 0.0:
+		return
+	if bool(area.call("receive_hit", contact_hitbox)):
+		_hit_cooldowns[area] = contact_hit_interval
 
 func _update_hit_cooldowns(delta: float) -> void:
 	for area in _hit_cooldowns.keys():

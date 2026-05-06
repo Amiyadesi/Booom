@@ -161,3 +161,28 @@ bbcode_enabled = true
 text = "[b][color=#f2c94c]Q[/color][/b]  暂停相机"
 fit_content = true
 scroll_active = false
+
+[node name="LaserPrompt" type="PanelContainer" parent="."]
+visible = false
+modulate = Color(1, 1, 1, 0)
+offset_right = 184.0
+offset_bottom = 44.0
+mouse_filter = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="LaserPrompt"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="HBoxContainer" type="HBoxContainer" parent="LaserPrompt/MarginContainer"]
+layout_mode = 2
+
+[node name="Laser" type="RichTextLabel" parent="LaserPrompt/MarginContainer/HBoxContainer"]
+custom_minimum_size = Vector2(146, 26)
+layout_mode = 2
+bbcode_enabled = true
+text = "[b][color=#f2c94c]RMB[/color][/b]  发射激光"
+fit_content = true
+scroll_active = false

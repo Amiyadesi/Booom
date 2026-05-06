@@ -11,7 +11,7 @@
 [ext_resource type="Script" uid="uid://c6vcxv0dan3kw" path="res://scripts/csharp/ComponentOrgan/Combat/LaserBeam2D.cs" id="6_mhlec"]
 [ext_resource type="PackedScene" uid="uid://minionuid" path="res://scenes/EntityOrgan/Boss/boss_minion.tscn" id="7_3eg6o"]
 [ext_resource type="PackedScene" uid="uid://dmqphma4lb8lb" path="res://scenes/EntityOrgan/Boss/particles/boss_invulnerable_sparks_particles.tscn" id="7_invulnerable_particles"]
-[ext_resource type="Script" path="res://scripts/csharp/EntityOrgan/Boss/PolygonBossAudioHooks.cs" id="8_audio_hooks"]
+[ext_resource type="Script" uid="uid://bcdhbb45cpdhi" path="res://scripts/csharp/EntityOrgan/Boss/PolygonBossAudioHooks.cs" id="8_audio_hooks"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
 blend_mode = 1
@@ -161,9 +161,6 @@ _bundled = {
 "version": 3
 }
 
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_ekm4k"]
-blend_mode = 1
-
 [sub_resource type="Gradient" id="Gradient_boss_light"]
 colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
 
@@ -175,6 +172,9 @@ fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
 
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_ekm4k"]
+blend_mode = 1
+
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_ihi0l"]
 load_path = "res://.godot/imported/particle_dot.png-5081c82a2eb5aa3283d8df9ab658c8d3.ctex"
 
@@ -182,18 +182,17 @@ load_path = "res://.godot/imported/particle_dot.png-5081c82a2eb5aa3283d8df9ab658
 script = ExtResource("1_boss")
 projectile_scene = SubResource("PackedScene_i4jkd")
 laser_scene = SubResource("PackedScene_38ty5")
-attack_cooldown_phase_1 = 2.5
-attack_cooldown_phase_2 = 1.8
 attack_cooldown_phase_3 = 1.0
 phase3_minion_scene = ExtResource("7_3eg6o")
+phase3_camera_anchor_offset = Vector2(-210, 96)
 
-[node name="BossPointLight" type="PointLight2D" parent="."]
+[node name="BossPointLight" type="PointLight2D" parent="." unique_id=1831856856]
 color = Color(0.96, 0.16, 0.45, 1)
 energy = 0.68
 texture = SubResource("GradientTexture2D_boss_light")
 texture_scale = 1.45
 
-[node name="BossIrregularLight" type="Polygon2D" parent="."]
+[node name="BossIrregularLight" type="Polygon2D" parent="." unique_id=1441966919]
 z_index = -1
 material = SubResource("CanvasItemMaterial_ekm4k")
 color = Color(0.94, 0.08, 0.32, 0.22)
@@ -208,7 +207,7 @@ polygon = PackedVector2Array(-54, -28, -22, -58, 42, -45, 62, -8, 34, 48, -42, 4
 color = Color(0.4862745, 0.3647059, 1, 1)
 polygon = PackedVector2Array(-16, -10, 18, -14, 26, 10, 6, 28, -22, 18)
 
-[node name="AudioHooks" type="Node" parent="."]
+[node name="AudioHooks" type="Node" parent="." unique_id=1029028958]
 script = ExtResource("8_audio_hooks")
 
 [node name="Hurtbox" type="Area2D" parent="." unique_id=747903343]
@@ -237,13 +236,13 @@ end_cap_mode = 2
 
 [node name="BossLaserBeam" parent="." unique_id=1807335956 instance=ExtResource("4_laser")]
 unique_name_in_owner = true
-team = &"boss"
-thickness = 11.0
-beam_color = Color(0.6942176, 0.17273796, 1.038157, 0.95)
-laser_open_seconds = 0.08
-laser_close_seconds = 0.14
-pulse_width_factor = 0.2
-glow_near_width_multiplier = 1.3
+damage = 2
+thickness = 120.0
+collision_width_multiplier = 0.25
+beam_color = Color(0.694, 0.173, 1.038, 0.95)
+hit_interval = 0.08
+glow_near_width_multiplier = 0.25
+glow_far_width_multiplier = 0.3
 
 [node name="ContactHitbox" type="Area2D" parent="." unique_id=2069569010]
 unique_name_in_owner = true

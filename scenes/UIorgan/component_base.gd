@@ -14,7 +14,7 @@ class_name ComponentBase
 ##   ├── CharacterComponentBase ← 角色能力组件（+character引用, self_driven, tick）
 ##   ├── RecordComponent, ReplayComponent, HitFlashComponent ...
 ##
-## 对于必须继承 Area2D / Node2D 的组件（HitBox, HurtBox, HealthComponent 等），
+## 对于必须继承 Area2D / Node2D 的组件（HitBox, HurtBox 等），
 ## 无法使用此基类，但建议手动复制 enabled + get_component_data 模式保持一致性。
 
 #region 启用/禁用

@@ -1,7 +1,7 @@
 extends StaticBody2D
 class_name BossChaseEyePlatform
 
-enum MotionMode { VERTICAL_DOWN, HORIZONTAL_RIGHT }
+enum MotionMode { VERTICAL_DOWN, HORIZONTAL_RIGHT, HORIZONTAL_LEFT }
 
 signal laser_teleport_requested(platform: BossChaseEyePlatform)
 
@@ -32,6 +32,8 @@ func _physics_process(delta: float) -> void:
 	match motion_mode:
 		MotionMode.HORIZONTAL_RIGHT:
 			global_position.x += drift_right_speed * delta
+		MotionMode.HORIZONTAL_LEFT:
+			global_position.x -= drift_right_speed * delta
 		_:
 			global_position.y += drift_down_speed * delta
 	_update_visual(delta)

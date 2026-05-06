@@ -2,15 +2,18 @@ extends SceneTree
 
 const FINAL_BOSS_SCRIPT := "res://scripts/csharp/EntityOrgan/FinalBoss/FinalBoss.cs"
 const FINAL_BOSS_SCENE := "res://scenes/EntityOrgan/FinalBoss/final_boss.tscn"
+const BOSS_LASER_MATERIAL := "res://scenes/EntityOrgan/Boss/boss_laser_shader.tres"
+const FINAL_BOSS_PHASE_UI := "res://scenes/EntityOrgan/FinalBoss/States/final_boss_phase_ui.gd"
+const FINAL_BOSS_PHASE_WINDOW := "res://scenes/EntityOrgan/FinalBoss/States/final_boss_phase_window.gd"
 const STAGE3_SCENE := "res://scenes/Game/Stage/stage3.tscn"
 const STAGE4_SCRIPT := "res://scripts/csharp/Game/Stage/Stage4.cs"
 const STAGE4_SCENE := "res://scenes/Game/Stage/stage4.tscn"
 const STAGE4_DIALOGUE := "res://addons/dialogue_manager/dialogue_file/stage4.dialogue"
 
 const EXPECTED_PHASES := [
-	"edge_escape",
-	"window_tug",
-	"camera_detach",
+	"phase1_tracking",
+	"phase2_window_tug",
+	"phase3_camera_detach",
 ]
 
 const STAGE4_TITLES := [
@@ -49,19 +52,34 @@ func _test_final_boss_contract(failures: Array[String]) -> void:
 
 	var source := _read_text(FINAL_BOSS_SCRIPT)
 	_expect(source.contains("partial class FinalBoss"), failures, "FinalBoss should remain the C# authoritative implementation.")
+	_expect(not FileAccess.file_exists(FINAL_BOSS_PHASE_UI), failures, "Unused FinalBoss phase UI GDScript placeholder should be deleted.")
+	_expect(not FileAccess.file_exists(FINAL_BOSS_PHASE_WINDOW), failures, "Unused FinalBoss phase window GDScript placeholder should be deleted.")
 	_expect(not source.contains("perform_ui_deception"), failures, "FinalBoss should not keep fake UI deception as a phase.")
 	_expect(not source.contains("spawn_fake_error"), failures, "FinalBoss should not spawn fake error panels.")
-	_expect(source.contains("PhaseEdgeEscape") and source.contains("PhaseWindowTug") and source.contains("PhaseCameraDetach"), failures, "FinalBoss should define the latest three named phases.")
+	_expect(source.contains("Phase1Tracking") and source.contains("Phase2WindowTug") and source.contains("Phase3CameraDetach"), failures, "FinalBoss should define the complete three named phases.")
 	for phase in EXPECTED_PHASES:
 		_expect(source.contains(phase), failures, "FinalBoss should expose phase name: %s" % phase)
 	_expect(source.contains("Phase2HealthRatio = 0.70f") and source.contains("Phase3HealthRatio = 0.35f"), failures, "FinalBoss should transition at 70% and 35% health.")
 	_expect(source.contains("MainViewportVisibility") and source.contains("VisibilityState"), failures, "FinalBoss should use main viewport visibility for damage/regen.")
 	_expect(source.contains("visible_damage_per_second") and source.contains("offscreen_regen_per_second"), failures, "FinalBoss should take visible damage and regenerate offscreen.")
-	_expect(source.contains("perform_edge_escape"), failures, "Phase 1 should keep an edge escape behavior.")
-	_expect(source.contains("perform_window_tug"), failures, "Phase 2 should shrink the window through WindowBoundsManager.")
+	_expect(source.contains("phase_health_cap_ratio") or source.contains("GetPhaseHealthCap"), failures, "Offscreen regen should cap at the current phase health ceiling.")
+	_expect(source.contains("spawn_points_path") and source.contains("SpawnPoints"), failures, "FinalBoss should read authored SpawnPoints instead of moving them with the boss.")
+	_expect(source.contains("FireSpreadBullets") and source.contains("SpawnProjectile"), failures, "Phase 1/2 should fire aimed spread projectiles.")
+	_expect(source.contains("BossLaserBeam") and source.contains("BeginLaserSweep"), failures, "FinalBoss should own a reusable BossLaserBeam sweep.")
+	_expect(source.contains("boss_laser_shader.tres") and source.contains("ApplyBossLaserMaterial") and source.contains("Duplicate(true)"), failures, "FinalBoss should use a duplicated boss laser material, not the player laser .tres.")
+	_expect(source.contains("PerformPhase1Tracking"), failures, "Phase 1 should run fixed-point tracking attacks.")
+	_expect(source.contains("PerformPhase2WindowTug"), failures, "Phase 2 should shrink the window and apply gravity pressure.")
+	_expect(source.contains("apply_timed_edges"), failures, "Phase 2 window crush should use WindowBoundsManager.apply_timed_edges.")
+	_expect(source.contains("apply_external_force"), failures, "Phase 2 gravity should call PlayerComponent.apply_external_force.")
 	_expect(source.contains("trigger_phase3_camera_detach"), failures, "Phase 3 should detach camera/window control.")
-	_expect(source.contains("begin_temporary_edges") and source.contains("end_temporary_edges"), failures, "FinalBoss should use temporary window edges for tug attacks.")
+	_expect(source.contains("PerformPhase3CameraDetach"), failures, "Phase 3 should run flee/still camera-detach behavior.")
 	_expect(source.contains("restore_base_window"), failures, "FinalBoss should restore the authored game window after attacks/defeat.")
+
+	var scene_source := _read_text(FINAL_BOSS_SCENE)
+	_expect(scene_source.contains("BossLaserBeam"), failures, "FinalBoss scene should contain a BossLaserBeam child.")
+	_expect(scene_source.contains("polygon_boss_projectile_2d.tscn"), failures, "FinalBoss scene should reference the reusable polygon projectile scene.")
+	var material_source := _read_text(BOSS_LASER_MATERIAL)
+	_expect(material_source.contains("shader_parameter/thickness = 0.032"), failures, "Boss laser material should keep the authored thin core thickness.")
 
 
 func _test_stage4_script_and_dialogue_contract(failures: Array[String]) -> void:
@@ -76,6 +94,7 @@ func _test_stage4_script_and_dialogue_contract(failures: Array[String]) -> void:
 	_expect(source.contains("StageLevelId = 4"), failures, "Stage4 should store one-shot flags under LevelModule stage 4.")
 	_expect(source.contains("FinalBoss") and source.contains("phase_changed") and source.contains("defeated"), failures, "Stage4 should connect FinalBoss phase and defeat signals.")
 	_expect(source.contains("trigger_phase3_camera_detach") and source.contains("restore_phase3_camera_detach"), failures, "Stage4 should own Phase3 camera detach/restore.")
+	_expect(not source.contains("set_window_expand_unlocked") and not source.contains("can_window_expand"), failures, "Stage4 Phase3 must not disable or rewrite the player's F window-expand ability.")
 	for title in STAGE4_TITLES:
 		_expect(source.contains(title), failures, "Stage4.cs should reference dialogue title: %s" % title)
 
@@ -101,6 +120,11 @@ func _test_stage4_scene_contract(failures: Array[String]) -> void:
 		_expect(return_door.get("target_door_id") == &"stage3_end", failures, "Stage4 return door should target Stage3 end.")
 
 	_expect(stage.get_node_or_null("FinalBossArena/FinalBoss") != null, failures, "Stage4 greybox should instance FinalBoss inside the arena.")
+	var spawn_points := stage.get_node_or_null("FinalBossArena/SpawnPoints")
+	_expect(spawn_points != null, failures, "Stage4 should author FinalBossArena/SpawnPoints outside the moving boss.")
+	if spawn_points != null:
+		for index in range(1, 5):
+			_expect(spawn_points.get_node_or_null("SpawnPoint%d" % index) is Marker2D, failures, "Stage4 should author SpawnPoint%d as Marker2D." % index)
 	_expect(stage.get_node_or_null("FinalBossArena/BossStartTrigger") is Area2D, failures, "Stage4 should have an authored boss start trigger.")
 	_expect(stage.get_node_or_null("FinalBossArena/TileMapLayer_Terrain") is TileMapLayer, failures, "Stage4 terrain should use TileMapLayer, not StaticBody2D.")
 	_expect(stage.get_node_or_null("FinalBossArena/Phase3HintLabel") is Label, failures, "Stage4 should have a Phase 3 drag-window hint label.")
@@ -131,8 +155,24 @@ func _test_final_boss_runtime_phase_flow(failures: Array[String]) -> void:
 	if packed == null:
 		return
 
+	var arena := Node2D.new()
+	var spawn_points := Node2D.new()
+	spawn_points.name = "SpawnPoints"
+	arena.add_child(spawn_points)
+	var authored_positions := [
+		Vector2(0, 0),
+		Vector2(240, 0),
+		Vector2(0, 180),
+		Vector2(240, 180),
+	]
+	for index in range(authored_positions.size()):
+		var marker := Marker2D.new()
+		marker.name = "SpawnPoint%d" % (index + 1)
+		marker.position = authored_positions[index]
+		spawn_points.add_child(marker)
 	var boss := packed.instantiate()
-	root.add_child(boss)
+	arena.add_child(boss)
+	root.add_child(arena)
 	await process_frame
 
 	_expect(boss.has_method("get_current_phase"), failures, "FinalBoss should expose get_current_phase for Stage4/tests.")
@@ -151,20 +191,32 @@ func _test_final_boss_runtime_phase_flow(failures: Array[String]) -> void:
 		defeated_seen[0] = true
 	)
 
-	_expect(boss.call("get_current_phase") == "edge_escape", failures, "FinalBoss should start in edge_escape.")
+	_expect(boss.has_method("force_visibility_state_for_test"), failures, "FinalBoss should expose a visibility override for deterministic runtime tests.")
+	_expect(boss.has_method("debug_physics_tick"), failures, "FinalBoss should expose debug_physics_tick for deterministic runtime tests.")
+	_expect(boss.call("get_current_phase") == "phase1_tracking", failures, "FinalBoss should start in phase1_tracking.")
+	if boss.has_method("force_visibility_state_for_test") and boss.has_method("debug_physics_tick"):
+		var first_position := (boss as Node2D).global_position
+		boss.call("force_visibility_state_for_test", 1)
+		boss.call("debug_physics_tick", 0.6)
+		_expect((boss as Node2D).global_position != first_position, failures, "Phase 1 should teleport to a different authored SpawnPoint after 0.5s of observed damage.")
 	var max_health := int(boss.get("max_health"))
 	boss.call("take_damage", int(ceil(max_health * 0.31)))
 	await process_frame
-	_expect(boss.call("get_current_phase") == "window_tug", failures, "FinalBoss should enter window_tug after crossing 70% health.")
+	_expect(boss.call("get_current_phase") == "phase2_window_tug", failures, "FinalBoss should enter phase2_window_tug after crossing 70% health.")
 	boss.call("take_damage", int(ceil(max_health * 0.36)))
 	await process_frame
-	_expect(boss.call("get_current_phase") == "camera_detach", failures, "FinalBoss should enter camera_detach after crossing 35% health.")
+	_expect(boss.call("get_current_phase") == "phase3_camera_detach", failures, "FinalBoss should enter phase3_camera_detach after crossing 35% health.")
+	if boss.has_method("force_visibility_state_for_test") and boss.has_method("debug_physics_tick"):
+		boss.call("force_visibility_state_for_test", 0)
+		boss.set("current_health", int(max_health * 0.2))
+		boss.call("debug_physics_tick", 3.0)
+		_expect(int(boss.get("current_health")) <= int(ceil(max_health * 0.35)), failures, "Phase 3 offscreen regen should not exceed the 35% phase cap.")
 	boss.call("take_damage", max_health)
 	await process_frame
 	_expect(bool(boss.call("is_defeated")), failures, "FinalBoss should report defeated after health reaches zero.")
 	_expect(defeated_seen[0], failures, "FinalBoss should emit defeated on zero health.")
-	_expect(phases.has("window_tug") and phases.has("camera_detach"), failures, "FinalBoss should emit phase_changed for the later phases.")
-	boss.queue_free()
+	_expect(phases.has("phase2_window_tug") and phases.has("phase3_camera_detach"), failures, "FinalBoss should emit phase_changed for the later phases.")
+	arena.queue_free()
 
 
 func _read_text(path: String) -> String:

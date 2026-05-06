@@ -1,5 +1,6 @@
 using System.Threading.Tasks;
 using Godot;
+using GodotArray = Godot.Collections.Array;
 
 [GlobalClass]
 public partial class Game : Node2D
@@ -262,6 +263,7 @@ public partial class Game : Node2D
         {
             GdAccess.SetPlayerSavedPosition(player2D.GlobalPosition);
         }
+        GdAccess.SaveSystem(GetTree())?.Call("quick_save");
     }
 
     private void _mark_active_session_unclean()
@@ -285,7 +287,7 @@ public partial class Game : Node2D
         var hadUncleanExit = GdAccess.StatsModule?.Call("had_unclean_exit").AsBool() == true;
         var title = hadUncleanExit ? "error_quit" : "open_game";
         var resource = GD.Load<Resource>(GlobalDialogueResourcePath);
-        _modularBalloon?.Call("start", resource, title);
+        _modularBalloon?.Call("start", resource, title, BuildDialogueExtraStates());
     }
 
     private void BindPhantomCameraScreenSizeToGameWindow()
@@ -356,7 +358,27 @@ public partial class Game : Node2D
         if (_modularBalloon != null)
         {
             _modularBalloon.Connect("dialogue_ended", Callable.From(_on_stage_dialogue_ended), (uint)ConnectFlags.OneShot);
-            _modularBalloon.Call("start", dialogueResource, title);
+            _modularBalloon.Call("start", dialogueResource, title, BuildDialogueExtraStates());
+        }
+    }
+
+    private GodotArray BuildDialogueExtraStates()
+    {
+        var states = new GodotArray();
+        if (current_stage != null)
+        {
+            states.Add(current_stage);
+        }
+
+        states.Add(this);
+        return states;
+    }
+
+    public void ani_laser()
+    {
+        if (current_stage != null && current_stage.HasMethod("ani_laser"))
+        {
+            current_stage.Call("ani_laser");
         }
     }
 
@@ -399,7 +421,7 @@ public partial class Game : Node2D
         _player.Set("can_pause", true);
         if (shouldPlayFirstReviveDialogue)
         {
-            _modularBalloon?.Call("start", GD.Load<Resource>(GlobalDialogueResourcePath), "revive");
+            _modularBalloon?.Call("start", GD.Load<Resource>(GlobalDialogueResourcePath), "revive", BuildDialogueExtraStates());
         }
 
         is_player_reviving = false;
@@ -529,7 +551,7 @@ public partial class Game : Node2D
             return;
         }
 
-        _modularBalloon?.Call("start", current_stage.dialogue_resource, "global/close_win");
+        _modularBalloon?.Call("start", current_stage.dialogue_resource, "global/close_win", BuildDialogueExtraStates());
     }
 
     private void _on_pause_setting_pressed()

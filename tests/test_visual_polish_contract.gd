@@ -36,10 +36,10 @@ func _test_observation_ball_contract(failures: Array[String]) -> void:
 
 	var source := _read_text(PLAYER_SOURCE)
 	_expect(source.contains("UpdateObservationPulse"), failures, "PlayerComponent should pulse the observation ball at low values.")
-	_expect(source.contains("UpdateObservationWarningFrame"), failures, "PlayerComponent should blink a warning frame below 20%.")
+	_expect(not source.contains("UpdateObservationWarningFrame"), failures, "Low observation warnings should stay on the observation ball instead of a full-screen frame.")
 
 	var scene := _read_text(PLAYER_SCENE)
-	_expect(scene.contains("[node name=\"ObservationWarningFrame\""), failures, "Player scene should include an observation warning frame.")
+	_expect(not scene.contains("[node name=\"ObservationWarningFrame\""), failures, "Player scene should not keep a full-screen red ObservationWarningFrame.")
 
 
 func _test_player_dissolve_and_projection_contract(failures: Array[String]) -> void:

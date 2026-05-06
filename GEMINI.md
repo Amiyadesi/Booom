@@ -29,9 +29,11 @@ This is a meta-narrative platformer developed in Godot 4.6 (Forward Plus). The c
     - `MainViewportEnabler2D`: Automatically toggles node processing based on visibility.
 - **Combat System:**
     - Standard damage subtracts **Observation Value** instead of instant death.
+    - The player has no separate HP/HealthComponent and no fall-damage component; player death is owned by observation depletion.
     - Hitbox2D components carry `damage` and `is_lethal` (for instant-kill traps) flags.
+    - Lethal player hits deplete observation to zero before entering the authored death/revive sequence.
     - Player has a brief invulnerability period and blink effect after being hit.
-    - **Laser System:** Controlled via shader parameters (`thickness`, `progress`, `color`) for smooth digital visuals and physics-aligned collisions.
+    - **Laser System:** Controlled via shader parameters (`thickness`, `progress`, `color`) for smooth digital visuals and physics-aligned collisions. `LaserBeam2D.cs` is a narrow C# `[Tool]` preview script: editor preview only syncs existing Line2D/glow/collision nodes, while runtime duplicates the Line2D shader material per instance.
     - Stage2 laser starts locked; `LaserUnlockPickup` sets `PlayerModule.custom["laser_unlocked"]` and `PlayerComponent.can_laser`.
 - **Audio System (2026-05-06):**
     - `AudioCues.cs` is the only gameplay audio registry. New one-shot cues cover dash, melee, hurt, death, eye teleport, window resize/align, checkpoint, and Phase3 flash.
@@ -42,7 +44,7 @@ This is a meta-narrative platformer developed in Godot 4.6 (Forward Plus). The c
     - `stage2.tscn` is an authored floating-platform greybox with a visible bottom `LaserDeathZone`, laser unlock pickup, two checkpoints, eye-platform sections, polygon crystals, and a Boss arena entrance.
     - Stage2 laser memory dialogue is owned by `LaserUnlockPickup.dialogue_title = "stage2_t02_laser_memory"`; `Stage2.cs` must not request that dialogue a second time.
     - `PolygonCrystal` only accepts melee or sustained player laser damage while `MainViewportVisibility2D` is `PARTIAL`.
-    - Boss Phase3 is a horizontal chase: `Stage2Phase3ChaseCoordinator` flashes, teleports player/Boss to authored start markers, makes the camera follow the Boss, and runs `Phase3ChasePlatformSpawner`/`BossChaseEyePlatform` from left to right without `EyeTeleportPoint`.
+    - Boss Phase3 is a horizontal chase: `Stage2Phase3ChaseCoordinator` flashes, teleports the player left and Boss right to authored start markers, makes the camera follow the Boss, and runs `Phase3ChasePlatformSpawner`/`BossChaseEyePlatform` from left to right without `EyeTeleportPoint`.
     - Boss defeat is handled by `Stage2BossArena`: the Boss collapses, falls, leaves `BossFallTrail`, returns camera control to the player, and reveals `Phase3ReturnPortal` back to Stage2 `stage2_end` before the normal Stage3 exit.
 - **Stage3 Systems (2026-05-05):**
     - `stage3.tscn` / `Stage3.cs` are a four-puzzle greybox: Stage3 opens with a locked F-key window expansion pickup (`AbilityUnlockZone`), then routes through squeeze plate, laser-sequenced eye platform, window alignment, and window calculator beats.
@@ -50,17 +52,18 @@ This is a meta-narrative platformer developed in Godot 4.6 (Forward Plus). The c
     - Laser hits on eye platforms always request a sequential teleport/recycle; do not reintroduce laser stasis/fixed-platform behavior.
     - The Stage3 return door targets Stage2 `stage2_end`; the Stage3 end door is `Stage4Door` (`stage3_end -> stage4_enter`).
 - **Stage4 / Final Boss Systems (2026-05-06):**
-    - `stage4.tscn` / `Stage4.cs` are a first playable greybox with a TileMapLayer arena, return door, boss start trigger, Phase3 hint label, and victory beacon.
-    - `FinalBoss.cs` is the authoritative initial implementation. It takes passive damage while `MainViewportVisibility` is PARTIAL/FULL, regenerates while NONE, switches at 70% and 35% health, and restores temporary window edges on defeat.
-    - Phase2 calls the existing `WindowBoundsManager.begin_temporary_edges/end_temporary_edges`; Phase3 asks Stage4 to detach camera follow, enable OS-window dragging, show the hint, and crossfade to chase BGM.
+    - `stage4.tscn` / `Stage4.cs` are the current FinalBoss arena with a TileMapLayer arena, return door, boss start trigger, Phase3 hint label, four authored SpawnPoints, and victory beacon.
+    - `FinalBoss.cs` is the authoritative C# three-phase implementation; the unused GDScript `States/*.gd` placeholders were removed.
+    - Phase1 keeps the Boss on one of four fixed points, fires spread projectiles and laser sweeps, and teleports to a different point after 0.5s of observed damage. Phase2 continues pressure, calls `WindowBoundsManager.apply_timed_edges()` for timed crushes, and applies gravity through `PlayerComponent.apply_external_force`. Phase3 asks Stage4 to detach camera follow, enable OS-window dragging, show the hint, and crossfade to chase BGM.
+    - Phase3 must not disable, overwrite, or restore the player's existing F-key window expansion ability; that ability remains owned by `PlayerComponent`.
 - **Visual Polish (2026-05-06):**
-    - Observation sphere shader shifts from cyan to red below low fill values; `PlayerComponent` pulses the HUD sphere and flashes a warning frame below 20%.
-    - Low observation makes the player sprite fade and shows a dissolve overlay using `assets/shader/player_dissolve.gdshader`.
+    - Observation sphere shader shifts from cyan to red below low fill values; low-value warning feedback stays on the HUD sphere, with no full-screen red warning frame.
+    - Low observation makes the player sprite fade and shows a dissolve overlay using `assets/shader/player_dissolve.gdshader`; `ErrorVfx` follows the active player sprite frame and flip state.
     - `Game.tscn` has a `WindowVignette` overlay controlled by `Game.set_window_vignette_strength` / `PulseWindowVignette`.
     - Eye teleport platforms include a cyan `PlatformLight` that spikes on teleport and turns white during laser-hit visual state.
 - **Save System:** Uses `addons/enhance_save_system` with custom modules:
     - `LevelModule`: Level-specific state storage (`levels[id].state`).
-    - `PlayerModule`: Player position and stats.
+    - `PlayerModule`: Player position, death count, inventory/equipment, custom unlock flags, and non-life progression stats.
     - `StatsModule`: Session integrity and flags.
 
 ## Development Conventions (Mandatory)

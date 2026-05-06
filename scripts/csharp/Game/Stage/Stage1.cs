@@ -345,7 +345,7 @@ public partial class Stage1 : BaseStage
         }
 
         _walkEdgeDialogueActive = true;
-        player?.freeze();
+        SetPlayerDialogueControlLocked(true);
         SetPlayerCanPause(false);
         if (dialogue_resource != null)
         {
@@ -406,7 +406,7 @@ public partial class Stage1 : BaseStage
     {
         _walkEdgeDialogueActive = false;
         SetPlayerCanPause(true);
-        player?.set_paused(false);
+        SetPlayerDialogueControlLocked(false);
         if (!GetStageFlag(FirstPauseSeenFlag))
         {
             _pauseTutorialArmed = true;
@@ -449,7 +449,7 @@ public partial class Stage1 : BaseStage
         _firstPauseDialogueActive = true;
         _waitingFirstPausePartial = false;
         CallKeyPromptHud(HidePauseHintMethod);
-        player?.freeze();
+        SetPlayerDialogueControlLocked(true);
         SetPlayerCanPause(false);
         if (dialogue_resource != null)
         {
@@ -469,7 +469,7 @@ public partial class Stage1 : BaseStage
         _waitingFirstPausePartial = false;
         SetStageFlag(FirstPauseSeenFlag);
         SetPlayerCanPause(true);
-        player?.set_paused(false);
+        SetPlayerDialogueControlLocked(false);
     }
 
     private void TryRequestAfterSpikeDialogue(int visibilityState)
@@ -485,7 +485,7 @@ public partial class Stage1 : BaseStage
         }
 
         _afterSpikeDialogueActive = true;
-        player?.freeze();
+        SetPlayerDialogueControlLocked(true);
         SetPlayerCanPause(false);
         if (dialogue_resource != null)
         {
@@ -503,7 +503,7 @@ public partial class Stage1 : BaseStage
         _afterSpikeDialogueActive = false;
         SetStageFlag(AfterSpikeSeenFlag);
         SetPlayerCanPause(true);
-        player?.set_paused(false);
+        SetPlayerDialogueControlLocked(false);
     }
 
     private bool PlayPlayerAnimation(StringName animationName, int priority, bool force)
@@ -589,6 +589,11 @@ public partial class Stage1 : BaseStage
     private void SetPlayerGravityEnabled(bool enabled)
     {
         SetPlayerComponentEnabled("GravityComponent", enabled);
+    }
+
+    private void SetPlayerDialogueControlLocked(bool locked)
+    {
+        player?.set_dialogue_control_locked(locked);
     }
 
     private void ShowIntroKeyHints()

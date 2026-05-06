@@ -308,6 +308,8 @@ func _play_boss_fall_sequence() -> void:
 		fall_tween.tween_property(boss, "global_position", fall_end, 1.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 		fall_tween.tween_property(boss, "rotation", boss.rotation + TAU * 1.5, 1.2).set_trans(Tween.TRANS_SINE)
 		await fall_tween.finished
+		_play_boss_explosion(fall_end)
+		await get_tree().create_timer(0.34).timeout
 		if boss != null and is_instance_valid(boss) and boss.has_method("finish_fall_cleanup"):
 			boss.call("finish_fall_cleanup")
 		elif boss != null and is_instance_valid(boss):
@@ -336,12 +338,42 @@ func _play_boss_fall_sequence() -> void:
 func _on_phase3_return_portal_activated(_target_stage_id: int, _target_door_id: StringName) -> void:
 	_set_portal_enabled(false)
 	_set_exit_door_enabled(true)
+	if _player != null and phase3_chase_coordinator != null and phase3_chase_coordinator.has_method("return_player_to_return_point"):
+		phase3_chase_coordinator.call("return_player_to_return_point", _player, _camera)
+		return
 	if _player != null and exit_door != null:
 		if exit_door.has_method("get_spawn_position"):
 			_player.global_position = exit_door.call("get_spawn_position")
 		else:
 			_player.global_position = exit_door.global_position + Vector2(0.0, -76.0)
 		_set_camera_follow_target(_player)
+
+
+func _play_boss_explosion(origin: Vector2) -> void:
+	var root := Node2D.new()
+	root.name = "BossPhase3Explosion"
+	root.global_position = origin
+	add_child(root)
+
+	for i in range(3):
+		var ring := Line2D.new()
+		ring.closed = true
+		ring.width = 10.0 - float(i) * 2.0
+		ring.default_color = Color(1.0, 0.18 + float(i) * 0.22, 0.9, 0.82)
+		var points := PackedVector2Array()
+		var sides := 7 + i * 2
+		for side in range(sides):
+			var angle := TAU * float(side) / float(sides)
+			var radius := 34.0 + float(i) * 18.0 + sin(float(side) * 1.71) * 8.0
+			points.append(Vector2.RIGHT.rotated(angle) * radius)
+		ring.points = points
+		root.add_child(ring)
+
+	var tween := create_tween()
+	tween.set_parallel()
+	tween.tween_property(root, "scale", Vector2(3.2, 3.2), 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(root, "modulate:a", 0.0, 0.32)
+	tween.chain().tween_callback(root.queue_free)
 
 
 func _set_exit_door_enabled(enabled: bool) -> void:

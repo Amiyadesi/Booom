@@ -20,6 +20,9 @@ public partial class Stage2 : BaseStage
     private const string StageDeathCountFlag = "stage2_death_count";
     private const string DeathSnarkCountFlag = "stage2_d02_death_snark_count";
     private const float DeathSnarkChance = 0.4f;
+    private const float LaserUnlockHintSeconds = 4.0f;
+    private const float LaserMemoryDemoSeconds = 1.2f;
+    private static readonly StringName ShowLaserHintForSecondsMethod = new("show_laser_hint_for_seconds");
 
     private static readonly string[] DeathSnarkTitles =
     {
@@ -192,7 +195,45 @@ public partial class Stage2 : BaseStage
 
     private void OnLaserUnlocked(PlayerComponent? playerNode)
     {
-        playerNode?.unlock_laser();
+        if (playerNode == null)
+        {
+            return;
+        }
+
+        playerNode.unlock_laser();
+        ShowLaserHintNearPlayer(playerNode);
+    }
+
+    public void ani_laser()
+    {
+        _ = PlayLaserMemoryDemoAsync();
+    }
+
+    private async Task PlayLaserMemoryDemoAsync()
+    {
+        if (player == null)
+        {
+            return;
+        }
+
+        await player.play_laser_demo(GetLaserMemoryDemoDirection(player.heading), LaserMemoryDemoSeconds);
+    }
+
+    private static Vector2 GetLaserMemoryDemoDirection(Vector2 playerHeading)
+    {
+        var facesLeft = playerHeading.X < -0.05f;
+        var baseDirection = facesLeft ? Vector2.Left : Vector2.Right;
+        var angle = Mathf.DegToRad(30.0f);
+        return baseDirection.Rotated(facesLeft ? angle : -angle).Normalized();
+    }
+
+    private void ShowLaserHintNearPlayer(PlayerComponent playerNode)
+    {
+        var promptHud = GetTree()?.GetFirstNodeInGroup("key_prompt_hud");
+        if (promptHud != null && promptHud.HasMethod(ShowLaserHintForSecondsMethod))
+        {
+            promptHud.Call(ShowLaserHintForSecondsMethod, playerNode.GlobalPosition, LaserUnlockHintSeconds);
+        }
     }
 
     private void ConnectCrystalSignals()
@@ -287,6 +328,7 @@ public partial class Stage2 : BaseStage
         var chaseStart = GetNodeOrNull<Node2D>("Phase3HorizontalChaseRoute/HorizontalChaseStart");
         var playerStart = GetNodeOrNull<Node2D>("Phase3HorizontalChaseRoute/PlayerChaseStart");
         var bossStart = GetNodeOrNull<Node2D>("Phase3HorizontalChaseRoute/BossChaseStart");
+        var returnPoint = GetNodeOrNull<Node2D>("Phase3HorizontalChaseRoute/ReturnPoint");
         var spawner = _bossArena.GetNodeOrNull<Node>("Phase3ChasePlatformSpawner");
         var returnPortal = _bossArena.GetNodeOrNull<Node>("Phase3ReturnPortal");
         var flashRect = _bossArena.GetNodeOrNull<Node>("FlashLayer/FlashRect");
@@ -298,6 +340,10 @@ public partial class Stage2 : BaseStage
         coordinator.horizontal_chase_start_path = coordinator.GetPathTo(chaseStart);
         coordinator.player_chase_start_path = coordinator.GetPathTo(playerStart);
         coordinator.boss_chase_start_path = coordinator.GetPathTo(bossStart);
+        if (returnPoint != null)
+        {
+            coordinator.return_point_path = coordinator.GetPathTo(returnPoint);
+        }
         if (spawner != null)
         {
             coordinator.spawner_path = coordinator.GetPathTo(spawner);
@@ -446,35 +492,12 @@ public partial class Stage2 : BaseStage
     private void SetPlayerGameplayLocked(bool locked)
     {
         SetPlayerCanPause(!locked);
-        SetPlayerInputEnabled(!locked);
-        if (locked)
-        {
-            player?.freeze();
-        }
-        else
-        {
-            player?.set_paused(false);
-        }
+        player?.set_dialogue_control_locked(locked);
     }
 
     private void SetPlayerCanPause(bool enabled)
     {
         player?.Set("can_pause", enabled);
-    }
-
-    private void SetPlayerInputEnabled(bool enabled)
-    {
-        SetPlayerComponentEnabled("InputComponent", enabled);
-        SetPlayerComponentEnabled("MoveComponent", enabled);
-        SetPlayerComponentEnabled("JumpComponent", enabled);
-        SetPlayerComponentEnabled("DashComponent", enabled);
-        SetPlayerComponentEnabled("WallClimbComponent", enabled);
-    }
-
-    private void SetPlayerComponentEnabled(string componentName, bool enabled)
-    {
-        var component = player?.GetNodeOrNull<Node>($"Components/{componentName}");
-        component?.Set("enabled", enabled);
     }
 
     private bool BodyIsPlayer(Node body)

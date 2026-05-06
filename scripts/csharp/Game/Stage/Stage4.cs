@@ -9,6 +9,9 @@ public partial class Stage4 : BaseStage
     private const string T03WindowTug = "stage4_t03_window_tug";
     private const string T04CameraDetach = "stage4_t04_camera_detach";
     private const string T05BossDefeated = "stage4_t05_boss_defeated";
+    private const string Phase2WindowTug = "phase2_window_tug";
+    private const string Phase3CameraDetach = "phase3_camera_detach";
+    private const float Phase2WindowCounterObservationCost = 0.5f;
 
     private FinalBoss? _finalBoss;
     private Area2D? _bossStartTrigger;
@@ -17,6 +20,7 @@ public partial class Stage4 : BaseStage
     private Node? _phantomCamera2D;
     private bool _bossAwake;
     private bool _phase3Detached;
+    private bool _phase2CounterQueued;
     private Variant _previousWindowUnresizable;
 
     public override void _Ready()
@@ -64,6 +68,12 @@ public partial class Stage4 : BaseStage
     {
         restore_phase3_camera_detach();
         base.exit();
+    }
+
+    public override void _Process(double delta)
+    {
+        base._Process(delta);
+        TickPhase2WindowCounter();
     }
 
     public void request_stage4_arrival_dialogue()
@@ -117,6 +127,7 @@ public partial class Stage4 : BaseStage
         if (_phantomCamera2D != null && player != null)
         {
             _phantomCamera2D.Set("follow_target", player);
+            _phantomCamera2D.Set("follow_mode", 2);
         }
         var window = GetWindow();
         if (_previousWindowUnresizable.VariantType != Variant.Type.Nil)
@@ -148,9 +159,13 @@ public partial class Stage4 : BaseStage
 
     private void OnFinalBossPhaseChanged(string phase)
     {
-        if (phase == "window_tug")
+        if (phase == Phase2WindowTug)
         {
             RequestStage4DialogueOnce(T03WindowTug);
+        }
+        else if (phase == Phase3CameraDetach)
+        {
+            _phase2CounterQueued = false;
         }
     }
 
@@ -195,5 +210,41 @@ public partial class Stage4 : BaseStage
     private bool BodyIsPlayer(Node body)
     {
         return body == player || body.IsInGroup("player") || body.Name == "PlayerComponent";
+    }
+
+    private void TickPhase2WindowCounter()
+    {
+        if (!_bossAwake || _phase3Detached || _finalBoss == null || player == null)
+        {
+            _phase2CounterQueued = false;
+            return;
+        }
+        if (_finalBoss.get_current_phase() != Phase2WindowTug)
+        {
+            _phase2CounterQueued = false;
+            return;
+        }
+        if (!InputMap.HasAction("window_expand"))
+        {
+            return;
+        }
+
+        if (Input.IsActionJustPressed("window_expand"))
+        {
+            _phase2CounterQueued = true;
+        }
+        if (!_phase2CounterQueued)
+        {
+            return;
+        }
+
+        _phase2CounterQueued = false;
+        player.spend_observation(Phase2WindowCounterObservationCost);
+        if (_phantomCamera2D != null)
+        {
+            _phantomCamera2D.Set("follow_target", player);
+            _phantomCamera2D.Set("follow_mode", 2);
+        }
+        AudioCues.Play(AudioCue.WindowAlignSuccess);
     }
 }

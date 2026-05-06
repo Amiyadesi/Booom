@@ -11,9 +11,14 @@ const EYE_PLATFORM_SCENE := "res://scenes/StageOrgan/Interactables/eye_teleport_
 const EYE_STATE_SCRIPT := "res://scripts/csharp/StageOrgan/Interactables/EyeObservedState.cs"
 const LASER_SCENE := "uid://dogsc4rbmfvjk"
 const LASER_SCRIPT := "res://scripts/csharp/ComponentOrgan/Combat/LaserBeam2D.cs"
+const PLAYER_LASER_MATERIAL := "res://scenes/EntityOrgan/Player/player_laser_shader.tres"
+const BOSS_LASER_MATERIAL := "res://scenes/EntityOrgan/Boss/boss_laser_shader.tres"
 const BOSS_SCENE := "uid://p3lemvo4fdsy"
 const BOSS_SCRIPT := "uid://ba41i704rcudw"
 const BOSS_SCRIPT_PATH := "res://scenes/EntityOrgan/Boss/polygon_boss.gd"
+const BOSS_PHASE3_STATE_PATH := "res://scenes/EntityOrgan/Boss/States/phase3_state.gd"
+const BOSS_MINION_SCRIPT_PATH := "res://scenes/EntityOrgan/Boss/boss_minion.gd"
+const BOSS_SCENE_PATH := "res://scenes/EntityOrgan/Boss/polygon_boss.tscn"
 const PLAYER_SCENE := "res://scenes/EntityOrgan/Player/player_component.tscn"
 const PLAYER_SCRIPT := "res://scripts/csharp/EntityOrgan/Player/PlayerComponent.cs"
 
@@ -22,6 +27,7 @@ func _init() -> void:
 	root.size = Vector2i(1280, 720)
 	var failures: Array[String] = []
 	_test_static_contract(failures)
+	_test_laser_tool_preview_contract(failures)
 	await _test_arena_scene_contract(failures)
 	await _test_eye_platform_runtime(failures)
 	await _test_laser_stalemate_runtime(failures)
@@ -62,6 +68,9 @@ func _test_static_contract(failures: Array[String]) -> void:
 	var coordinator_source := _read_text(PHASE3_COORDINATOR_SCRIPT)
 	var portal_source := _read_text(PORTAL_SCRIPT)
 	var boss_source := _read_text(BOSS_SCRIPT_PATH)
+	var boss_scene := _read_text(BOSS_SCENE_PATH)
+	var phase3_state_source := _read_text(BOSS_PHASE3_STATE_PATH)
+	var minion_source := _read_text(BOSS_MINION_SCRIPT_PATH)
 	var laser_source := _read_text(LASER_SCRIPT)
 	var player_scene := _read_text(PLAYER_SCENE)
 	var player_source := _read_text(PLAYER_SCRIPT)
@@ -85,7 +94,7 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(coordinator_source.contains("PlayFlash()") and coordinator_source.find("PlayFlash()") < coordinator_source.find("TeleportToMarker(player"), failures, "Phase3 coordinator should play the flash before teleporting the player and boss into the horizontal route.")
 	_expect(coordinator_source.contains("PlayFlash()") and coordinator_source.contains("TweenProperty(flash, \"color\""), failures, "Phase3 coordinator should play a colorful fullscreen flash before the chase teleport.")
 	_expect(not coordinator_source.contains("GetNodesInGroup") and not coordinator_source.contains("phase3_player_chase_start_group") and not coordinator_source.contains("phase3_return_point_group"), failures, "Phase3 coordinator should resolve authored route markers by NodePath instead of phase3_* groups.")
-	_expect(coordinator_source.contains("get_phase3_respawn_position") and coordinator_source.contains("get_nearest_platform_to"), failures, "Phase3 coordinator should expose chase-route respawn positions near active chase platforms.")
+	_expect(coordinator_source.contains("get_phase3_respawn_position") and coordinator_source.contains("phase3_respawn_offset_from_boss"), failures, "Phase3 coordinator should respawn the player near the active boss during the chase.")
 	_expect(coordinator_source.contains("set_camera_pause_cooldown_seconds") and coordinator_source.contains("camera_pause_cooldown_seconds = 3.0f"), failures, "Phase3 coordinator should force Q cooldown to 3 seconds during chase.")
 	_expect(portal_source.contains("door_travel_requested") and portal_source.contains("emit_door_travel") and portal_source.contains("portal_activated"), failures, "PortalNode should support both normal door-signal travel and local Phase3 return handling.")
 	_expect(eye_source.contains("_pointPool"), failures, "EyeObservedState should keep a shuffled point pool for non-repeating preset teleports.")
@@ -98,7 +107,32 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(player_scene.contains("PlayerLaserBeam"), failures, "Player scene should contain an authored PlayerLaserBeam node.")
 	_expect(player_source.contains("laser_observation_cost_per_second"), failures, "Player laser should consume observation value while firing.")
 	_expect(boss_source.contains("set_phase3_horizontal_chase_enabled") and boss_source.contains("_phase3_horizontal_chase_enabled"), failures, "PolygonBoss Phase3 should support the horizontal chase movement mode without rewriting the whole boss.")
+	_expect(boss_source.contains("_apply_contact_sweep_damage"), failures, "PolygonBoss dash/contact damage should include a swept fallback for fast movement.")
+	_expect(boss_scene.contains("phase3_camera_anchor_offset = Vector2(-"), failures, "PolygonBoss Phase3 camera anchor should sit to the boss's left side.")
+	_expect(minion_source.contains("LEFT_OF_BOSS") and minion_source.contains("set_guard_layout_left_of_boss"), failures, "BossMinion should support an explicit left-of-boss guard layout.")
+	_expect(phase3_state_source.contains("set_guard_layout_left_of_boss") and phase3_state_source.contains("Vector2(-"), failures, "PolygonBoss Phase3 should spawn minions to the boss's left side.")
 	_expect(boss_source.contains("if phase == 1:") and boss_source.contains("_begin_laser_attack()"), failures, "PolygonBoss Phase1 attack sequence should still be able to enter the boss laser attack.")
+
+
+func _test_laser_tool_preview_contract(failures: Array[String]) -> void:
+	var laser_source := _read_text(LASER_SCRIPT)
+	var laser_scene := _read_text("res://scenes/ComponentOrgan/Combat/laser_beam_2d.tscn")
+	_expect(laser_source.contains("[Tool]"), failures, "LaserBeam2D should run as a narrow C# Tool script for editor preview.")
+	_expect(laser_source.contains("ISerializationListener"), failures, "LaserBeam2D tool preview should implement ISerializationListener for assembly reload recovery.")
+	_expect(laser_source.contains("Engine.IsEditorHint()"), failures, "LaserBeam2D should separate editor preview from gameplay with Engine.IsEditorHint().")
+	_expect(laser_source.contains("OnBeforeSerialize") and laser_source.contains("OnAfterDeserialize"), failures, "LaserBeam2D should clean/rebuild editor preview state across C# assembly reload.")
+	_expect(laser_source.contains("RefreshEditorPreview"), failures, "LaserBeam2D should expose a focused editor preview refresh path.")
+	var player_laser_material := _read_text(PLAYER_LASER_MATERIAL)
+	var boss_laser_material := _read_text(BOSS_LASER_MATERIAL)
+	var boss_source := _read_text(BOSS_SCRIPT_PATH)
+	_expect(laser_source.contains("ApplyEditorPreviewShaderParameters"), failures, "LaserBeam2D should keep a focused editor shader preview path.")
+	_expect(not laser_source.contains("SetShaderParameter(\"thickness\""), failures, "LaserBeam2D must not overwrite the laser shader's authored core thickness.")
+	_expect(player_laser_material.contains("shader_parameter/thickness = 0.031"), failures, "Player laser material should preserve the hand-tuned thin core thickness.")
+	_expect(player_laser_material.contains("shader_parameter/fixed_edge_size = 0.127"), failures, "Player laser material should preserve the hand-tuned stable edge size.")
+	_expect(boss_laser_material.contains("shader_parameter/thickness = 0.032"), failures, "Boss laser material should preserve its own hand-tuned core thickness.")
+	_expect(boss_source.contains("boss_laser_shader.tres") and boss_source.contains("duplicate("), failures, "PolygonBoss should assign a duplicated boss laser material instead of mutating the shared .tres.")
+	_expect(not laser_source.contains("AddChild("), failures, "LaserBeam2D editor preview must not generate nodes.")
+	_expect(laser_scene.contains("width = 8.0") or laser_scene.contains("width = 12.0"), failures, "LaserBeam2D scene should preview a thin beam, not the old 200px editor-only beam.")
 
 
 func _test_arena_scene_contract(failures: Array[String]) -> void:
@@ -149,6 +183,11 @@ func _test_arena_scene_contract(failures: Array[String]) -> void:
 			_expect(route.get_node_or_null("PlayerChaseStart") is Marker2D, failures, "External Phase3 route should have a player start marker.")
 			_expect(route.get_node_or_null("BossChaseStart") is Marker2D, failures, "External Phase3 route should have a boss start marker.")
 			_expect(route.get_node_or_null("ReturnPoint") is Marker2D, failures, "External Phase3 route should have a return marker.")
+			var player_marker := route.get_node_or_null("PlayerChaseStart") as Marker2D
+			var boss_marker := route.get_node_or_null("BossChaseStart") as Marker2D
+			if player_marker != null and boss_marker != null:
+				_expect(boss_marker.global_position.x - player_marker.global_position.x >= 220.0, failures, "External Phase3 route should place the boss to the player's right by a readable chase distance.")
+				_expect(absf(boss_marker.global_position.y - player_marker.global_position.y) <= 120.0, failures, "External Phase3 route should keep player and boss in the same upper chase band.")
 			var death_zone := route.get_node_or_null("DeathZone") as Area2D
 			if death_zone != null:
 				_expect(death_zone.get_node_or_null("CollisionShape2D") is CollisionShape2D, failures, "External Phase3 route death zone should keep an authored collision when present.")
@@ -237,6 +276,16 @@ func _test_laser_stalemate_runtime(failures: Array[String]) -> void:
 	root.add_child(boss_laser)
 	await process_frame
 
+	var player_line := player_laser.get_node_or_null("Line2D") as Line2D
+	var boss_line := boss_laser.get_node_or_null("Line2D") as Line2D
+	_expect(player_line != null and boss_line != null, failures, "LaserBeam2D instances should keep authored Line2D children.")
+	if player_line != null and boss_line != null:
+		_expect(player_line.material != null and boss_line.material != null, failures, "LaserBeam2D Line2D nodes should keep shader materials.")
+		_expect(player_line.material != boss_line.material, failures, "LaserBeam2D should duplicate line materials per instance so runtime shader params do not leak.")
+		var player_material := player_line.material as ShaderMaterial
+		if player_material != null:
+			_expect(absf(float(player_material.get_shader_parameter("thickness")) - 0.0310000014725) < 0.0001, failures, "LaserBeam2D runtime material should keep the authored shader core thickness before firing.")
+
 	player_laser.team = &"player"
 	boss_laser.team = &"boss"
 	player_laser.set_source(Vector2(100, 360), Vector2.RIGHT)
@@ -245,6 +294,9 @@ func _test_laser_stalemate_runtime(failures: Array[String]) -> void:
 	boss_laser.set_active(true)
 	player_laser.force_update_beam()
 	boss_laser.force_update_beam()
+	if player_line != null and player_line.material is ShaderMaterial:
+		var player_material_after_fire := player_line.material as ShaderMaterial
+		_expect(absf(float(player_material_after_fire.get_shader_parameter("thickness")) - 0.0310000014725) < 0.0001, failures, "LaserBeam2D runtime material should not rewrite shader core thickness while firing.")
 
 	_expect(absf(player_laser.get_segment_end().x - 640.0) < 4.0, failures, "Player laser should stop at the opposing boss laser collision point.")
 	_expect(absf(boss_laser.get_segment_end().x - 640.0) < 4.0, failures, "Boss laser should stop at the opposing player laser collision point.")
@@ -345,6 +397,23 @@ func _test_boss_dash_contact_damage_runtime(failures: Array[String]) -> void:
 
 	_expect(after < before, failures, "PolygonBoss dash/contact hitbox should reduce the player's observation value while enabled.")
 
+	player.call("reset_observation")
+	player.set("_hit_invulnerable_timer", 0.0)
+	player.global_position = Vector2(500, 420)
+	boss.global_position = Vector2(260, 420)
+	boss.set("phase", 2)
+	boss.set("_dash_state", 2) # DASH_MOVE
+	boss.set("_dash_timer", 0.4)
+	boss.set("_dash_elapsed", 0.0)
+	boss.set("_dash_direction", Vector2.RIGHT)
+	boss.set("_dash_velocity", Vector2(6400, 0))
+	boss.call("set_contact_damage_enabled", true)
+	var swept_before := float(player.call("get_observation_value"))
+	boss.call("_physics_process", 0.08)
+	await process_frame
+	var swept_after := float(player.call("get_observation_value"))
+	_expect(swept_after < swept_before, failures, "PolygonBoss dash should damage the player when it sweeps across the Hurtbox between physics overlaps.")
+
 	boss.queue_free()
 	player.queue_free()
 	await process_frame
@@ -391,6 +460,9 @@ func _test_phase3_external_route_runtime(failures: Array[String]) -> void:
 	_expect(player.global_position == route.get_node("PlayerChaseStart").global_position, failures, "Phase3 begin_chase should teleport the player to the external Stage2 route marker.")
 	_expect(boss.global_position == route.get_node("BossChaseStart").global_position, failures, "Phase3 begin_chase should teleport the boss to the external Stage2 route marker.")
 	_expect(bool(boss.get("_phase3_horizontal_chase_enabled")), failures, "Phase3 begin_chase should request horizontal boss chase mode when the boss supports it.")
+	var respawn := coordinator.call("get_phase3_respawn_position", player) as Vector2
+	_expect(respawn.x < boss.global_position.x, failures, "Phase3 respawn should be to the left of the active boss, not below the old arena.")
+	_expect(respawn.y < boss.global_position.y, failures, "Phase3 respawn should sit above the active boss by a safe offset.")
 
 	coordinator.call("finish_chase", player, camera)
 	stage2.queue_free()

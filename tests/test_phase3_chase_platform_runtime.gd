@@ -38,8 +38,9 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(not spawner_source.contains("EyeTeleportPoint"), failures, "Phase3 spawner must not depend on EyeTeleportPoint.")
 	_expect(spawner_source.contains("arena_x_min"), failures, "Phase3 spawner should constrain platforms to arena x range.")
 	_expect(spawner_source.contains("recycle_below_y"), failures, "Phase3 spawner should recycle platforms after they fall below the view.")
-	_expect(spawner_source.contains("HORIZONTAL_CHASE") and spawner_source.contains("spawn_left_x") and spawner_source.contains("recycle_right_x"), failures, "Phase3 spawner should support horizontal chase recycling.")
-	_expect(platform_source.contains("HORIZONTAL_RIGHT") and platform_source.contains("drift_right_speed"), failures, "Boss chase platform should support horizontal drift for the redesigned Phase3.")
+	_expect(spawner_source.contains("HORIZONTAL_CHASE") and spawner_source.contains("spawn_right_x") and spawner_source.contains("recycle_left_x"), failures, "Phase3 spawner should recycle horizontal platforms from viewport right to viewport left.")
+	_expect(spawner_source.contains("reset_all_platforms"), failures, "Phase3 spawner should expose a pool reset for pseudo-infinite chase loops.")
+	_expect(platform_source.contains("HORIZONTAL_LEFT") and platform_source.contains("drift_right_speed"), failures, "Boss chase platform should support leftward drift for the redesigned Phase3.")
 	_expect(platform_source.contains("laser_teleport_requested") and not platform_source.contains("is_in_stasis"), failures, "Boss chase eye platform should request teleport on laser hit and not keep the old stasis/fix behavior.")
 	_expect(spawner_source.contains("_on_platform_laser_teleport_requested") and spawner_source.contains("_recycle_platform(platform)"), failures, "Phase3 spawner should recycle a chase eye platform when its laser teleport signal fires.")
 
@@ -98,9 +99,9 @@ func _test_spawner_recycles_platform_on_laser(failures: Array[String]) -> void:
 		return
 	var spawner := packed.instantiate()
 	spawner.set("motion_mode", 1)
-	spawner.set("spawn_left_x", -320.0)
+	spawner.set("spawn_right_x", 320.0)
 	spawner.set("spawn_step_x", 96.0)
-	spawner.set("recycle_right_x", 760.0)
+	spawner.set("recycle_left_x", -260.0)
 	spawner.set("pool_size", 2)
 	root.add_child(spawner)
 	await process_frame
@@ -114,7 +115,7 @@ func _test_spawner_recycles_platform_on_laser(failures: Array[String]) -> void:
 		var laser := _make_player_laser(failures)
 		await process_frame
 		platform.call("receive_hit", laser)
-		_expect(platform.global_position.x <= -320.0, failures, "Laser hit should force the chase platform to recycle/teleport to the next spawn point.")
+		_expect(platform.global_position.x >= 320.0, failures, "Laser hit should force the chase platform to recycle back to the right-side spawn point.")
 		laser.queue_free()
 
 	spawner.queue_free()
@@ -127,9 +128,9 @@ func _test_spawner_recycles_platforms_horizontally(failures: Array[String]) -> v
 		return
 	var spawner := packed.instantiate()
 	spawner.set("motion_mode", 1)
-	spawner.set("spawn_left_x", -320.0)
+	spawner.set("spawn_right_x", 320.0)
 	spawner.set("spawn_step_x", 96.0)
-	spawner.set("recycle_right_x", 760.0)
+	spawner.set("recycle_left_x", -260.0)
 	spawner.set("spawn_y_min", 180.0)
 	spawner.set("spawn_y_max", 420.0)
 	spawner.set("pool_size", 4)
@@ -140,12 +141,16 @@ func _test_spawner_recycles_platforms_horizontally(failures: Array[String]) -> v
 	var platforms: Array = spawner.call("get_active_platforms")
 	_expect(platforms.size() == 4, failures, "Horizontal Phase3 spawner should create its configured platform pool on activation.")
 	for platform in platforms:
-		_expect(platform.global_position.x <= -320.0, failures, "Horizontal chase platforms should recycle in from the left side.")
+		_expect(platform.global_position.x >= 320.0, failures, "Horizontal chase platforms should recycle in from the right side.")
 		_expect(platform.global_position.y >= 180.0 and platform.global_position.y <= 420.0, failures, "Horizontal chase platforms should spawn within the configured y band.")
-		_expect(int(platform.get("motion_mode")) == 1, failures, "Horizontal spawner should put platforms into HORIZONTAL_RIGHT motion.")
-		platform.global_position.x = 900.0
+		_expect(int(platform.get("motion_mode")) == 2, failures, "Horizontal spawner should put platforms into HORIZONTAL_LEFT motion.")
+		platform.global_position.x = -900.0
 		spawner.call("_recycle_platform", platform)
-		_expect(platform.global_position.x <= -320.0, failures, "Horizontally recycled platform should move back to the left side.")
+		_expect(platform.global_position.x >= 320.0, failures, "Horizontally recycled platform should move back to the right side.")
+
+	spawner.call("reset_all_platforms")
+	for platform in platforms:
+		_expect(platform.global_position.x >= 320.0, failures, "reset_all_platforms should refresh the whole pool back to right-side spawn points.")
 
 	spawner.queue_free()
 

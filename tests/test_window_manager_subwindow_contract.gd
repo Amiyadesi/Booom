@@ -156,15 +156,12 @@ func _test_final_boss_window_contract(failures: Array[String]) -> void:
 	var source := _read_text(FINAL_BOSS_SCRIPT)
 	_expect(source.contains("partial class FinalBoss"), failures, "FinalBoss should be implemented in C#.")
 	_expect(source.contains("window_id"), failures, "FinalBoss should target a managed window id.")
-	_expect(source.contains("show_multi_window_teaser"), failures, "FinalBoss should expose the multi-window ending teaser.")
-	_expect(source.contains("crush_window"), failures, "FinalBoss should expose a window crush attack.")
-	_expect(source.contains("restore_window"), failures, "FinalBoss should expose a window restore helper.")
-	_expect(source.contains("get_controller_by_id"), failures, "FinalBoss should use ManagedWindowController for generic window performance.")
-	_expect(source.contains("begin_temporary_edges"), failures, "FinalBoss should use WindowBoundsManager edge effects for crush attacks.")
-	_expect(source.contains("restore_base_window"), failures, "FinalBoss should restore WindowBoundsManager authored bounds after attacks.")
-	_expect(source.contains("perform_ui_deception"), failures, "FinalBoss UI phase should trigger fake UI/window tells.")
-	_expect(source.contains("perform_window_crush"), failures, "FinalBoss window phase should trigger window crush attacks.")
-	_expect(source.contains("perform_window_shift"), failures, "FinalBoss window phase should trigger window shift attacks.")
+	_expect(source.contains("phase1_tracking") and source.contains("phase2_window_tug") and source.contains("phase3_camera_detach"), failures, "FinalBoss should expose the current three C# phase names.")
+	_expect(source.contains("SpawnProjectile") and source.contains("BeginLaserSweep"), failures, "FinalBoss should own projectile and laser pressure.")
+	_expect(source.contains("apply_timed_edges"), failures, "FinalBoss Phase2 should use WindowBoundsManager timed edge effects for crush attacks.")
+	_expect(source.contains("restore_base_window"), failures, "FinalBoss should restore WindowBoundsManager authored bounds after defeat.")
+	_expect(source.contains("trigger_phase3_camera_detach"), failures, "FinalBoss Phase3 should hand camera/window presentation to Stage4.")
+	_expect(source.contains("GetPhaseHealthCap"), failures, "FinalBoss offscreen regen should cap health by phase.")
 
 
 func _read_text(path: String) -> String:

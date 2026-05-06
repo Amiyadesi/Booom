@@ -11,9 +11,6 @@ extends ISaveModule
 ## 保存玩家位置：
 ##   PlayerModule.instance.position = player.global_position
 ##   SaveSystem.save_slot()
-##
-## 读取血量：
-##   player.hp = PlayerModule.instance.hp
 
 ## 单例引用
 static var instance: PlayerModule
@@ -22,8 +19,6 @@ static var instance: PlayerModule
 # 玩家核心属性
 # ──────────────────────────────────────────────
 
-var hp: int        = 100
-var max_hp: int    = 100
 var mp: int        = 50
 var max_mp: int    = 50
 var level: int     = 1
@@ -57,8 +52,6 @@ func is_global() -> bool: return false
 
 func collect_data() -> Dictionary:
 	return {
-		"hp":          hp,
-		"max_hp":      max_hp,
 		"mp":          mp,
 		"max_mp":      max_mp,
 		"level":       level,
@@ -73,8 +66,6 @@ func collect_data() -> Dictionary:
 	}
 
 func apply_data(data: Dictionary) -> void:
-	hp          = int(data.get("hp",         100))
-	max_hp      = int(data.get("max_hp",     100))
 	mp          = int(data.get("mp",          50))
 	max_mp      = int(data.get("max_mp",      50))
 	level       = int(data.get("level",        1))
@@ -90,7 +81,7 @@ func apply_data(data: Dictionary) -> void:
 
 func get_default_data() -> Dictionary:
 	return {
-		"hp": 100, "max_hp": 100, "mp": 50, "max_mp": 50,
+		"mp": 50, "max_mp": 50,
 		"level": 1, "experience": 0, "gold": 0,
 		"scene_path": "", "position": {"x": 0.0, "y": 0.0},
 		"death_count": 0,

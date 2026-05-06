@@ -10,6 +10,7 @@ const BASE_STAGE_PATH := "res://scripts/csharp/Game/BaseStage.cs"
 func _init() -> void:
 	var failures: Array[String] = []
 	_test_game_entry_dialogue_contract(failures)
+	_test_stage_transition_save_contract(failures)
 	_test_dialogue_manager_autoload_contract(failures)
 	_test_stats_entry_state_contract(failures)
 	_test_base_stage_door_reference_contract(failures)
@@ -50,6 +51,29 @@ func _test_game_entry_dialogue_contract(failures: Array[String]) -> void:
 	_expect(_read_text(GLOBAL_DIALOGUE_PATH).contains("~ open_game"), failures, "global.dialogue should expose open_game.")
 	_expect(_read_text(GLOBAL_DIALOGUE_PATH).contains("~ error_quit"), failures, "global.dialogue should expose error_quit.")
 	_test_camera_snap_contract(failures)
+
+
+func _test_stage_transition_save_contract(failures: Array[String]) -> void:
+	var source := _read_text(GAME_PATH)
+	var save_progress := _extract_method_source(source, "public void save_progress()")
+	_expect(not save_progress.is_empty(), failures, "Game should expose save_progress().")
+	if save_progress.is_empty():
+		return
+
+	var set_level_index := save_progress.find("GdAccess.SetCurrentLevelId(current_stage_id)")
+	var set_player_index := save_progress.find("GdAccess.SetPlayerSavedPosition")
+	var quick_save_index := save_progress.find("quick_save")
+	_expect(set_level_index >= 0, failures, "save_progress should write LevelModule.current_level_id before flushing the slot.")
+	_expect(set_player_index >= 0, failures, "save_progress should write PlayerModule.position before flushing the slot.")
+	_expect(save_progress.contains("GdAccess.SaveSystem(GetTree())") and quick_save_index >= 0, failures, "save_progress should flush the active save slot after a stage transition.")
+	_expect(set_level_index >= 0 and quick_save_index > set_level_index, failures, "save_progress should flush after the current stage id is updated.")
+	_expect(set_player_index >= 0 and quick_save_index > set_player_index, failures, "save_progress should flush after the player spawn position is updated.")
+
+	var enter_index := source.find("current_stage.Call(\"enter\", spawnDoorId, restoreSavedPosition)")
+	var save_after_enter_index := source.find("save_progress()", enter_index)
+	_expect(enter_index >= 0, failures, "Game.change_stage should enter the new stage through BaseStage.enter().")
+	_expect(save_after_enter_index > enter_index, failures, "Game.change_stage should save only after BaseStage.enter() resolves the target door spawn.")
+	_expect(source.contains("_on_stage_door_travel_requested") and source.contains("_ = change_stage(nextStageId, targetDoorId)"), failures, "Door travel should preserve the target door id when changing stages.")
 
 
 func _test_dialogue_manager_autoload_contract(failures: Array[String]) -> void:
@@ -100,6 +124,26 @@ func _read_text(path: String) -> String:
 	if file == null:
 		return ""
 	return file.get_as_text()
+
+
+func _extract_method_source(source: String, signature: String) -> String:
+	var start := source.find(signature)
+	if start < 0:
+		return ""
+	var brace_start := source.find("{", start)
+	if brace_start < 0:
+		return ""
+
+	var depth := 0
+	for i in range(brace_start, source.length()):
+		var ch := source[i]
+		if ch == "{":
+			depth += 1
+		elif ch == "}":
+			depth -= 1
+			if depth == 0:
+				return source.substr(start, i - start + 1)
+	return source.substr(start)
 
 
 func _expect(condition: bool, failures: Array[String], message: String) -> void:

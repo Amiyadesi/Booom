@@ -10,17 +10,16 @@
 [ext_resource type="Script" uid="uid://oayhciuk0fc5" path="res://scenes/EntityOrgan/Player/animation_component.gd" id="8_d86f1"]
 [ext_resource type="Script" uid="uid://j431vdy6qlw1" path="res://scenes/ComponentOrgan/State/state_coordinator.gd" id="9_4cx1w"]
 [ext_resource type="Script" uid="uid://sl05k6aoy1oa" path="res://scenes/EntityOrgan/Player/animation_config.gd" id="9_uldgb"]
-[ext_resource type="Script" uid="uid://cna87cl0v51mt" path="res://scripts/csharp/ComponentOrgan/Combat/HealthComponent.cs" id="10_health"]
-[ext_resource type="Script" uid="uid://bjuqcjr0w748o" path="res://scripts/csharp/ComponentOrgan/Movement/FallDamageComponent.cs" id="11_fall"]
 [ext_resource type="Script" uid="uid://cxb6ta5msbh6o" path="res://scripts/csharp/ComponentOrgan/Movement/DashComponent.cs" id="11_s26on"]
 [ext_resource type="Script" uid="uid://ddup5xawg6y3m" path="res://scenes/VfxOrgan/canying.gd" id="12_6a0bx"]
 [ext_resource type="Script" uid="uid://dp66ds17cm8so" path="res://scenes/CoreOrgan/Visibility/main_viewport_visibility_2d.gd" id="13_visibility"]
 [ext_resource type="Script" uid="uid://cd7gbw6ib6t8" path="res://scripts/csharp/ComponentOrgan/Combat/Hitbox2D.cs" id="14_hitbox"]
 [ext_resource type="Script" uid="uid://chrvhstr7hu8" path="res://scripts/csharp/ComponentOrgan/Combat/Hurtbox2D.cs" id="15_hurtbox"]
 [ext_resource type="PackedScene" uid="uid://dogsc4rbmfvjk" path="res://scenes/ComponentOrgan/Combat/laser_beam_2d.tscn" id="16_laser"]
+[ext_resource type="Shader" uid="uid://dyscruu84hjsv" path="res://reousrces/shader/laser.gdshader" id="17_mvh0m"]
 [ext_resource type="Shader" uid="uid://bdrnee5253sy7" path="res://reousrces/shader/circle_progress.gdshader" id="18_24xkf"]
-[ext_resource type="FontFile" path="res://assets/ZhengGeDianHei-16.ttf" id="19_tracking_font"]
-[ext_resource type="Shader" path="res://assets/shader/player_dissolve.gdshader" id="20_dissolve"]
+[ext_resource type="FontFile" uid="uid://don0qx26lpi8t" path="res://assets/ZhengGeDianHei-16.ttf" id="19_tracking_font"]
+[ext_resource type="Shader" uid="uid://bh2gmommaymn6" path="res://assets/shader/player_dissolve.gdshader" id="20_dissolve"]
 
 [sub_resource type="Gradient" id="Gradient_player_light"]
 colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
@@ -32,6 +31,20 @@ height = 192
 fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_dissolve"]
+frequency = 0.085
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_dissolve"]
+width = 128
+height = 128
+noise = SubResource("FastNoiseLite_dissolve")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dissolve"]
+shader = ExtResource("20_dissolve")
+shader_parameter/dissolve_amount = 0.0
+shader_parameter/noise_texture = SubResource("NoiseTexture2D_dissolve")
+shader_parameter/edge_color = Color(0, 0.9, 1, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ggdq2"]
 shader = ExtResource("3_h5rqd")
@@ -151,7 +164,7 @@ tracks/7/keys = {
 [sub_resource type="Animation" id="Animation_s26on"]
 resource_name = "attack"
 length = 0.3
-step = 0.1
+step = 0.06
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -159,10 +172,10 @@ tracks/0/path = NodePath("Body/Sprite2D:frame")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.1, 0.2),
-"transitions": PackedFloat32Array(1, 1, 1),
+"times": PackedFloat32Array(0, 0.05882353, 0.11764706, 0.1764706, 0.23529412),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 1,
-"values": [41, 42, 43]
+"values": [43, 42, 41, 42, 43]
 }
 
 [sub_resource type="Animation" id="Animation_n4pd1"]
@@ -549,6 +562,26 @@ scale_min = 0.35
 scale_max = 1.15
 color = Color(0.9736275, 0.84151304, 0.43882135, 0.54901963)
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dmexp"]
+resource_local_to_scene = true
+shader = ExtResource("17_mvh0m")
+shader_parameter/beams = 10
+shader_parameter/energy = 2.0
+shader_parameter/roughness = 3
+shader_parameter/frequency = 10
+shader_parameter/speed = 1.0
+shader_parameter/thickness = 0.0310000014725
+shader_parameter/outline_thickness = 0.0230000010925
+shader_parameter/beam_difference = 0.0
+shader_parameter/glow = 0.0
+shader_parameter/outline_glow = 0.0
+shader_parameter/color = Color(1.6951203, 1.4416981, 7.088022e-06, 0.949)
+shader_parameter/outline_color = Color(0.96862745, 0.78431374, 0.14901961, 1)
+shader_parameter/progress = 1.0
+shader_parameter/y_offset = 0.0
+shader_parameter/fixed_edge_size = 0.1270000060325
+shader_parameter/noise_scale = Vector2(1, 1)
+
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_mvh0m"]
 shader = ExtResource("18_24xkf")
 shader_parameter/progress = 1.0
@@ -564,20 +597,6 @@ shader_parameter/wave_frequency = 2.0
 shader_parameter/rim_thickness = 0.1
 shader_parameter/circle_radius = 0.85
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_dissolve"]
-frequency = 0.085
-
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_dissolve"]
-width = 128
-height = 128
-noise = SubResource("FastNoiseLite_dissolve")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_dissolve"]
-shader = ExtResource("20_dissolve")
-shader_parameter/dissolve_amount = 0.0
-shader_parameter/noise_texture = SubResource("NoiseTexture2D_dissolve")
-shader_parameter/edge_color = Color(0, 0.9, 1, 1)
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_projection"]
 bg_color = Color(0, 0, 0, 0)
 border_width_left = 2
@@ -592,6 +611,7 @@ script = ExtResource("1_player")
 offscreen_survival_seconds = 10.0
 observation_recover_seconds = 5.0
 max_error_color_rate = 0.03
+laser_observation_cost_per_second = 0.25
 
 [node name="Body" type="Node2D" parent="." unique_id=1075307601]
 unique_name_in_owner = true
@@ -688,14 +708,6 @@ script = ExtResource("8_d86f1")
 config = SubResource("Resource_dg2uf")
 animation_player = NodePath("../../AnimationPlayer")
 
-[node name="HealthComponent" type="Node" parent="Components" unique_id=775408312]
-unique_name_in_owner = true
-script = ExtResource("10_health")
-
-[node name="FallDamageComponent" type="Node" parent="Components" unique_id=1312974183]
-script = ExtResource("11_fall")
-health_component_path = NodePath("../HealthComponent")
-
 [node name="DashComponent" type="Node" parent="Components" unique_id=1590816333 node_paths=PackedStringArray("input_component")]
 script = ExtResource("11_s26on")
 input_component = NodePath("../InputComponent")
@@ -714,12 +726,34 @@ metadata/_custom_type_script = "uid://ddup5xawg6y3m"
 [node name="PlayerLaserBeam" parent="." unique_id=316831560 instance=ExtResource("16_laser")]
 unique_name_in_owner = true
 damage = 2
-thickness = 12.0
+thickness = 50.0
+collision_width_multiplier = 0.25
 beam_color = Color(1.6951203, 1.4416981, 7.088022e-06, 0.949)
 hit_interval = 0.08
+glow_near_width_multiplier = 0.23
+glow_far_width_multiplier = 0.3
+
+[node name="GlowLineFar" parent="PlayerLaserBeam" index="0" unique_id=602900329]
+width = 15.000001
+default_color = Color(1.6951203, 1.4416981, 7.088022e-06, 0.08541001)
+
+[node name="GlowLineNear" parent="PlayerLaserBeam" index="1" unique_id=799656881]
+width = 11.5
+default_color = Color(1.6951203, 1.4416981, 7.088022e-06, 0.094900005)
+
+[node name="MuzzleLight" parent="PlayerLaserBeam" index="2" unique_id=2014736996]
+color = Color(1.6951203, 1.4416981, 7.088022e-06, 1)
+
+[node name="ImpactLight" parent="PlayerLaserBeam" index="3" unique_id=1509994143]
+color = Color(1.6951203, 1.4416981, 7.088022e-06, 1)
 
 [node name="MuzzleStreamParticles" parent="PlayerLaserBeam" index="6" unique_id=136986130]
 process_material = SubResource("ParticleProcessMaterial_wqg38")
+
+[node name="Line2D" parent="PlayerLaserBeam" index="9" unique_id=1603301788]
+material = SubResource("ShaderMaterial_dmexp")
+width = 50.0
+default_color = Color(1.6951203, 1.4416981, 7.088022e-06, 0.949)
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=483838968]
 
@@ -750,20 +784,6 @@ offset_bottom = 11.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-
-[node name="ObservationWarningFrame" type="ColorRect" parent="CanvasLayer" unique_id=1834991067]
-visible = false
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 56.0
-offset_top = 4.0
-offset_right = -490.0
-offset_bottom = -664.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(1, 0.08, 0, 0.25)
 
 [node name="MainViewportVisibility2D" type="Node2D" parent="." unique_id=1090584658]
 unique_name_in_owner = true
@@ -796,21 +816,13 @@ unique_name_in_owner = true
 
 [node name="ProjectionBorder" type="Panel" parent="CanvasLayer2/OffscreenProjection" unique_id=1613906032]
 unique_name_in_owner = true
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_projection")
 
 [node name="TrackingLabel" type="Label" parent="CanvasLayer2/OffscreenProjection" unique_id=891828526]
 unique_name_in_owner = true
-offset_left = 6.0
-offset_top = 4.0
-offset_right = 96.0
-offset_bottom = 24.0
-mouse_filter = 2
+layout_mode = 2
 theme_override_fonts/font = ExtResource("19_tracking_font")
 theme_override_font_sizes/font_size = 12
 text = "[TRACKING]"

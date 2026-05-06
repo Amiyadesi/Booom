@@ -12,6 +12,8 @@ public enum AudioCue
     PlayerAttack,
     PlayerHurt,
     PlayerDeath,
+    PlayerJump,
+    PlayerLand,
     PlayerFootstepMetal01,
     PlayerFootstepMetal02,
     PlayerFootstepMetal03,
@@ -59,6 +61,8 @@ public static class AudioCues
         [AudioCue.PlayerAttack] = "res://assets/sfx/player/player_attack.wav",
         [AudioCue.PlayerHurt] = "res://assets/sfx/player/player_hurt.wav",
         [AudioCue.PlayerDeath] = "res://assets/sfx/player/player_death.wav",
+        [AudioCue.PlayerJump] = "res://assets/sfx/player/player_jump.wav",
+        [AudioCue.PlayerLand] = "res://assets/sfx/player/player_land.wav",
         [AudioCue.PlayerFootstepMetal01] = "res://assets/sfx/player/footsteps/metal_step_01.wav",
         [AudioCue.PlayerFootstepMetal02] = "res://assets/sfx/player/footsteps/metal_step_02.wav",
         [AudioCue.PlayerFootstepMetal03] = "res://assets/sfx/player/footsteps/metal_step_03.wav",
@@ -120,8 +124,25 @@ public static class AudioCues
     public static AudioStreamPlayer? PlayFootstepMetal(string overrideBus = "")
     {
         var index = (int)(GD.Randi() % MetalFootstepCues.Length);
-        var pitch = (float)GD.RandRange(0.96, 1.04);
-        return PlayWithPitch(MetalFootstepCues[index], pitch, overrideBus);
+        var pitch = (float)GD.RandRange(0.78, 0.88);
+        var player = PlayWithPitch(MetalFootstepCues[index], pitch, overrideBus);
+        if (player != null)
+        {
+            player.VolumeDb -= 3.5f;
+        }
+        return player;
+    }
+
+    public static AudioStreamPlayer? PlayPlayerJump(string overrideBus = "")
+    {
+        var pitch = (float)GD.RandRange(0.94, 1.02);
+        return PlayWithPitch(AudioCue.PlayerJump, pitch, overrideBus);
+    }
+
+    public static AudioStreamPlayer? PlayPlayerLand(string overrideBus = "")
+    {
+        var pitch = (float)GD.RandRange(0.82, 0.92);
+        return PlayWithPitch(AudioCue.PlayerLand, pitch, overrideBus);
     }
 
     public static AudioStreamPlayer? StartLoop(AudioCue cue, string key, string overrideBus = "", float fadeInSeconds = 0.0f)

@@ -14,6 +14,8 @@ const REQUIRED_CUES := [
 	"PlayerLaserShutdown",
 	"PlayerLaserLoop",
 	"PlayerCameraPauseLoop",
+	"PlayerJump",
+	"PlayerLand",
 	"PlayerFootstepMetal01",
 	"PlayerFootstepMetal02",
 	"PlayerFootstepMetal03",
@@ -34,6 +36,8 @@ const REQUIRED_AUDIO_PATHS := [
 	"res://assets/sfx/player_laser_shotdown.wav",
 	"res://assets/sfx/laser_loop.wav",
 	"res://assets/sfx/player_camera_stop.wav",
+	"res://assets/sfx/player/player_jump.wav",
+	"res://assets/sfx/player/player_land.wav",
 	"res://assets/sfx/player/footsteps/metal_step_01.wav",
 	"res://assets/sfx/player/footsteps/metal_step_02.wav",
 	"res://assets/sfx/player/footsteps/metal_step_03.wav",
@@ -75,6 +79,8 @@ func _test_audio_cues_source_contract(failures: Array[String]) -> void:
 	_expect(source.contains("StopLoop"), failures, "AudioCues should expose StopLoop for sustained sounds.")
 	_expect(source.contains("IsLoopPlaying"), failures, "AudioCues should expose IsLoopPlaying for keyed sustained sounds.")
 	_expect(source.contains("PlayFootstepMetal"), failures, "AudioCues should expose a randomized metal footstep helper.")
+	_expect(source.contains("PlayPlayerJump") and source.contains("PlayPlayerLand"), failures, "AudioCues should expose dedicated jump and land helpers.")
+	_expect(source.contains("0.78") and source.contains("0.88"), failures, "Metal footsteps should play pitched down for a duller plate step.")
 	_expect(source.contains("MusicCue") and source.contains("CrossfadeBgm"), failures, "AudioCues should expose BGM cues and crossfade helpers.")
 	_expect(source.contains("PlayerCameraPauseLoopKey"), failures, "AudioCues should name the sustained camera pause loop.")
 	_expect(not source.contains("LoopMode"), failures, "AudioCues should not rely on import/resource loop flags; code controls sustained cue restart.")
@@ -86,6 +92,11 @@ func _test_audio_cues_source_contract(failures: Array[String]) -> void:
 	_expect(game_source.contains("PlayerCameraPauseLoop") and game_source.contains("PlayerCameraPauseLoopKey") and game_source.contains("force_camera_pause"), failures, "Game should start/stop the camera pause loop from the actual camera pause state.")
 	_expect(player_source.contains("AudioCues.StartLoop(AudioCue.PlayerLaserLoop, AudioCues.PlayerLaserLoopKey);"), failures, "PlayerComponent should keep the laser loop alive while the laser input is held.")
 	_expect(player_source.contains("TickFootstepAudio") and player_source.contains("AudioCues.PlayFootstepMetal"), failures, "PlayerComponent should trigger metal footsteps from grounded movement.")
+	_expect(player_source.contains("JumpComponent.SignalName.jumped") and player_source.contains("JumpComponent.SignalName.landed"), failures, "PlayerComponent should hook jump and land audio from JumpComponent signals.")
+	_expect(player_source.contains("AudioCues.PlayPlayerJump") and player_source.contains("AudioCues.PlayPlayerLand"), failures, "PlayerComponent should play dedicated jump and land cues.")
+	_expect(player_source.contains("StopFootstepAudio") and player_source.contains("StopMovementAudio"), failures, "PlayerComponent should stop active footsteps when movement audio is no longer valid.")
+	_expect(player_source.contains("InputComponent") and player_source.contains("get_direction().X"), failures, "Footsteps should require active horizontal movement input, not just residual velocity.")
+	_expect(player_source.contains("CanPlayMovementAudio") and player_source.contains("!is_dead") and player_source.contains("IsOnFloor()"), failures, "Footsteps should only play while alive and grounded.")
 	_expect(not player_source.contains("AudioCues.Play(AudioCue.PlayerCamera"), failures, "PlayerComponent should not one-shot the camera pause sound before Game knows whether Q paused or unpaused the camera.")
 
 

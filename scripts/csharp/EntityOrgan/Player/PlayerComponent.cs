@@ -11,7 +11,6 @@ public partial class PlayerComponent : CharacterComponent
     private const float DefaultObservationValue = 1.0f;
     private const int DefaultPullbackSteps = 18;
     private const int MainViewportVisibilityNone = 0;
-    private const int LethalHitDamage = 999999;
     private const string LaserUnlockedCustomKey = "laser_unlocked";
     private const string WindowExpandUnlockedCustomKey = "window_expand_unlocked";
     private const string MeleeWeaponItemId = "rusty_knife";
@@ -55,7 +54,6 @@ public partial class PlayerComponent : CharacterComponent
     public bool is_dead = false;
     public bool can_pause = true;
 
-    public HealthComponent? health_component;
     public Node? animation_component;
     public Node? canying_component;
 
@@ -69,6 +67,8 @@ public partial class PlayerComponent : CharacterComponent
     private bool _inputLockedByDialogue = false;
     private bool _dash_heading_locked = false;
     private bool _laserWasActive = false;
+    private bool _laserDemoActive = false;
+    private int _laserDemoVersion = 0;
     private int _windowExpandTemporaryToken;
     private bool _stageIntroLogicLocked = false;
     private bool _introObservationAnimationActive = false;
@@ -78,6 +78,7 @@ public partial class PlayerComponent : CharacterComponent
     private Vector2 _observationProgressBaseScale = Vector2.One;
     private Color _defaultSpriteModulate = Colors.White;
     private Tween? _introObservationTween;
+    private bool _visualOverlaySyncQueued = false;
 
     private Sprite2D? _sprite2D;
     private Sprite2D? _dissolveOverlay;
@@ -89,10 +90,11 @@ public partial class PlayerComponent : CharacterComponent
     private Control? _offscreenProjection;
     private CanvasItem? _projectionBorder;
     private Label? _trackingLabel;
-    private ColorRect? _observationWarningFrame;
     private SubViewport? _projectionViewport;
     private Camera2D? _projectionCamera;
+    private InputComponent? _inputComponent;
     private DashComponent? _dashComponent;
+    private readonly System.Collections.Generic.List<AudioStreamPlayer> _activeFootstepAudioPlayers = new();
     private ShaderMaterial? _errorVfxMaterial;
     private ShaderMaterial? _observationBallMaterial;
     private ShaderMaterial? _dissolveMaterial;
@@ -103,7 +105,6 @@ public partial class PlayerComponent : CharacterComponent
         AddToGroup("player");
 
         canying_component = GetNodeOrNull<Node>("%CanyingComponent");
-        health_component = GetNodeOrNull<HealthComponent>("%HealthComponent");
         animation_component = GetNodeOrNull<Node>("%AnimationComponent");
         _sprite2D = GetNodeOrNull<Sprite2D>("%Sprite2D");
         _dissolveOverlay = GetNodeOrNull<Sprite2D>("%DissolveOverlay");
@@ -111,7 +112,6 @@ public partial class PlayerComponent : CharacterComponent
         _attackBox = GetNodeOrNull<Area2D>("%AttackBox");
         _playerLaser = GetNodeOrNull<LaserBeam2D>("%PlayerLaserBeam");
         _observationProgressBar = GetNodeOrNull<ColorRect>("CanvasLayer/ProgressBar");
-        _observationWarningFrame = GetNodeOrNull<ColorRect>("CanvasLayer/ObservationWarningFrame");
         _mainViewportVisibility = GetNodeOrNull<Node>("%MainViewportVisibility2D");
         _offscreenProjection = GetNodeOrNull<Control>("%OffscreenProjection");
         _projectionBorder = GetNodeOrNull<CanvasItem>("%ProjectionBorder");
@@ -133,16 +133,18 @@ public partial class PlayerComponent : CharacterComponent
             _observationProgressBaseScale = _observationProgressBar.Scale;
         }
 
+        _inputComponent = GetComponent<InputComponent>();
         _dashComponent = GetComponent<DashComponent>();
         if (_dashComponent != null)
         {
             _dashComponent.Connect(DashComponent.SignalName.dash_started, Callable.From<Vector2>(OnDashStart));
             _dashComponent.Connect(DashComponent.SignalName.dash_ended, Callable.From(OnDashEnd));
         }
-
-        if (health_component != null)
+        var jumpComponent = GetComponent<JumpComponent>();
+        if (jumpComponent != null)
         {
-            health_component.Connect(HealthComponent.SignalName.died, Callable.From(OnDied));
+            jumpComponent.Connect(JumpComponent.SignalName.jumped, Callable.From(OnJumped));
+            jumpComponent.Connect(JumpComponent.SignalName.landed, Callable.From(OnLanded));
         }
 
         _attackBox?.Connect("hit_landed", Callable.From<Area2D>(OnAttackBoxHitLanded));
@@ -160,6 +162,7 @@ public partial class PlayerComponent : CharacterComponent
         if (_stageIntroLogicLocked)
         {
             EndWindowExpand();
+            QueuePlayerVisualOverlaySync();
             return;
         }
 
@@ -167,6 +170,7 @@ public partial class PlayerComponent : CharacterComponent
         if (is_dead)
         {
             EndWindowExpand();
+            QueuePlayerVisualOverlaySync();
             return;
         }
 
@@ -176,6 +180,7 @@ public partial class PlayerComponent : CharacterComponent
         tick_observation((float)delta);
         TickPlayerLaser((float)delta);
         TickWindowExpand((float)delta);
+        QueuePlayerVisualOverlaySync();
     }
 
     public override void _PhysicsProcess(double delta)
@@ -246,23 +251,18 @@ public partial class PlayerComponent : CharacterComponent
 
         _inputLockedByDialogue = locked;
         SetComponentEnabled<InputComponent>(!locked);
-        SetComponentEnabled<MoveComponent>(!locked);
-        SetComponentEnabled<JumpComponent>(!locked);
-        SetComponentEnabled<DashComponent>(!locked);
-        SetComponentEnabled<WallClimbComponent>(!locked);
 
         if (!locked)
         {
             return;
         }
 
-        Velocity = Vector2.Zero;
-        if (IsOnFloor())
-        {
-            animation_component?.Call("play_idle");
-        }
         SetPlayerLaserActive(false);
+        EndWindowExpand();
+        StopMovementAudio();
     }
+
+    public void set_dialogue_control_locked(bool locked) => SetDialogueInputLock(locked);
 
     private void SetComponentEnabled<T>(bool isEnabled) where T : CharacterComponentBase
     {
@@ -282,8 +282,10 @@ public partial class PlayerComponent : CharacterComponent
 
         if (IsLethalHitbox(hitbox))
         {
+            _observationValue = 0.0f;
+            ApplyObservationFeedback();
             AudioCues.Play(AudioCue.PlayerHurt);
-            health_component?.damage(LethalHitDamage);
+            OnDied();
             return true;
         }
 
@@ -321,7 +323,6 @@ public partial class PlayerComponent : CharacterComponent
         GlobalPosition = respawnPosition;
         reset_observation();
         await PlayReviveAnimationAsync();
-        health_component?.revive(true);
         is_dead = false;
         set_paused(false);
         operation.Complete();
@@ -382,6 +383,7 @@ public partial class PlayerComponent : CharacterComponent
         is_dead = true;
         SetPlayerLaserActive(false);
         EndWindowExpand();
+        StopMovementAudio();
         AudioCues.Play(AudioCue.PlayerDeath);
         freeze();
         EmitSignal(SignalName.died);
@@ -494,6 +496,7 @@ public partial class PlayerComponent : CharacterComponent
         can_pause = !locked;
         Velocity = Vector2.Zero;
         SetPlayerLaserActive(false);
+        StopMovementAudio();
         SetGameplayComponentsForStageIntro(!locked, allowAnimation);
         if (!locked)
         {
@@ -623,6 +626,16 @@ public partial class PlayerComponent : CharacterComponent
         return _observationValue > 0.0f;
     }
 
+    public void apply_external_force(Vector2 deltaVelocity)
+    {
+        if (is_dead || deltaVelocity == Vector2.Zero)
+        {
+            return;
+        }
+
+        Velocity += deltaVelocity;
+    }
+
     public void tick_observation(float delta)
     {
         var duration = _isObserved ? observation_recover_seconds : offscreen_survival_seconds;
@@ -680,7 +693,6 @@ public partial class PlayerComponent : CharacterComponent
             SetErrorFeedback(max_error_shake_power * instability, max_error_color_rate * instability);
         }
         UpdateObservationPulse(_observationValue);
-        UpdateObservationWarningFrame(_observationValue);
         UpdateObservationDissolve(_observationValue);
         UpdateOffscreenProjection();
         UpdateOffscreenProjectionStyle(_observationValue);
@@ -757,24 +769,6 @@ public partial class PlayerComponent : CharacterComponent
         _observationProgressBar.Scale = _observationProgressBaseScale * pulse;
     }
 
-    private void UpdateObservationWarningFrame(float ratio)
-    {
-        if (_observationWarningFrame == null)
-        {
-            return;
-        }
-
-        var critical = ratio < 0.2f && !_introObservationAnimationActive;
-        _observationWarningFrame.Visible = critical;
-        if (!critical)
-        {
-            return;
-        }
-
-        var alpha = 0.22f + 0.28f * (0.5f + 0.5f * Mathf.Sin(Time.GetTicksMsec() * 0.001f * Mathf.Tau * 5.0f));
-        _observationWarningFrame.Color = new Color(1.0f, 0.08f, 0.0f, alpha);
-    }
-
     private void UpdateObservationDissolve(float ratio)
     {
         _observationSpriteAlpha = Mathf.Lerp(0.4f, 1.0f, ratio);
@@ -785,7 +779,7 @@ public partial class PlayerComponent : CharacterComponent
             return;
         }
 
-        SyncDissolveOverlay();
+        SyncPlayerVisualOverlays();
         var active = ratio < 0.3f && !_introObservationAnimationActive;
         _dissolveOverlay.Visible = active;
         if (!active)
@@ -797,19 +791,47 @@ public partial class PlayerComponent : CharacterComponent
         _dissolveMaterial?.SetShaderParameter("dissolve_amount", Mathf.Clamp(1.0f - ratio / 0.3f, 0.0f, 1.0f));
     }
 
-    private void SyncDissolveOverlay()
+    private void SyncPlayerVisualOverlays()
     {
-        if (_dissolveOverlay == null || _sprite2D == null)
+        if (_sprite2D == null)
         {
             return;
         }
 
-        _dissolveOverlay.Texture = _sprite2D.Texture;
-        _dissolveOverlay.Frame = _sprite2D.Frame;
-        _dissolveOverlay.Hframes = _sprite2D.Hframes;
-        _dissolveOverlay.Vframes = _sprite2D.Vframes;
-        _dissolveOverlay.FlipH = _sprite2D.FlipH;
-        _dissolveOverlay.FlipV = _sprite2D.FlipV;
+        SyncSpriteOverlay(_dissolveOverlay);
+        SyncSpriteOverlay(_errorVfx);
+    }
+
+    private void SyncSpriteOverlay(Sprite2D? overlay)
+    {
+        if (overlay == null || _sprite2D == null)
+        {
+            return;
+        }
+
+        overlay.Texture = _sprite2D.Texture;
+        overlay.Frame = _sprite2D.Frame;
+        overlay.Hframes = _sprite2D.Hframes;
+        overlay.Vframes = _sprite2D.Vframes;
+        overlay.FlipH = _sprite2D.FlipH;
+        overlay.FlipV = _sprite2D.FlipV;
+    }
+
+    private void QueuePlayerVisualOverlaySync()
+    {
+        if (_visualOverlaySyncQueued || !IsInsideTree())
+        {
+            return;
+        }
+
+        _visualOverlaySyncQueued = true;
+        CallDeferred(nameof(FlushPlayerVisualOverlaySync));
+    }
+
+    public void FlushPlayerVisualOverlaySync()
+    {
+        _visualOverlaySyncQueued = false;
+        SyncPlayerVisualOverlays();
     }
 
     private void ApplySpriteAlpha()
@@ -916,6 +938,11 @@ public partial class PlayerComponent : CharacterComponent
             return;
         }
 
+        if (_laserDemoActive)
+        {
+            return;
+        }
+
         if (!can_laser || is_dead || _inputLockedByDialogue || !Input.IsActionPressed("laser"))
         {
             SetPlayerLaserActive(false);
@@ -931,6 +958,45 @@ public partial class PlayerComponent : CharacterComponent
         var source = GlobalPosition + laser_source_offset;
         _playerLaser.set_source(source, GetGlobalMousePosition() - source);
         SetPlayerLaserActive(true);
+    }
+
+    public async Task play_laser_demo(Vector2 direction, float seconds)
+    {
+        if (_playerLaser == null || !IsInsideTree())
+        {
+            return;
+        }
+
+        var tree = GetTree();
+        if (tree == null)
+        {
+            return;
+        }
+
+        var version = ++_laserDemoVersion;
+        _laserDemoActive = true;
+        var resolvedDirection = direction.IsZeroApprox() ? Vector2.Right : direction.Normalized();
+        var durationMs = Mathf.Max(Mathf.RoundToInt(Mathf.Max(seconds, 0.05f) * 1000.0f), 50);
+        var endTicks = Time.GetTicksMsec() + (ulong)durationMs;
+
+        try
+        {
+            while (version == _laserDemoVersion && !is_dead && Time.GetTicksMsec() < endTicks)
+            {
+                var source = GlobalPosition + laser_source_offset;
+                _playerLaser.set_source(source, resolvedDirection);
+                SetPlayerLaserActive(true);
+                await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            }
+        }
+        finally
+        {
+            if (version == _laserDemoVersion)
+            {
+                _laserDemoActive = false;
+                SetPlayerLaserActive(false);
+            }
+        }
     }
 
     private void SetPlayerLaserActive(bool active)
@@ -1115,7 +1181,7 @@ public partial class PlayerComponent : CharacterComponent
 
     private void OnDashStart(Vector2 dashDirection)
     {
-        _footstepTimer = 0.0f;
+        StopFootstepAudio();
         AudioCues.Play(AudioCue.PlayerDash);
         AnchorHeadingToDash(dashDirection);
         canying_component?.Call("set_enable", true);
@@ -1127,11 +1193,30 @@ public partial class PlayerComponent : CharacterComponent
         canying_component?.Call("set_enable", false);
     }
 
+    private void OnJumped()
+    {
+        StopFootstepAudio();
+        if (CanPlayMovementAudio())
+        {
+            AudioCues.PlayPlayerJump();
+        }
+    }
+
+    private void OnLanded()
+    {
+        StopFootstepAudio();
+        if (CanPlayMovementAudio() && IsOnFloor())
+        {
+            AudioCues.PlayPlayerLand();
+            _footstepTimer = footstep_interval_seconds * 0.65f;
+        }
+    }
+
     private void TickFootstepAudio(float delta)
     {
         if (!ShouldPlayFootstepAudio())
         {
-            _footstepTimer = 0.0f;
+            StopFootstepAudio();
             return;
         }
 
@@ -1141,19 +1226,63 @@ public partial class PlayerComponent : CharacterComponent
             return;
         }
 
-        AudioCues.PlayFootstepMetal();
+        var footstepAudio = AudioCues.PlayFootstepMetal();
+        if (footstepAudio != null)
+        {
+            TrackFootstepAudio(footstepAudio);
+        }
         var speedScale = Mathf.Clamp(Mathf.Abs(Velocity.X) / 220.0f, 0.85f, 1.2f);
         _footstepTimer = footstep_interval_seconds / speedScale;
     }
 
-    private bool ShouldPlayFootstepAudio()
+    private bool CanPlayMovementAudio()
     {
         return !_stageIntroLogicLocked
             && !is_dead
-            && !_inputLockedByDialogue
+            && !_inputLockedByDialogue;
+    }
+
+    private bool ShouldPlayFootstepAudio()
+    {
+        return CanPlayMovementAudio()
             && IsOnFloor()
+            && Mathf.Abs(GetMovementInputX()) > 0.1f
             && Mathf.Abs(Velocity.X) >= footstep_min_horizontal_speed
             && _dashComponent?.is_dashing != true;
+    }
+
+    private float GetMovementInputX()
+    {
+        if (_inputComponent == null)
+        {
+            return 0.0f;
+        }
+        return _inputComponent.get_direction().X;
+    }
+
+    private void StopMovementAudio()
+    {
+        StopFootstepAudio();
+    }
+
+    private void StopFootstepAudio()
+    {
+        _footstepTimer = 0.0f;
+        for (var index = _activeFootstepAudioPlayers.Count - 1; index >= 0; index--)
+        {
+            var player = _activeFootstepAudioPlayers[index];
+            if (GodotObject.IsInstanceValid(player))
+            {
+                player.Stop();
+            }
+        }
+        _activeFootstepAudioPlayers.Clear();
+    }
+
+    private void TrackFootstepAudio(AudioStreamPlayer player)
+    {
+        _activeFootstepAudioPlayers.Add(player);
+        player.Finished += () => _activeFootstepAudioPlayers.Remove(player);
     }
 
     public override void _update_body_scale()

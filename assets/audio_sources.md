@@ -10,6 +10,8 @@ All generated files in this manifest are dedicated to the project as CC0-style/p
 - `assets/sfx/player/player_attack.wav` - synthetic short slash/impact.
 - `assets/sfx/player/player_hurt.wav` - synthetic electric hurt hit.
 - `assets/sfx/player/player_death.wav` - synthetic signal-loss fade.
+- `assets/sfx/player/player_jump.wav` - synthetic short upward jump lift.
+- `assets/sfx/player/player_land.wav` - synthetic low landing thump.
 - `assets/sfx/player/footsteps/metal_step_01.wav` through `metal_step_04.wav` - synthetic metallic plate footsteps.
 - `assets/sfx/stage/eye_platform_teleport.wav` - synthetic short teleport.
 - `assets/sfx/stage/window_resize.wav` - synthetic mechanical window stretch.

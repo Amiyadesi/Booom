@@ -1,8 +1,9 @@
 using Godot;
 using Godot.Collections;
 
+[Tool]
 [GlobalClass]
-public partial class LaserBeam2D : Area2D
+public partial class LaserBeam2D : Area2D, ISerializationListener
 {
     [Signal] public delegate void beam_updatedEventHandler(Vector2 startGlobal, Vector2 endGlobal);
     [Signal] public delegate void beam_startedEventHandler(Vector2 sourceGlobal, Vector2 direction);
@@ -21,19 +22,21 @@ public partial class LaserBeam2D : Area2D
     private float _glowNearAlpha = 0.1f;
     private float _glowFarAlpha = 0.09f;
     private float _visualLengthRatio = 1.0f;
+    private float _editorPreviewLength = 320.0f;
+    private Vector2 _editorPreviewDirection = Vector2.Right;
 
     [Export] public StringName team = PLAYER_TEAM;
 
     [Export] public int damage = 1;
 
-    [Export(PropertyHint.Range, "1.0,64.0,1.0")]
+    [Export(PropertyHint.Range, "1.0,256.0,1.0")]
     public float thickness
     {
         get => _thickness;
         set
         {
             _thickness = value;
-            UpdateShape();
+            RefreshShapeOrEditorPreview();
         }
     }
 
@@ -44,7 +47,7 @@ public partial class LaserBeam2D : Area2D
         set
         {
             _collisionWidthMultiplier = value;
-            UpdateShape();
+            RefreshShapeOrEditorPreview();
         }
     }
 
@@ -56,6 +59,7 @@ public partial class LaserBeam2D : Area2D
         {
             _beamColor = value;
             ApplyVisualColors();
+            RefreshEditorPreviewIfNeeded();
         }
     }
 
@@ -70,25 +74,25 @@ public partial class LaserBeam2D : Area2D
     [Export] public bool fade_out_while_closing = true;
 
     [ExportGroup("Width And Glow")]
-    [Export(PropertyHint.Range, "0.0,4.0,0.05")]
+    [Export(PropertyHint.Range, "0.0,4.0,0.01")]
     public float glow_near_width_multiplier
     {
         get => _glowNearWidthMultiplier;
         set
         {
             _glowNearWidthMultiplier = value;
-            UpdateShape();
+            RefreshShapeOrEditorPreview();
         }
     }
 
-    [Export(PropertyHint.Range, "0.0,8.0,0.1")]
+    [Export(PropertyHint.Range, "0.0,8.0,0.01")]
     public float glow_far_width_multiplier
     {
         get => _glowFarWidthMultiplier;
         set
         {
             _glowFarWidthMultiplier = value;
-            UpdateShape();
+            RefreshShapeOrEditorPreview();
         }
     }
 
@@ -100,6 +104,7 @@ public partial class LaserBeam2D : Area2D
         {
             _glowNearAlpha = value;
             ApplyVisualColors();
+            RefreshEditorPreviewIfNeeded();
         }
     }
 
@@ -111,6 +116,30 @@ public partial class LaserBeam2D : Area2D
         {
             _glowFarAlpha = value;
             ApplyVisualColors();
+            RefreshEditorPreviewIfNeeded();
+        }
+    }
+
+    [ExportGroup("Editor Preview")]
+    [Export(PropertyHint.Range, "1.0,4096.0,1.0,suffix:px")]
+    public float length
+    {
+        get => _editorPreviewLength;
+        set
+        {
+            _editorPreviewLength = Mathf.Max(value, 1.0f);
+            RefreshEditorPreviewIfNeeded();
+        }
+    }
+
+    [Export]
+    public Vector2 direction
+    {
+        get => _editorPreviewDirection;
+        set
+        {
+            _editorPreviewDirection = value.IsZeroApprox() ? Vector2.Right : value.Normalized();
+            RefreshEditorPreviewIfNeeded();
         }
     }
 
@@ -129,7 +158,7 @@ public partial class LaserBeam2D : Area2D
         set
         {
             _visualLengthRatio = Mathf.Clamp(value, 0.0f, 1.0f);
-            UpdateShape();
+            RefreshShapeOrEditorPreview();
         }
     }
 
@@ -162,30 +191,30 @@ public partial class LaserBeam2D : Area2D
 
     public override void _Ready()
     {
-        AddToGroup(LASER_GROUP);
-        _glowLineFar = GetNodeOrNull<Line2D>("GlowLineFar");
-        _glowLineNear = GetNodeOrNull<Line2D>("GlowLineNear");
-        _line = GetNodeOrNull<Line2D>("Line2D");
-        _collisionShape = GetNodeOrNull<CollisionShape2D>("CollisionShape2D");
-        _muzzleFlashParticles = GetNodeOrNull<GpuParticles2D>("MuzzleFlashParticles");
-        _muzzleStreamParticles = GetNodeOrNull<GpuParticles2D>("MuzzleStreamParticles");
-        _edgeImpactParticles = GetNodeOrNull<GpuParticles2D>("EdgeImpactParticles");
-        _clashParticles = GetNodeOrNull<GpuParticles2D>("ClashParticles");
-        _muzzleLight = GetNodeOrNull<PointLight2D>("MuzzleLight");
-        _impactLight = GetNodeOrNull<PointLight2D>("ImpactLight");
+        ResolvePreviewNodes();
+        EnsureLineMaterialInstance();
 
+        if (Engine.IsEditorHint())
+        {
+            RefreshEditorPreview();
+            return;
+        }
+
+        AddToGroup(LASER_GROUP);
         ApplyTeamCollisionMask();
         ApplyVisualColors();
-        if (_line != null)
-        {
-            _line.Width = thickness;
-        }
         SetLocalFxEmitting(false, false, false);
         set_active(starts_active);
     }
 
     public override void _Process(double delta)
     {
+        if (Engine.IsEditorHint())
+        {
+            RefreshEditorPreview();
+            return;
+        }
+
         if (!Visible)
         {
             return;
@@ -207,6 +236,134 @@ public partial class LaserBeam2D : Area2D
         TickHitCooldowns((float)delta);
         RefreshBeam((float)delta);
         ApplyOverlappingHits();
+    }
+
+    public void OnBeforeSerialize()
+    {
+        _glowLineFar = null;
+        _glowLineNear = null;
+        _line = null;
+        _collisionShape = null;
+        _muzzleFlashParticles = null;
+        _muzzleStreamParticles = null;
+        _edgeImpactParticles = null;
+        _clashParticles = null;
+        _muzzleLight = null;
+        _impactLight = null;
+        _visualTween = null;
+    }
+
+    public void OnAfterDeserialize()
+    {
+        if (Engine.IsEditorHint())
+        {
+            CallDeferred(nameof(RefreshEditorPreview));
+        }
+    }
+
+    public void RefreshEditorPreview()
+    {
+        if (!Engine.IsEditorHint())
+        {
+            return;
+        }
+
+        ResolvePreviewNodes();
+        EnsureLineMaterialInstance();
+        _direction = _editorPreviewDirection.IsZeroApprox() ? Vector2.Right : _editorPreviewDirection.Normalized();
+        Visible = true;
+        Monitoring = false;
+        Monitorable = false;
+
+        var localStart = Vector2.Zero;
+        var localEnd = _direction * Mathf.Max(_editorPreviewLength, 1.0f);
+        var visualWidth = Mathf.Max(thickness, 0.01f);
+        var collisionWidth = Mathf.Max(thickness * collision_width_multiplier, 0.1f);
+
+        ApplyVisualColors();
+        SetLinePointsAndWidth(_line, localStart, localEnd, visualWidth);
+        ApplyEditorPreviewShaderParameters();
+        SetLinePointsAndWidth(_glowLineFar, localStart, localEnd, visualWidth * glow_far_width_multiplier);
+        SetLinePointsAndWidth(_glowLineNear, localStart, localEnd, visualWidth * glow_near_width_multiplier);
+
+        if (_collisionShape != null)
+        {
+            if (_collisionShape.Shape is not RectangleShape2D rectShape)
+            {
+                rectShape = new RectangleShape2D();
+                _collisionShape.Shape = rectShape;
+            }
+            rectShape.Size = new Vector2(Mathf.Max(_editorPreviewLength, 1.0f), collisionWidth);
+            _collisionShape.Position = (localStart + localEnd) * 0.5f;
+            _collisionShape.Rotation = _direction.Angle();
+            _collisionShape.Disabled = false;
+        }
+
+        SetLocalFxEmitting(false, false, false);
+        UpdateChildFxTransform(localStart, localEnd);
+    }
+
+    private void ApplyEditorPreviewShaderParameters()
+    {
+        if (!Engine.IsEditorHint() || _line?.Material is not ShaderMaterial)
+        {
+            return;
+        }
+
+        UpdateShaderParameters(1.0f);
+    }
+
+    private void ResolvePreviewNodes()
+    {
+        _glowLineFar = GetNodeOrNull<Line2D>("GlowLineFar");
+        _glowLineNear = GetNodeOrNull<Line2D>("GlowLineNear");
+        _line = GetNodeOrNull<Line2D>("Line2D");
+        _collisionShape = GetNodeOrNull<CollisionShape2D>("CollisionShape2D");
+        _muzzleFlashParticles = GetNodeOrNull<GpuParticles2D>("MuzzleFlashParticles");
+        _muzzleStreamParticles = GetNodeOrNull<GpuParticles2D>("MuzzleStreamParticles");
+        _edgeImpactParticles = GetNodeOrNull<GpuParticles2D>("EdgeImpactParticles");
+        _clashParticles = GetNodeOrNull<GpuParticles2D>("ClashParticles");
+        _muzzleLight = GetNodeOrNull<PointLight2D>("MuzzleLight");
+        _impactLight = GetNodeOrNull<PointLight2D>("ImpactLight");
+    }
+
+    private void EnsureLineMaterialInstance()
+    {
+        if (_line?.Material == null)
+        {
+            return;
+        }
+
+        var shouldDuplicate = !string.IsNullOrEmpty(_line.Material.ResourcePath) || !Engine.IsEditorHint();
+        if (!shouldDuplicate)
+        {
+            return;
+        }
+
+        if (_line.Material.Duplicate() is Material material)
+        {
+            material.ResourceLocalToScene = true;
+            _line.Material = material;
+        }
+    }
+
+    private void RefreshShapeOrEditorPreview()
+    {
+        if (Engine.IsEditorHint())
+        {
+            RefreshEditorPreview();
+            return;
+        }
+
+        UpdateShape();
+    }
+
+    private void RefreshEditorPreviewIfNeeded()
+    {
+        if (Engine.IsEditorHint())
+        {
+            RefreshEditorPreview();
+        }
     }
 
     public void set_source(Vector2 sourceGlobal, Vector2 direction)
@@ -530,9 +687,9 @@ public partial class LaserBeam2D : Area2D
         ApplyVisualColors();
         if (_line.Material is ShaderMaterial)
         {
-            UpdateShaderParameters(visualWidth, _isClosing ? 1.0f : _visual_length_ratio);
+            UpdateShaderParameters(_isClosing ? 1.0f : _visual_length_ratio);
             var shaderLocalEnd = !_isClosing ? fullVector : _closeEndGlobal - _closeStartGlobal;
-            SetLinePointsAndWidth(_line, localStart, localStart + shaderLocalEnd, _line.Width);
+            SetLinePointsAndWidth(_line, localStart, localStart + shaderLocalEnd, visualWidth);
         }
         else
         {
@@ -556,15 +713,13 @@ public partial class LaserBeam2D : Area2D
         UpdateChildFxTransform(localStart, localEnd);
     }
 
-    private void UpdateShaderParameters(float currentThickness, float currentProgress)
+    private void UpdateShaderParameters(float currentProgress)
     {
         if (_line?.Material is not ShaderMaterial material)
         {
             return;
         }
 
-        var normalizedThickness = currentThickness / _line.Width;
-        material.SetShaderParameter("thickness", normalizedThickness);
         material.SetShaderParameter("progress", currentProgress);
 
         var alphaMultiplier = 1.0f;

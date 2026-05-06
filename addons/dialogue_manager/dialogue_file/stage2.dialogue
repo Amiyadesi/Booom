@@ -1,23 +1,26 @@
 import "res://addons/dialogue_manager/dialogue_file/global.dialogue" as global
 
 ~ stage2_t01_opening
-澄息: 这里……感觉和之前不一样。（看向四周）不管了，继续吧。
+澄息: 继续深入...前面好像断开了...
+澄息: 不过空中还有那种平台...尝试刷新看看
 => END
 
 ~ stage2_t02_laser_memory
-澄息: 这是……什么感觉？
-澄息: 我好像……见过这个。
-澄息: 好像可以用它来……让那些平台转移。
+澄息: 这是...我好像能够用它，来释放一道光束
+do ani_laser()
+do wait(1.2)
+澄息: 这个光束会消耗你的观测...不过只要你还在观测我，我就会一直存在了哈哈
+
 => END
 
 ~ stage2_t03_tunnel_entrance
-澄息: 这段全是尖刺……不过，用那个光把平台刷新到合适的位置，应该能过去。
+澄息: 这里怎么全是那种尖刺啊...似乎前面还有
 => END
 
 ~ stage2_t04_crystal_first
 澄息: 这是什么？
-澄息: （靠近看了看）……摸起来应该很痛吧。
-澄息: 感觉……好像在哪里见过。
+澄息: （靠近看了看）...摸起来应该很痛吧。
+澄息: 感觉好像有点危险
 => END
 
 ~ stage2_t05_crystal_memory

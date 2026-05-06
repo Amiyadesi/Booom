@@ -8,8 +8,12 @@ const LASER_PICKUP_SCENE := "res://scenes/StageOrgan/Interactables/laser_unlock_
 const CRYSTAL_SCENE := "res://scenes/StageOrgan/Obstacles/polygon_crystal.tscn"
 const BOSS_SCENE := "res://scenes/EntityOrgan/Boss/polygon_boss.tscn"
 const PLAYER_SCENE := "res://scenes/EntityOrgan/Player/player_component.tscn"
+const PLAYER_SCRIPT := "res://scripts/csharp/EntityOrgan/Player/PlayerComponent.cs"
 const LASER_SCENE := "res://scenes/ComponentOrgan/Combat/laser_beam_2d.tscn"
 const LASER_SCRIPT := "res://scripts/csharp/ComponentOrgan/Combat/LaserBeam2D.cs"
+const GAME_SCRIPT := "res://scripts/csharp/Game/Game.cs"
+const KEY_PROMPT_HUD_SCENE := "res://scenes/UiOrgan/InputHints/key_prompt_hud.tscn"
+const KEY_PROMPT_HUD_SCRIPT := "res://scripts/csharp/UiOrgan/InputHints/KeyPromptHud.cs"
 
 const MAIN_DIALOGUES := [
 	"stage2_t01_opening",
@@ -58,6 +62,11 @@ func _test_static_contract(failures: Array[String]) -> void:
 	var stage2_script := _read_text(STAGE2_SCRIPT)
 	var arena_script := _read_text(ARENA_SCRIPT)
 	var stage2_scene := _read_text(STAGE2_SCENE)
+	var stage2_dialogue := _read_text(STAGE2_DIALOGUE)
+	var game_script := _read_text(GAME_SCRIPT)
+	var player_script := _read_text(PLAYER_SCRIPT)
+	var prompt_scene := _read_text(KEY_PROMPT_HUD_SCENE)
+	var prompt_script := _read_text(KEY_PROMPT_HUD_SCRIPT)
 
 	_expect(stage2_script.contains("StageLevelId = 2"), failures, "Stage2 should write dialogue state to LevelModule stage 2.")
 	_expect(stage2_script.contains("get_stage_flag") and stage2_script.contains("set_stage_flag"), failures, "Stage2 should persist one-shot dialogue state through LevelModule stage flags.")
@@ -74,6 +83,15 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(not stage2_script.contains("RequestStage2DialogueOnce(T02LaserMemory)"), failures, "Stage2.cs should not request laser memory after LaserUnlockPickup already requests it.")
 	_expect(stage2_script.contains("RequestStage2DialogueOnce(T06CrystalDestroyed)"), failures, "Crystal destroyed dialogue should still come from the crystal_destroyed signal.")
 	_expect(stage2_script.contains("RunBossPreDialogueAndActivateAsync") and stage2_script.contains("BossArenaTrigger"), failures, "Boss pre dialogue should come from BossArenaTrigger before arena activation.")
+	_expect(stage2_script.contains("show_laser_hint_for_seconds") and stage2_script.contains("OnLaserUnlocked"), failures, "Stage2 should show an RMB laser HUD hint when the laser unlock event fires.")
+	_expect(prompt_scene.contains("LaserPrompt"), failures, "KeyPromptHud should author a LaserPrompt panel for the Stage2 unlock hint.")
+	_expect(prompt_script.contains("show_laser_hint_for_seconds") and prompt_script.contains("LaserPrompt/MarginContainer/HBoxContainer/Laser"), failures, "KeyPromptHud should expose a reusable laser hint method and bind it to the laser input action.")
+	_expect(stage2_dialogue.contains("do ani_laser()"), failures, "Stage2 laser memory dialogue should call ani_laser for the authored beam demonstration.")
+	_expect(stage2_dialogue.contains("do wait(1."), failures, "Stage2 laser memory dialogue should wait long enough for the laser demonstration to read.")
+	_expect(stage2_script.contains("ani_laser") and stage2_script.contains("LaserMemoryDemoSeconds") and stage2_script.contains("DegToRad(30.0f)"), failures, "Stage2 should own the 30 degree upward laser memory demonstration.")
+	_expect(game_script.contains("public void ani_laser()") and game_script.contains("current_stage") and game_script.contains("ani_laser"), failures, "Game should forward dialogue do ani_laser() calls to the current stage.")
+	_expect(game_script.contains("BuildDialogueExtraStates") and game_script.contains("states.Add(current_stage)") and game_script.contains("_modularBalloon.Call(\"start\", dialogueResource, title, BuildDialogueExtraStates())"), failures, "Game should pass the active stage as a DialogueManager extra state so bare do ani_laser() can resolve under WindowManagerShell.")
+	_expect(player_script.contains("play_laser_demo") and player_script.contains("_laserDemoActive"), failures, "PlayerComponent should provide a non-input laser demo path for dialogue animation.")
 
 	_expect(arena_script.contains("signal boss_death_started") and arena_script.contains("signal boss_fall_started"), failures, "Boss arena should expose dialogue timing signals to Stage2.")
 

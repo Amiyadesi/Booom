@@ -78,9 +78,24 @@ position = Vector2(1152, 360)
 color = Color(1, 0.24, 0, 0.18)
 polygon = PackedVector2Array(-8, -240, 8, -240, 8, 240, -8, 240)
 
+[node name="SpawnPoints" type="Node2D" parent="FinalBossArena" unique_id=1415538872]
+
+[node name="SpawnPoint1" type="Marker2D" parent="FinalBossArena/SpawnPoints" unique_id=174461632]
+position = Vector2(1060, 220)
+
+[node name="SpawnPoint2" type="Marker2D" parent="FinalBossArena/SpawnPoints" unique_id=657413980]
+position = Vector2(220, 220)
+
+[node name="SpawnPoint3" type="Marker2D" parent="FinalBossArena/SpawnPoints" unique_id=1977627049]
+position = Vector2(1060, 520)
+
+[node name="SpawnPoint4" type="Marker2D" parent="FinalBossArena/SpawnPoints" unique_id=2137217660]
+position = Vector2(220, 520)
+
 [node name="FinalBoss" type="Node2D" parent="FinalBossArena" unique_id=201306381 instance=ExtResource("3_final_boss")]
 position = Vector2(1060, 338)
 script = ExtResource("7_v8u0j")
+spawn_points_path = NodePath("../SpawnPoints")
 
 [node name="BossStartTrigger" type="Area2D" parent="FinalBossArena" unique_id=1121682855]
 position = Vector2(680, 520)

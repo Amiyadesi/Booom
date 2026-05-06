@@ -2,7 +2,7 @@ extends BossPhaseState
 class_name Phase3State
 
 # 三阶段总控：追逐 / 相机抢夺仍交给子状态机，额外负责召唤护卫多边形。
-# 护卫最多 3 个，会排在 Boss 下方，给上追路线施压但不直接堵住玩家输出窗口。
+# 护卫最多 3 个，会排在 Boss 左侧，和横向追逐的玩家/Boss 站位保持一致。
 var _minions: Array[Node2D] = []
 var _summon_timer: float = 0.0
 
@@ -72,15 +72,10 @@ func _summon_minion() -> void:
 	boss.get_parent().add_child(minion)
 
 	var player := boss.get("_player") as Node2D
-	var direction_to_player := Vector2.DOWN
-	if player != null:
-		var delta_to_player := player.global_position - boss.global_position
-		if not delta_to_player.is_zero_approx():
-			direction_to_player = delta_to_player.normalized()
 
-	minion.global_position = boss.global_position + Vector2(0.0, 175.0)
-	if minion.has_method("set_guard_layout_below_boss"):
-		minion.call("set_guard_layout_below_boss", true)
+	minion.global_position = boss.global_position + Vector2(-175.0, 0.0)
+	if minion.has_method("set_guard_layout_left_of_boss"):
+		minion.call("set_guard_layout_left_of_boss", true)
 	if minion.has_method("setup_guard"):
 		minion.call("setup_guard", boss, player, _minions.size(), maxi(1, _minions.size() + 1))
 	if minion.has_signal("minion_destroyed"):
@@ -92,3 +87,18 @@ func _summon_minion() -> void:
 func _on_minion_destroyed(minion: Node2D) -> void:
 	_minions.erase(minion)
 	_update_minion_slots()
+
+
+func reset_minions_for_chase_loop() -> void:
+	_cleanup_minions()
+	_update_minion_slots()
+	for i in range(_minions.size()):
+		var minion := _minions[i]
+		if not is_instance_valid(minion):
+			continue
+		if minion.has_method("set_guard_layout_left_of_boss"):
+			minion.call("set_guard_layout_left_of_boss", true)
+		if minion.has_method("set_guard_slot"):
+			minion.call("set_guard_slot", i, _minions.size())
+		if minion.has_method("force_guard_position"):
+			minion.call("force_guard_position")

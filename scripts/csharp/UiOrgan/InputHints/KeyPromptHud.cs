@@ -7,19 +7,32 @@ public partial class KeyPromptHud : Control
     [Export]
     public Vector2 pause_hint_screen_offset = new(18.0f, -76.0f);
 
+    [Export]
+    public Vector2 laser_hint_screen_offset = new(18.0f, -108.0f);
+
     [Export(PropertyHint.Range, "0.0,1.0,0.01,suffix:s")]
     public float fade_seconds = 0.16f;
 
     [Export(PropertyHint.Range, "0.0,10.0,0.1,suffix:s")]
     public float pause_hint_visible_seconds = 3.0f;
 
+    [Export(PropertyHint.Range, "0.0,10.0,0.1,suffix:s")]
+    public float laser_hint_visible_seconds = 4.0f;
+
+    [Export(PropertyHint.Range, "0.0,80.0,1.0,suffix:px")]
+    public float laser_hint_rise_pixels = 22.0f;
+
     private Control? _introBasics;
     private Control? _leftPrompt;
     private Control? _rightPrompt;
     private Control? _pausePrompt;
+    private Control? _laserPrompt;
     private Vector2 _pauseWorldAnchor;
+    private Vector2 _laserWorldAnchor;
     private bool _pausePromptAnchored;
+    private bool _laserPromptAnchored;
     private int _pauseHintVersion;
+    private int _laserHintVersion;
 
     public override void _Ready()
     {
@@ -29,6 +42,7 @@ public partial class KeyPromptHud : Control
         _leftPrompt = GetNodeOrNull<Control>("IntroBasics/LeftPrompt");
         _rightPrompt = GetNodeOrNull<Control>("IntroBasics/RightPrompt");
         _pausePrompt = GetNodeOrNull<Control>("PausePrompt");
+        _laserPrompt = GetNodeOrNull<Control>("LaserPrompt");
         refresh_all_icons();
         hide_all_prompts();
     }
@@ -38,6 +52,10 @@ public partial class KeyPromptHud : Control
         if (_pausePromptAnchored && _pausePrompt?.Visible == true)
         {
             PositionPausePrompt();
+        }
+        if (_laserPromptAnchored && _laserPrompt?.Visible == true)
+        {
+            PositionLaserPrompt();
         }
     }
 
@@ -86,9 +104,53 @@ public partial class KeyPromptHud : Control
         FadePrompt(_pausePrompt, false);
     }
 
+    public void show_laser_hint(Vector2 worldPosition)
+    {
+        show_laser_hint_for_seconds(worldPosition, -1.0f);
+    }
+
+    public void show_laser_hint_for_seconds(Vector2 worldPosition, float visibleSeconds)
+    {
+        refresh_all_icons();
+        var version = ++_laserHintVersion;
+        _laserWorldAnchor = worldPosition;
+        _laserPromptAnchored = false;
+        if (_laserPrompt != null)
+        {
+            var target = GetPromptScreenPosition(_laserWorldAnchor, laser_hint_screen_offset);
+            _laserPrompt.Position = target + new Vector2(0.0f, laser_hint_rise_pixels);
+            var tween = CreateTween();
+            tween.TweenProperty(_laserPrompt, "position", target, 0.28f)
+                .SetTrans(Tween.TransitionType.Cubic)
+                .SetEase(Tween.EaseType.Out);
+            tween.Finished += () =>
+            {
+                if (version == _laserHintVersion)
+                {
+                    _laserPromptAnchored = true;
+                }
+            };
+        }
+        FadePrompt(_laserPrompt, true);
+
+        var seconds = visibleSeconds >= 0.0f ? visibleSeconds : laser_hint_visible_seconds;
+        if (seconds > 0.0f)
+        {
+            _ = HideLaserHintAfterAsync(_laserHintVersion, seconds);
+        }
+    }
+
+    public void hide_laser_hint()
+    {
+        _laserHintVersion++;
+        _laserPromptAnchored = false;
+        FadePrompt(_laserPrompt, false);
+    }
+
     public void hide_all_prompts()
     {
         _pausePromptAnchored = false;
+        _laserPromptAnchored = false;
         if (_introBasics != null)
         {
             _introBasics.Visible = false;
@@ -96,6 +158,7 @@ public partial class KeyPromptHud : Control
         HideImmediately(_leftPrompt);
         HideImmediately(_rightPrompt);
         HideImmediately(_pausePrompt);
+        HideImmediately(_laserPrompt);
     }
 
     public void refresh_all_icons()
@@ -107,6 +170,7 @@ public partial class KeyPromptHud : Control
         ConfigureActionPrompt("IntroBasics/RightPrompt/MarginContainer/VBoxContainer/Jump", "jump", "跳跃");
         ConfigureActionPrompt("IntroBasics/RightPrompt/MarginContainer/VBoxContainer/Dash", "dash", "冲刺");
         ConfigureActionPrompt("PausePrompt/MarginContainer/HBoxContainer/Pause", "pause", "暂停相机");
+        ConfigureActionPrompt("LaserPrompt/MarginContainer/HBoxContainer/Laser", "laser", "发射激光");
     }
 
     private void ConfigureActionPrompt(string labelPath, string actionName, string actionText)
@@ -210,6 +274,29 @@ public partial class KeyPromptHud : Control
         _pausePrompt.Position = screenPosition + pause_hint_screen_offset;
     }
 
+    private void PositionLaserPrompt()
+    {
+        if (_laserPrompt == null)
+        {
+            return;
+        }
+
+        _laserPrompt.Position = GetPromptScreenPosition(_laserWorldAnchor, laser_hint_screen_offset);
+    }
+
+    private Vector2 GetPromptScreenPosition(Vector2 worldPosition, Vector2 offset)
+    {
+        var camera = GetViewport()?.GetCamera2D();
+        var viewportSize = GetViewportRect().Size;
+        var screenPosition = viewportSize * 0.5f;
+        if (camera != null)
+        {
+            screenPosition = (worldPosition - camera.GetScreenCenterPosition()) * camera.Zoom + viewportSize * 0.5f;
+        }
+
+        return screenPosition + offset;
+    }
+
     private void FadePrompt(Control? prompt, bool visible)
     {
         if (prompt == null)
@@ -249,6 +336,21 @@ public partial class KeyPromptHud : Control
         if (version == _pauseHintVersion)
         {
             hide_pause_hint();
+        }
+    }
+
+    private async Task HideLaserHintAfterAsync(int version, float seconds)
+    {
+        var tree = GetTree();
+        if (tree == null)
+        {
+            return;
+        }
+
+        await ToSignal(tree.CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+        if (version == _laserHintVersion)
+        {
+            hide_laser_hint();
         }
     }
 }

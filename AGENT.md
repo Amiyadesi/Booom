@@ -25,7 +25,7 @@
 - Godot 项目名：`Boundary Window`
 - 主入口：`scenes/Game/boot_strap.tscn`
 - 游戏主场景：`scenes/Game/Game.tscn`
-- 当前已有关卡：`scenes/Game/Stage/stage1.tscn`、`scenes/Game/Stage/stage2.tscn`、Stage3 四段 Puzzle 灰盒 `scenes/Game/Stage/stage3.tscn`、Stage4 / FinalBoss first playable 灰盒 `scenes/Game/Stage/stage4.tscn`
+- 当前已有关卡：`scenes/Game/Stage/stage1.tscn`、`scenes/Game/Stage/stage2.tscn`、Stage3 四段 Puzzle 灰盒 `scenes/Game/Stage/stage3.tscn`、Stage4 / FinalBoss C# 三阶段初版 `scenes/Game/Stage/stage4.tscn`
 - 设计设定笔记：`D:\tools\obsidian\notes\littel-story\小故事的笔记\其他项目\Booom Jam\Boundary Window_设定_2026-04-28.md`
 - 项目内交接文档：`docs/current-state.md`
 
@@ -70,8 +70,9 @@
 - Stage2 对话合同允许机制事件自己触发对白：激光拾取使用 `LaserUnlockPickup.dialogue_title = "stage2_t02_laser_memory"`，不再要求额外信号型 marker 节点或全局 `[#interactive]`。
 - Stage2/Stage3 普通眼睛平台谜题仍使用 `EyeTeleportPoint`；激光命中普通眼睛平台时会顺序传送到下一个可用点，不再有“激光固定/定格”模式。Boss 三阶段横向追逐专用平台独立于点位系统，被激光命中时由 `Phase3ChasePlatformSpawner` 回收生成到下一段，从左向右追逐。击败后 `Phase3ReturnPortal` 返回 Stage2 的 `stage2_end`。
 - Polygon Boss 受击规则继续只认 `MainViewportPolygonVisibility2D.VisibilityState.PARTIAL`，不要改 `MainViewportVisibility` 判定本身。
+- 玩家生命只由观测值驱动：玩家场景不挂 `HealthComponent` / 摔落伤害组件，普通受击扣观测值，秒杀清空观测值后进入死亡流程。
 - 音频循环只由 `AudioCues.StartLoop/StopLoop` 控制，禁止用导入规则里的 loop flag 作为循环来源；激光持续音、相机暂停音、ambient/drone 都走 keyed loop，重复启动不得叠播放器。
-- Stage4 / FinalBoss 目前是 first playable 灰盒：FinalBoss 进入主视口时按秒受伤，完全离屏时回血；70% 进入窗口拉锯，35% 进入相机解绑。Stage4 负责 Phase3 UI、相机暂停循环、窗口可拖动恢复和胜利收尾。
+- Stage4 / FinalBoss 目前是 C# 三阶段初版：`FinalBoss.cs` 是权威实现，旧 `States/*.gd` 占位已删除。Phase1 固定四角点位弹幕/激光/受伤瞬移；Phase2 继续弹幕并用 `WindowBoundsManager.apply_timed_edges()` 缩窗、引力拉玩家；Phase3 由 `Stage4.cs` 负责相机解绑、OS Window 可拖动、提示显示和胜利收尾。Phase3 不禁用、不改写玩家已有 F 键窗口扩展能力。
 
 ## 视觉和 UI 约定
 
@@ -114,4 +115,4 @@
 2. `docs/current-state.md`
 3. Obsidian 设定文档中的“当前实现状态（2026-04-29）”
 
-如果要继续做功能，优先做 Stage2/Stage3/Stage4 实机走查与调参：检查 Stage2 浮空间距、Boss Phase3 横向追逐平台密度、Stage3 F 键窗口扩展/挤压、激光顺序传送、窗口对齐和窗口计算器是否可读；Stage4 重点看 FinalBoss 视口受伤/离屏回血、窗口拉锯、Phase3 相机解绑、窗口拖动追 Boss 与观测值压力是否成立。
+如果要继续做功能，优先做 Stage2/Stage3/Stage4 实机走查与调参：检查 Stage2 浮空间距、Boss Phase3 横向追逐平台密度、Stage3 F 键窗口扩展/挤压、激光顺序传送、窗口对齐和窗口计算器是否可读；Stage4 重点看 FinalBoss 四角点位、Phase1 受伤瞬移、Phase2 缩窗/引力/F 键反制、Phase3 相机解绑后拖窗口追 Boss 与观测值压力是否成立。

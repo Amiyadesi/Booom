@@ -22,6 +22,7 @@ const DEFAULT_LASER_SCENE := preload("res://scenes/ComponentOrgan/Combat/laser_b
 enum GuardLayout {
 	TOWARD_PLAYER,
 	BELOW_BOSS,
+	LEFT_OF_BOSS,
 }
 
 @export var guard_layout: GuardLayout = GuardLayout.TOWARD_PLAYER
@@ -87,6 +88,15 @@ func set_guard_layout_below_boss(enabled: bool) -> void:
 	guard_layout = GuardLayout.BELOW_BOSS if enabled else GuardLayout.TOWARD_PLAYER
 
 
+func set_guard_layout_left_of_boss(enabled: bool) -> void:
+	guard_layout = GuardLayout.LEFT_OF_BOSS if enabled else GuardLayout.TOWARD_PLAYER
+
+
+func force_guard_position() -> void:
+	_sync_from_boss()
+	_update_guard_position(1.0)
+
+
 func _process(delta: float) -> void:
 	if _destroying:
 		return
@@ -145,6 +155,9 @@ func _update_guard_position(delta: float) -> void:
 	if guard_layout == GuardLayout.BELOW_BOSS:
 		var arc_drop := guard_below_arc_height * (1.0 - clampf(absf(centered_slot), 0.0, 1.0))
 		target_position = _boss.global_position + Vector2(centered_slot * guard_slot_spacing, guard_distance_from_boss + arc_drop)
+	elif guard_layout == GuardLayout.LEFT_OF_BOSS:
+		var arc_push := guard_below_arc_height * (1.0 - clampf(absf(centered_slot), 0.0, 1.0))
+		target_position = _boss.global_position + Vector2(-guard_distance_from_boss - arc_push, centered_slot * guard_slot_spacing)
 	var weight := 1.0 if delta >= 0.99 else clampf(delta * guard_follow_lerp_speed, 0.0, 1.0)
 	global_position = global_position.lerp(target_position, weight)
 
