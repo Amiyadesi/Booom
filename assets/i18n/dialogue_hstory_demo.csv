@@ -1,0 +1,11 @@
+key,zh_CN,en_US,_speaker,_title,_notes,_source
+hstory_demo.popup_demo.line_001,弹窗演示开始。,The popup demo begins.,observer,popup_demo,,story_src/hstory_demo.hstory:3
+hstory_demo.popup_demo.popup_001.title,边界确认,Boundary Confirm,popup.title,popup_demo,,story_src/hstory_demo.hstory:4
+hstory_demo.popup_demo.popup_001.text,这个弹窗会阻塞对白，直到玩家确认。,This popup blocks dialogue until the player confirms.,popup.text,popup_demo,,story_src/hstory_demo.hstory:4
+hstory_demo.popup_demo.toast_001.title,右上角提示,Top-right Hint,toast.title,popup_demo,,story_src/hstory_demo.hstory:5
+hstory_demo.popup_demo.toast_001.text,这个提示不会阻塞对白。,This hint closes automatically and does not block the current dialogue.,toast.text,popup_demo,,story_src/hstory_demo.hstory:5
+hstory_demo.popup_demo.hint_001.text,按 Q 暂停相机。,Press Q to pause the camera.,hint.text,popup_demo,,story_src/hstory_demo.hstory:6
+hstory_demo.popup_demo.line_002,提示显示时，对话仍然继续。,Dialogue continues while the hint is visible.,observer,popup_demo,,story_src/hstory_demo.hstory:7
+hstory_demo.popup_demo.popup_002.title,限时提示,Timed Prompt,popup.title,popup_demo,,story_src/hstory_demo.hstory:8
+hstory_demo.popup_demo.popup_002.text,倒计时结束后对白继续。,Dialogue continues when the countdown ends.,popup.text,popup_demo,,story_src/hstory_demo.hstory:8
+hstory_demo.popup_demo.line_003,弹窗演示结束。,The popup demo ends.,observer,popup_demo,,story_src/hstory_demo.hstory:9

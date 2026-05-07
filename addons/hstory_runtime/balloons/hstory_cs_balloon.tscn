@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://addons/hstory_runtime/balloons/HStoryCsBalloon.cs" id="1_cs_balloon"]
+[ext_resource type="PackedScene" path="res://addons/hstory_runtime/balloons/hstory_balloon_frame.tscn" id="2_frame"]
+
+[node name="HStoryCsBalloon" type="CanvasLayer"]
+layer = 100
+script = ExtResource("1_cs_balloon")
+
+[node name="HStoryBalloonFrame" parent="." instance=ExtResource("2_frame")]
+

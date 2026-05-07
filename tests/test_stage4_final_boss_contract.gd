@@ -83,6 +83,7 @@ func _test_final_boss_contract(failures: Array[String]) -> void:
 	_expect(source.contains("is_phase2_pressure_active") and source.contains("counter_phase2_pressure"), failures, "Phase 2 should expose an explicit active-pressure counter for Stage4 F feedback.")
 	_expect(source.contains("trigger_phase3_camera_detach"), failures, "Phase 3 should detach camera/window control.")
 	_expect(source.contains("PerformPhase3CameraDetach"), failures, "Phase 3 should run flee/still camera-detach behavior.")
+	_expect(source.contains("StartPhase3Still") and source.contains("AudioCue.WindowAlignSuccess"), failures, "Phase 3 still windows should provide an audible vulnerability cue.")
 	_expect(source.contains("restore_base_window"), failures, "FinalBoss should restore the authored game window after attacks/defeat.")
 	var window_source := _read_text(WINDOW_BOUNDS_MANAGER_SOURCE)
 	_expect(window_source.contains("public void end_timed_edges"), failures, "WindowBoundsManager should expose cancellable timed edges so FinalBoss counters do not restore unrelated temporary F effects.")
@@ -112,6 +113,7 @@ func _test_stage4_script_and_dialogue_contract(failures: Array[String]) -> void:
 	_expect(source.contains("OnDialogueFinished") and source.contains("T02WindowExpandUnlock"), failures, "Stage4 should wait for the unlock dialogue before starting Boss when the dialogue is shown.")
 	_expect(source.contains("is_phase2_pressure_active()") and source.contains("counter_phase2_pressure()"), failures, "Stage4 F counter should only spend when FinalBoss has an active Phase2 pressure beat.")
 	_expect(source.contains("VictoryDoor") and source.contains("SetVictoryExitDoorAvailable"), failures, "Stage4 should reveal a normal exit door to Stage5 after FinalBoss defeat.")
+	_expect(not source.contains("Phase3ChaseHintText") and not source.contains("VictoryExitHintText") and not source.contains("_phase3HintLabel.Text"), failures, "Stage4 should not rewrite authored flow into explicit dynamic tooltips; Phase3 teaching belongs to boss behavior/dialogue.")
 	for title in STAGE4_TITLES:
 		_expect(source.contains(title), failures, "Stage4.cs should reference dialogue title: %s" % title)
 

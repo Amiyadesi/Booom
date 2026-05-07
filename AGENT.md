@@ -46,6 +46,8 @@
 - 眼睛观测组件：`scripts/csharp/StageOrgan/Interactables/EyeObservedState.cs`
 - 眼睛视觉组件：`scenes/StageOrgan/Interactables/eye_visual_2d.gd`
 - 关卡内存档点：`scripts/csharp/StageOrgan/Interactables/StageCheckpointArea.cs`
+- HStory 对话写作工具：源文件在 `story_src/*.hstory`，编译工具在 `tools/hstory/`，生成 `.dialogue` 到 `addons/dialogue_manager/dialogue_file/generated/`，生成翻译 CSV / manifest 到 `assets/i18n/`
+- HStory 运行时：`addons/hstory_runtime/hstory_runtime.gd` 是 autoload，`addons/hstory_runtime/hstory_overlay.tscn` 是固定模板 overlay；GDScript / C# 两个气球都实例化同一个 `addons/hstory_runtime/balloons/hstory_balloon_frame.tscn`，分别由 `hstory_gd_balloon.gd` 和 `HStoryCsBalloon.cs` 驱动
 - Stage2 激光解锁物：`scenes/StageOrgan/Interactables/laser_unlock_pickup.tscn`
 - Stage2 多边形晶体：`scenes/StageOrgan/Obstacles/polygon_crystal.tscn`
 - Stage2 Boss 横向追逐：`scenes/StageOrgan/Interactables/boss_chase_eye_platform.tscn`、`scenes/Game/Stage/phase3_chase_platform_spawner.tscn`、`scripts/csharp/Game/Stage/Stage2Phase3ChaseCoordinator.cs`、`scenes/StageOrgan/Interactables/portal_node.tscn`
@@ -56,6 +58,11 @@
 ## 当前稳定约定
 
 - 固定脚本、固定资源、固定场景优先。不要把主要功能做成运行时动态生成结构，调试会变困难。
+- HStory / 对话 UI 也遵守固定模板原则：overlay、气球、按钮、提示标签都必须优先来自 `.tscn` 模板；确实需要重复项时只能实例化固定模板场景，不要在脚本里手搓 UI 节点。
+- HStory 只作为 Dialogue Manager 3 的上层源语言，不替代现有运行时。`toast` / `hint` 编译为 Dialogue Manager 原生非阻塞 mutation `do! HStoryRuntime...`，`popup confirm/timed/confirm_or_timed` 编译为阻塞 `do HStoryRuntime...`。
+- HStory 的 `toast` / `hint` / `popup` 默认在当前气球所在的 `Window` canvas 空间中显示；布局语法支持 `center`、`top_right`、`center+0,-80`、`center@520x180`、`center+0,-80@520x180` 等 anchor / offset / size 组合。
+- HStory V1 不迁移主线 Stage1-5 剧情对白；先用 `scenes/Dev/hstory_demo.tscn` 和生成的 `hstory_demo.dialogue` 验证链路。后续迁移必须先补合同，不要直接覆盖手写 `.dialogue`。
+- 主线教程提示层已经接入 HStory：`KeyPromptHud` 仍保留 `show_intro_basics`、`show_pause_hint`、`show_laser_hint_for_seconds` 等旧入口，但优先桥接到 `HStoryRuntime.toast/hint`，用于 Stage1 开局提示、Q 暂停相机提示和 Stage2 激光解锁提示；旧 HUD 面板只作运行时缺失时的降级模板。
 - Stage3/Stage4 的关卡外壳必须保持 authored TileMap：`TileLayer/TileMapLayer` 负责碰撞地形，`TileLayer/BgLayer` / `BgLayer2` 只做背景；`Mechanism` 下面只放真正机制节点。不要恢复 `ArenaFloorVisual`、`FrameGuideLeft/Right`、Phase 常驻调试标签，或用平台 StaticBody 重新铺地。
 - 关卡内状态继续写入 `LevelModule.levels[str(level_id)].state`，不要另开平行保存变量。
 - 读档进入游戏时使用保存位置，不要被门传送点覆盖。

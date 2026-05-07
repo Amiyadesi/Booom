@@ -81,6 +81,7 @@ func _test_stage3_script_contract(failures: Array[String]) -> void:
 	_expect(source.contains("AudioCues.Play(AudioCue.WindowAlignSuccess)") and source.contains("AudioCues.Play(AudioCue.WindowResize)"), failures, "Stage3 puzzle beats should keep short audio feedback for solved states and compression pressure.")
 	_expect(source.contains("AudioCues.StartLoop(AudioCue.SqueezePressureLoop, FinalCompressionLoopKey") and source.contains("AudioCues.StopLoop(FinalCompressionLoopKey"), failures, "Stage3 final compression should use AudioCues keyed loop start/stop.")
 	_expect(source.contains("FinalCompressionSqueezeEdges") and source.contains("begin_temporary_edges") and source.contains("end_temporary_edges"), failures, "Stage3 final compression should use temporary WindowBoundsManager edges only.")
+	_expect(not source.contains("SetMechanicPrompt") and not source.contains("FinalCompressionActivePrompt") and not source.contains("CalculatorFailedPrompt"), failures, "Stage3 should not explain puzzle state through explicit tooltips; use authored layout, feedback, and dialogue instead.")
 	for title in STAGE3_TITLES:
 		_expect(source.contains(title), failures, "Stage3.cs should reference dialogue title: %s" % title)
 

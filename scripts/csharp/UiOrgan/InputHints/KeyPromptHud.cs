@@ -4,6 +4,22 @@ using Godot;
 [GlobalClass]
 public partial class KeyPromptHud : Control
 {
+    private const string HStoryRuntimePath = "/root/HStoryRuntime";
+    private const string IntroHintChannel = "intro_controls";
+    private const string CameraHintChannel = "camera_pause";
+    private const string LaserHintChannel = "laser_unlock";
+    private const string IntroToastLayout = "top_left+0,0@520x108";
+    private const string IntroHintLayout = "bottom_left+0,0@520x72";
+    private const string CameraToastLayout = "top_right+0,104@420x96";
+    private const string CameraHintLayout = "right+0,-54@360x72";
+    private const string LaserToastLayout = "top_right+0,104@420x96";
+    private const string LaserHintLayout = "right+0,54@360x72";
+    private const float IntroToastSeconds = 5.0f;
+    private static readonly StringName HStorySetHostMethod = new("set_dialogue_host");
+    private static readonly StringName HStoryToastMethod = new("toast");
+    private static readonly StringName HStoryHintMethod = new("hint");
+    private static readonly StringName HStoryHideHintMethod = new("hide_hint");
+
     [Export]
     public Vector2 pause_hint_screen_offset = new(18.0f, -76.0f);
 
@@ -62,6 +78,33 @@ public partial class KeyPromptHud : Control
     public void show_intro_basics()
     {
         refresh_all_icons();
+        var hstoryShown = ShowHStoryToast(
+            IntroToastSeconds,
+            "基础操作",
+            $"{FormatAction("up", "上")} / {FormatAction("left", "左")} / {FormatAction("down", "下")} / {FormatAction("right", "右")}  移动\n{FormatAction("jump", "跳跃")}  {FormatAction("dash", "冲刺")}",
+            IntroToastLayout);
+        hstoryShown |= ShowHStoryHint(
+            IntroHintChannel,
+            "跟着窗口边界前进，澄息会留在你的视线里。",
+            "show",
+            IntroHintLayout);
+
+        if (hstoryShown)
+        {
+            HideImmediately(_leftPrompt);
+            HideImmediately(_rightPrompt);
+            if (_introBasics != null)
+            {
+                _introBasics.Visible = false;
+            }
+            return;
+        }
+
+        ShowLegacyIntroBasics();
+    }
+
+    private void ShowLegacyIntroBasics()
+    {
         if (_introBasics != null)
         {
             _introBasics.Visible = true;
@@ -72,6 +115,7 @@ public partial class KeyPromptHud : Control
 
     public void hide_intro_basics()
     {
+        HideHStoryHint(IntroHintChannel);
         FadePrompt(_leftPrompt, false);
         FadePrompt(_rightPrompt, false);
     }
@@ -85,12 +129,33 @@ public partial class KeyPromptHud : Control
     {
         refresh_all_icons();
         _pauseHintVersion++;
+        var seconds = visibleSeconds >= 0.0f ? visibleSeconds : pause_hint_visible_seconds;
+        var hstoryShown = ShowHStoryToast(
+            seconds > 0.0f ? seconds : pause_hint_visible_seconds,
+            "相机暂停",
+            $"{FormatAction("pause", "暂停相机")}：让观察窗口短暂停住。",
+            CameraToastLayout);
+        hstoryShown |= ShowHStoryHint(
+            CameraHintChannel,
+            $"{FormatAction("pause", "暂停相机")}，在必要时把视线留在原地。",
+            "show",
+            CameraHintLayout);
+        if (hstoryShown)
+        {
+            _pausePromptAnchored = false;
+            HideImmediately(_pausePrompt);
+            if (seconds > 0.0f)
+            {
+                _ = HidePauseHintAfterAsync(_pauseHintVersion, seconds);
+            }
+            return;
+        }
+
         _pauseWorldAnchor = worldPosition;
         _pausePromptAnchored = true;
         PositionPausePrompt();
         FadePrompt(_pausePrompt, true);
 
-        var seconds = visibleSeconds >= 0.0f ? visibleSeconds : pause_hint_visible_seconds;
         if (seconds > 0.0f)
         {
             _ = HidePauseHintAfterAsync(_pauseHintVersion, seconds);
@@ -101,6 +166,7 @@ public partial class KeyPromptHud : Control
     {
         _pauseHintVersion++;
         _pausePromptAnchored = false;
+        HideHStoryHint(CameraHintChannel);
         FadePrompt(_pausePrompt, false);
     }
 
@@ -113,6 +179,28 @@ public partial class KeyPromptHud : Control
     {
         refresh_all_icons();
         var version = ++_laserHintVersion;
+        var seconds = visibleSeconds >= 0.0f ? visibleSeconds : laser_hint_visible_seconds;
+        var hstoryShown = ShowHStoryToast(
+            seconds > 0.0f ? seconds : laser_hint_visible_seconds,
+            "激光已解锁",
+            $"{FormatAction("laser", "发射激光")}：按住发射观测光线。",
+            LaserToastLayout);
+        hstoryShown |= ShowHStoryHint(
+            LaserHintChannel,
+            $"{FormatAction("laser", "发射激光")}。",
+            "show",
+            LaserHintLayout);
+        if (hstoryShown)
+        {
+            _laserPromptAnchored = false;
+            HideImmediately(_laserPrompt);
+            if (seconds > 0.0f)
+            {
+                _ = HideLaserHintAfterAsync(_laserHintVersion, seconds);
+            }
+            return;
+        }
+
         _laserWorldAnchor = worldPosition;
         _laserPromptAnchored = false;
         if (_laserPrompt != null)
@@ -133,7 +221,6 @@ public partial class KeyPromptHud : Control
         }
         FadePrompt(_laserPrompt, true);
 
-        var seconds = visibleSeconds >= 0.0f ? visibleSeconds : laser_hint_visible_seconds;
         if (seconds > 0.0f)
         {
             _ = HideLaserHintAfterAsync(_laserHintVersion, seconds);
@@ -144,6 +231,7 @@ public partial class KeyPromptHud : Control
     {
         _laserHintVersion++;
         _laserPromptAnchored = false;
+        HideHStoryHint(LaserHintChannel);
         FadePrompt(_laserPrompt, false);
     }
 
@@ -151,6 +239,9 @@ public partial class KeyPromptHud : Control
     {
         _pausePromptAnchored = false;
         _laserPromptAnchored = false;
+        HideHStoryHint(IntroHintChannel);
+        HideHStoryHint(CameraHintChannel);
+        HideHStoryHint(LaserHintChannel);
         if (_introBasics != null)
         {
             _introBasics.Visible = false;
@@ -184,6 +275,57 @@ public partial class KeyPromptHud : Control
         var inputEvent = GetPrimaryEvent(actionName);
         label.BbcodeEnabled = true;
         label.Text = $"{FormatKey(GetLabelForEvent(inputEvent))}  {EscapeBbcode(actionText)}";
+    }
+
+    private bool ShowHStoryToast(float seconds, string title, string text, string layoutSpec)
+    {
+        var runtime = GetHStoryRuntime();
+        if (runtime == null || !runtime.HasMethod(HStoryToastMethod))
+        {
+            return false;
+        }
+
+        runtime.Call(HStoryToastMethod, seconds, title, text, layoutSpec);
+        return true;
+    }
+
+    private bool ShowHStoryHint(string channel, string text, string mode, string layoutSpec)
+    {
+        var runtime = GetHStoryRuntime();
+        if (runtime == null || !runtime.HasMethod(HStoryHintMethod))
+        {
+            return false;
+        }
+
+        runtime.Call(HStoryHintMethod, channel, text, mode, layoutSpec);
+        return true;
+    }
+
+    private void HideHStoryHint(string channel)
+    {
+        var runtime = GetHStoryRuntime();
+        if (runtime == null || !runtime.HasMethod(HStoryHideHintMethod))
+        {
+            return;
+        }
+
+        runtime.Call(HStoryHideHintMethod, channel);
+    }
+
+    private Node? GetHStoryRuntime()
+    {
+        var runtime = GetNodeOrNull<Node>(HStoryRuntimePath);
+        if (runtime != null && runtime.HasMethod(HStorySetHostMethod))
+        {
+            runtime.Call(HStorySetHostMethod, this);
+        }
+
+        return runtime;
+    }
+
+    private static string FormatAction(string actionName, string actionText)
+    {
+        return $"{FormatKey(GetLabelForEvent(GetPrimaryEvent(actionName)))} {EscapeBbcode(actionText)}";
     }
 
     private static InputEvent? GetPrimaryEvent(string actionName)

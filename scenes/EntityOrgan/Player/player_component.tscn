@@ -549,6 +549,29 @@ point_count = 2
 script = ExtResource("9_uldgb")
 metadata/_custom_type_script = "uid://sl05k6aoy1oa"
 
+[sub_resource type="Curve" id="Curve_xj7us"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_22wnl"]
+curve = SubResource("Curve_xj7us")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_mvh0m"]
+particle_flag_disable_z = true
+particle_flag_damping_as_friction = true
+angle_min = 150.00002
+angle_max = 170.00002
+direction = Vector3(-1, 0, 0)
+initial_velocity_min = 80.0
+initial_velocity_max = 260.0
+gravity = Vector3(0, 0, 0)
+damping_min = 0.5
+damping_max = 0.5
+scale_min = 0.06
+scale_max = 0.26
+scale_curve = SubResource("CurveTexture_22wnl")
+color = Color(0.96683186, 0.98320764, 0.42418277, 0.9490196)
+
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_wqg38"]
 particle_flag_disable_z = true
 direction = Vector3(-1, 0, 0)
@@ -559,7 +582,7 @@ angular_velocity_min = -120.0
 angular_velocity_max = 120.0
 gravity = Vector3(0, 0, 0)
 scale_min = 0.35
-scale_max = 1.15
+scale_max = 0.7
 color = Color(0.9736275, 0.84151304, 0.43882135, 0.54901963)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_dmexp"]
@@ -726,19 +749,19 @@ metadata/_custom_type_script = "uid://ddup5xawg6y3m"
 [node name="PlayerLaserBeam" parent="." unique_id=316831560 instance=ExtResource("16_laser")]
 unique_name_in_owner = true
 damage = 2
-thickness = 50.0
+thickness = 88.0
 collision_width_multiplier = 0.25
 beam_color = Color(1.6951203, 1.4416981, 7.088022e-06, 0.949)
 hit_interval = 0.08
-glow_near_width_multiplier = 0.23
-glow_far_width_multiplier = 0.3
+glow_near_width_multiplier = 0.13
+glow_far_width_multiplier = 0.2
 
 [node name="GlowLineFar" parent="PlayerLaserBeam" index="0" unique_id=602900329]
-width = 15.000001
+width = 17.6
 default_color = Color(1.6951203, 1.4416981, 7.088022e-06, 0.08541001)
 
 [node name="GlowLineNear" parent="PlayerLaserBeam" index="1" unique_id=799656881]
-width = 11.5
+width = 11.44
 default_color = Color(1.6951203, 1.4416981, 7.088022e-06, 0.094900005)
 
 [node name="MuzzleLight" parent="PlayerLaserBeam" index="2" unique_id=2014736996]
@@ -747,12 +770,15 @@ color = Color(1.6951203, 1.4416981, 7.088022e-06, 1)
 [node name="ImpactLight" parent="PlayerLaserBeam" index="3" unique_id=1509994143]
 color = Color(1.6951203, 1.4416981, 7.088022e-06, 1)
 
+[node name="MuzzleFlashParticles" parent="PlayerLaserBeam" index="5" unique_id=841400261]
+process_material = SubResource("ParticleProcessMaterial_mvh0m")
+
 [node name="MuzzleStreamParticles" parent="PlayerLaserBeam" index="6" unique_id=136986130]
 process_material = SubResource("ParticleProcessMaterial_wqg38")
 
 [node name="Line2D" parent="PlayerLaserBeam" index="9" unique_id=1603301788]
 material = SubResource("ShaderMaterial_dmexp")
-width = 50.0
+width = 88.0
 default_color = Color(1.6951203, 1.4416981, 7.088022e-06, 0.949)
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=483838968]

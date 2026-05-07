@@ -11,6 +11,7 @@ const STAGE2_SCENE := "res://scenes/Game/Stage/stage2.tscn"
 const STAGE3_SCENE := "res://scenes/Game/Stage/stage3.tscn"
 const STAGE4_SCENE := "res://scenes/Game/Stage/stage4.tscn"
 const STAGE5_SCENE := "res://scenes/Game/Stage/stage5.tscn"
+const STAGE5_SCRIPT := "res://scripts/csharp/Game/Stage/Stage5.cs"
 
 const STAGE1_REQUIRED_TITLES := [
 	"start",
@@ -101,6 +102,8 @@ func _test_stage_route_graph_contract(failures: Array[String]) -> void:
 func _test_stage5_runtime_ending_contract(failures: Array[String]) -> void:
 	var packed := load(STAGE5_SCENE) as PackedScene
 	_expect(packed != null, failures, "Stage5 should load for runtime ending contract.")
+	var stage5_source := _read_text(STAGE5_SCRIPT)
+	_expect(stage5_source.contains("EndingCanvasFeedback") and stage5_source.contains("AudioCue.WindowAlignSuccess"), failures, "Stage5 ending canvas reveal should have one small feedback beat without expanding the ending sequence.")
 	if packed == null:
 		return
 

@@ -716,6 +716,8 @@ public partial class FinalBoss : Node2D
     {
         _phase3MotionState = Phase3MotionState.Still;
         _phase3StateTimer = phase3_still_seconds;
+        AudioCues.Play(AudioCue.WindowAlignSuccess);
+        play_still_glow_vfx();
     }
 
     public void play_teleport_vfx()

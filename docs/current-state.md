@@ -4,7 +4,7 @@
 
 ## 当前目标
 
-Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段横向追逐、Boss 坠落演出、击败后返回 `stage2_end` 的传送门和 Stage3 出口已接入。Stage3 现在回收到 Stage1 式 TileMap 关卡外壳内的“正常推进后以时空压缩收尾”短关卡：窗口对齐、窗口计算器、最终压缩综合段、压缩中激光顺序传送平台、解除机关和 Stage4Door；Stage3 不再解锁 F，也不再写 `window_expand_unlocked`。Stage4 / FinalBoss 现在也使用根 `TileLayer` 承载 Boss 房间地形和背景，开场触发器解锁 F，播放一次 `stage4_t02_window_expand_unlock` 后进入 C# 三阶段机制 Boss：Phase1 四角点位弹幕/激光/受伤瞬移，Phase2 串行缩窗/引力节奏 + F 键反制清压，Phase3 相机解绑后拖窗口追 Boss；击败后显示胜利信标和 `VictoryDoor`，通往只含结局触发、THE END、返回主菜单的最简 Stage5 房间。下一步优先做 Stage2/Stage3/Stage4/Stage5 实机走查、手感调参和演出打磨。
+Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段横向追逐、Boss 坠落演出、击败后返回 `stage2_end` 的传送门和 Stage3 出口已接入。Stage3 现在回收到 Stage1 式 TileMap 关卡外壳内的“正常推进后以时空压缩收尾”短关卡：窗口对齐、窗口计算器、最终压缩综合段、压缩中激光顺序传送平台、解除机关和 Stage4Door；Stage3 不再解锁 F，也不再写 `window_expand_unlocked`。Stage4 / FinalBoss 现在也使用根 `TileLayer` 承载 Boss 房间地形和背景，开场触发器解锁 F，播放一次 `stage4_t02_window_expand_unlock` 后进入 C# 三阶段机制 Boss：Phase1 四角点位弹幕/激光/受伤瞬移，Phase2 串行缩窗/引力节奏 + F 键反制清压，Phase3 相机解绑后拖窗口追 Boss；击败后显示胜利信标和 `VictoryDoor`，通往只含结局触发、THE END、返回主菜单的最简 Stage5 房间。2026-05-07 normal-version polish 已完成一轮小改并修正方向：Stage2 追逐/返回反馈、FinalBoss 静止可输出 cue、Stage5 结尾面板轻反馈保留；显性机制说明牌已撤回，后续机制教学优先用 authored demo、场景演出和澄息对白。
 
 ---
 
@@ -68,6 +68,25 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 - `Game.tscn` 新增 `WindowVignette`，由 `set_window_vignette_strength` / `PulseWindowVignette` 控制；眼睛平台新增 cyan `PlatformLight`，传送时 spike，激光照射时变白。
 - `assets/audio_sources.md` 记录本轮程序合成占位音频来源和后续替换规则；替换为下载素材时必须记录 source URL、作者、license 和置信度。
 
+### HStory Dialogue Authoring 插件 V1（2026-05-07）
+- 新增 `tools/hstory/` TypeScript 工具链：同一套 AST 支持 parser、static checker、compiler、CLI、LSP helper 和 VSCode extension 入口。CLI 支持 `hstory compile <file>`、`hstory compile --workspace <project>`、`hstory check <file>`。
+- `.hstory` 源位于 `story_src/`；编译后 `.dialogue` 进入 `addons/dialogue_manager/dialogue_file/generated/`，CSV 翻译表和 manifest 进入 `assets/i18n/`。CSV 列固定为 `key,zh_CN,en_US,_speaker,_title,_notes,_source`，旧 `en_US` / `_notes` 会在重新编译时保留。
+- HStory 仍以 Dialogue Manager 3 为运行时后端：`toast` / `hint` 编译为原生非阻塞 mutation `do! HStoryRuntime...`，`popup confirm/timed/confirm_or_timed` 编译为阻塞 `do HStoryRuntime...`。
+- 新增 `addons/hstory_runtime/`：`HStoryRuntime` autoload 提供 toast、hint、popup 方法；overlay、hint label、popup panel、breadcrumb item、response button 都是固定 `.tscn` 模板，脚本只取节点和改状态。需要重复项时只实例化对应模板，禁止手搓 UI 节点。
+- GDScript / C# 两个 HStory 气球统一实例化 `addons/hstory_runtime/balloons/hstory_balloon_frame.tscn`，视觉结构和 `DialogueLabel` rich text 支持保持一致；C# lane 的 demo 先设置导出的 `DialogueResource` / `StartFromTitle`，再调用 `start_demo()` 这个无参包装，避免 GDScript 直接调用 C# async 入口。
+- `toast` / `hint` / `popup` 默认显示在当前气球所在的 `Window` canvas 空间；布局语法支持 `center`、`top_right`、`center+0,-80`、`center@520x180`、`center+0,-80@520x180`。
+- `scenes/Dev/hstory_demo.tscn` 是独立 demo，不迁移、不覆盖 Stage1-5 主线剧情对白。Demo 运行在子窗口内，带 GDScript / C# lane 切换、语言切换和 replay 按钮，后续两个项目都能按需要选运行时表面。
+- 主线教程提示层已接入 HStory：`KeyPromptHud` 仍作为 Stage1/Stage2 旧触发点的稳定入口，但会优先调用 `HStoryRuntime.toast/hint` 并用 `set_dialogue_host(this)` 把 overlay 绑定到当前 Window canvas。当前覆盖 Stage1 开局基础操作提示、Q 暂停相机提示、Stage2 激光解锁提示；剧情对白仍留在手写 `.dialogue`。
+
+### Normal-version playability polish（2026-05-07）
+- 走查记录和 8 条 ranked pain list 存在 `docs/playability-polish-plan-2026-05-07.md`；后续继续做“好玩”问题时先改这份 pain list，不要直接凭直觉移动 authored 场景。
+- 方向修正：不要把“可读性”偷换成工具提示。机制教学应优先通过 authored demo、场景演出、机关反应和澄息对白表达；HUD 只做短键位提醒，不能替代演出。
+- Stage2：`KeyPromptHud.show_laser_hint_for_seconds()` 只保留“发射观测光线”的短键位提醒，`LaserUnlockHintSeconds` 调回 3.0 秒；禁止在 HUD 中解释“眼睛平台顺序传送 / 晶体反应”。Phase3 chase loop 播放 `EyePlatformTeleport`，Boss 败后 return portal 打开播放 `Checkpoint`，只加反馈，不改 `stage2_end -> stage3_enter` 路由。
+- Stage3：撤回 `SetMechanicPrompt` / `HideMechanicPrompts` 和所有“压缩进行中 / 组合不稳定”等显性状态文案；最终压缩、计算器继续依靠窗口变化、音效、vignette、机关显隐和对白。若实机仍不清楚，下一轮改演出或对白 hook，不加说明牌。
+- Stage4 / FinalBoss：撤回 `Phase3ChaseHintText` / `VictoryExitHintText` 和动态改 label 的出口说明；保留 authored 的短 `Phase3HintLabel` 初始文案和 FinalBoss Still 一次性 `WindowAlignSuccess` cue。F-window 行为仍只在 `PlayerComponent` / `WindowBoundsManager`，Stage4 只负责相机/window ownership。
+- Stage5：仍是最轻结局房间；`ShowEndingCanvas()` 只加一次 `WindowAlignSuccess` 和轻 `PulseWindowVignette`，不新增结局流程、不新增死亡/复活/鼓励 title。
+- 手动试玩剩余风险：Stage2 Phase3 loop 音效是否过频、Stage2 激光 demo 是否足够说明平台/晶体、Stage3 是否需要更自然的澄息/机关演出、Stage4 Phase3 是否仅靠 Boss 行为和短提示就能被理解、Stage5 reveal feedback 是否过于“成功音”而削弱安静情绪，都需要一次完整实机路线判断。
+
 ### 8. Stage2 质感雏形（2026-05-04）
 - `scenes/Game/Stage/stage2.tscn` 已扩为固定节点关卡：入口平台、眼睛平台+危险点、激光解锁、浮空隧道、晶体谜题、Boss 入口、Boss 房间、坠落滑道出口。
 - 底部新增可见 `LaserDeathZone`，用发光线和火花表达“跳空隙失败即死”，不再靠隐形坑。
@@ -97,11 +116,12 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 
 ## 需要继续完成
 
-1. **Stage2 实机调参**：走完整段，重点看浮空平台间距、底部激光危险层可读性、激光解锁提示、晶体 PARTIAL 输出窗口、Boss Phase3 平台密度和坠落滑道速度；本轮只做合同回归，没有大改 Stage2。
+1. **Stage2 实机调参**：走完整段，重点看浮空平台间距、底部激光危险层可读性、激光解锁提示是否读得完、晶体 PARTIAL 输出窗口、Boss Phase3 loop cue 是否过频、坠落滑道速度和 return portal 是否自然。
 2. **Stage1 情感曲线串联**：继续把“成长→恐惧→勇气→信任”的弧线和正式谜题/对话摆放完整。
 3. **窗口状态保存**：继续完善 `LevelModule` 对子窗口位置/尺寸的永久记忆。
-4. **FinalBoss 实机调参**：检查 Stage4 开场 F 解锁是否自然引爆 Boss，Phase1 四角点位和受伤瞬移是否可读，Phase2 缩窗/引力/F 键反制是否压迫但不乱，Phase3 窗口拖动追 Boss 是否能在观测值耗尽前形成清晰目标。
-5. **Stage3 实机调参**：检查窗口对齐、窗口计算器、最终压缩负 delta、压缩中激光顺序传送冷却、解除机关恢复和各平台间距是否真的能形成“自信→遭遇未知→动摇→重新站稳”的短流程。
+4. **FinalBoss 实机调参**：检查 Stage4 开场 F 解锁是否自然引爆 Boss，Phase1 四角点位和受伤瞬移是否可读，Phase2 缩窗/引力/F 键反制是否压迫但不乱，Phase3 窗口拖动追 Boss 是否能在观测值耗尽前形成清晰目标，Still cue 是否能被玩家理解成“现在可以输出”。
+5. **Stage3 实机调参**：检查窗口对齐、窗口计算器、最终压缩负 delta、压缩中激光顺序传送冷却、解除机关恢复、prompt 可读性和各平台间距是否真的能形成“自信→遭遇未知→动摇→重新站稳”的短流程。
+6. **Stage5 情绪校准**：只做人工判断，不扩展机制；如果 `WindowAlignSuccess` 太像谜题成功而破坏安静结尾，优先换成已有更柔的 cue 或降低 vignette，而不是写新结局段落。
 
 ---
 
@@ -114,6 +134,14 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 ---
 
 ## 验证记录
+
+2026-05-07 Normal-version playability polish：
+- 计划/走查：新增 `docs/playability-polish-plan-2026-05-07.md`，记录 stage1-5 场景、Stage1-5/FinalBoss 脚本、route tests 和 8 条 ranked playability pain list；本轮实现其中 6 组小改。
+- 玩家侧改动：Stage2 Phase3 loop / post-boss portal 有现有音效反馈；FinalBoss Still 有一次性可输出 cue；Stage5 THE END reveal 有轻音效/vignette。随后撤回了 Stage2/Stage3/Stage4 中过于显性的工具提示文案，合同改为防止 HUD/Stage 脚本解释机制规则。
+- `dotnet build Human.csproj`：通过，31 个既有 addons nullable / unused warning，0 error。
+- Godot headless：`MENU_WARNING_AND_KEY_HINTS_CONTRACT_OK`、`STAGE2_FLOW_CONTRACT_OK`、`STAGE2_BOSS_ARENA_CONTRACT_OK`、`STAGE3_FINAL_COMPRESSION_CONTRACT_OK`、`STAGE4_FINAL_BOSS_CONTRACT_OK`、`FULL_STORY_ROUTE_CONTRACT_OK`。
+- 退出码备注：`test_stage2_flow_contract.gd` 在 `STAGE2_FLOW_CONTRACT_OK` 后返回 `-1073741819`，输出为既有 C# dispose / ObjectDB/resource cleanup 噪声；本轮无 assertion failure。其他本轮记录的 Godot 检查 exit code 为 0。
+- 剩余风险：没有替代人工实机试玩；目前只证明主线合同、门路由、脚本反馈点和场景可加载没有破坏。
 
 2026-05-07 Stage4 胜利出口 / Stage5 authored 结局房间：
 - Stage4 `FinalBoss` 击败后会启用隐藏的 `Mechanism/FinalBossArena/VictoryDoor`，目标为 `stage5.tscn` 的 `stage5_enter`；Stage5 已改成标准 `TileLayer/TileMapLayer` + `BgLayer` authored 终点房间，玩家从左侧入口走到右侧 `ChengxiRestPoint` 触发结局对白、THE END 和返回主菜单。

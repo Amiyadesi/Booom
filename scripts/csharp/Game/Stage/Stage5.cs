@@ -7,6 +7,7 @@ public partial class Stage5 : BaseStage
     private const int StageLevelId = 5;
     private const string EndingDialogueTitle = "stage5_t01_ending";
     private const double EndingSettleSeconds = 0.35;
+    private const double EndingCanvasFeedback = 0.42;
     private static readonly StringName EndingCompletedFlag = new("ending_completed");
 
     private Area2D? _endingTrigger;
@@ -103,6 +104,8 @@ public partial class Stage5 : BaseStage
     private void ShowEndingCanvas()
     {
         SetPlayerControlEnabled(false);
+        AudioCues.Play(AudioCue.WindowAlignSuccess);
+        PulseEndingFeedback();
         if (_endingCanvas != null)
         {
             _endingCanvas.Visible = true;
@@ -167,6 +170,15 @@ public partial class Stage5 : BaseStage
         SetPlayerComponentEnabled("InputComponent", enabled);
         SetPlayerComponentEnabled("MoveComponent", enabled);
         player?.set_dialogue_control_locked(!enabled);
+    }
+
+    private void PulseEndingFeedback()
+    {
+        var game = GetTree()?.GetFirstNodeInGroup("game");
+        if (game != null && game.HasMethod("PulseWindowVignette"))
+        {
+            game.Call("PulseWindowVignette", EndingCanvasFeedback, 0.12, 0.36);
+        }
     }
 
     private void SetPlayerComponentEnabled(string componentName, bool enabled)

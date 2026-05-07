@@ -5,6 +5,7 @@ const MENU_SCENE := "res://scenes/Game/Menu/menu.tscn"
 const SETTING_SCREEN_SCRIPT := "res://scenes/Game/Menu/setting_screen.gd"
 const SETTINGS_MODULE := "res://addons/enhance_save_system/Modules/settings_module.gd"
 const GD_ACCESS_SCRIPT := "res://scripts/csharp/Game/GdAccess.cs"
+const PROJECT_CONFIG := "res://project.godot"
 const GAME_SCENE := "res://scenes/Game/Game.tscn"
 const KEY_PROMPT_SCRIPT := "res://scripts/csharp/UiOrgan/InputHints/KeyPromptHud.cs"
 const KEY_PROMPT_SCENE := "res://scenes/UiOrgan/InputHints/key_prompt_hud.tscn"
@@ -57,9 +58,11 @@ func _test_controls_seen_contract(failures: Array[String]) -> void:
 
 
 func _test_key_prompt_hud_contract(failures: Array[String]) -> void:
+	var project_source := _read_text(PROJECT_CONFIG)
 	var game_scene := _read_text(GAME_SCENE)
 	var prompt_source := _read_text(KEY_PROMPT_SCRIPT)
 	var prompt_scene := _read_text(KEY_PROMPT_SCENE)
+	_expect(project_source.contains('HStoryRuntime='), failures, "Project should autoload HStoryRuntime before mainline tutorial prompts use it.")
 	_expect(ResourceLoader.exists(KEY_PROMPT_SCRIPT), failures, "KeyPromptHud C# script should exist.")
 	_expect(ResourceLoader.exists(KEY_PROMPT_SCENE), failures, "Key prompt HUD scene should exist.")
 	_expect(load(KEY_PROMPT_SCRIPT) != null, failures, "KeyPromptHud C# script should load.")
@@ -74,7 +77,12 @@ func _test_key_prompt_hud_contract(failures: Array[String]) -> void:
 	_expect(prompt_source.contains("show_intro_basics"), failures, "KeyPromptHud should expose the intro movement/action prompts.")
 	_expect(prompt_source.contains("show_pause_hint"), failures, "KeyPromptHud should expose the near-player pause-camera prompt.")
 	_expect(prompt_source.contains("pause_hint_visible_seconds"), failures, "KeyPromptHud pause-camera prompt should have an authored auto-hide duration.")
+	_expect(prompt_source.contains("/root/HStoryRuntime"), failures, "KeyPromptHud should bridge mainline prompt triggers into HStoryRuntime.")
+	_expect(prompt_source.contains("set_dialogue_host"), failures, "KeyPromptHud should bind HStory overlays to its current Window/subwindow.")
+	_expect(prompt_source.contains("ShowHStoryToast") and prompt_source.contains("ShowHStoryHint"), failures, "KeyPromptHud should use HStory toast/hint methods for tutorial prompts.")
+	_expect(prompt_source.contains("intro_controls") and prompt_source.contains("camera_pause"), failures, "KeyPromptHud should use stable HStory hint channels for intro and camera prompts.")
 	_expect(prompt_source.contains("HidePauseHintAfterAsync") and prompt_source.contains("CreateTimer"), failures, "KeyPromptHud should hide the Q pause prompt after a short timed display.")
+	_expect(not prompt_source.contains("眼睛平台顺序传送") and not prompt_source.contains("先照眼睛平台") and not prompt_source.contains("晶体反应"), failures, "Laser unlock HUD should stay as a short key reminder; platform/crystal teaching belongs to authored demo/dialogue, not tooltips.")
 
 
 func _test_stage1_prompt_dialogue_contract(failures: Array[String]) -> void:

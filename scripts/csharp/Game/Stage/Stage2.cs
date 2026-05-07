@@ -20,7 +20,7 @@ public partial class Stage2 : BaseStage
     private const string StageDeathCountFlag = "stage2_death_count";
     private const string DeathSnarkCountFlag = "stage2_d02_death_snark_count";
     private const float DeathSnarkChance = 0.4f;
-    private const float LaserUnlockHintSeconds = 4.0f;
+    private const float LaserUnlockHintSeconds = 3.0f;
     private const float LaserMemoryDemoSeconds = 1.2f;
     private static readonly StringName ShowLaserHintForSecondsMethod = new("show_laser_hint_for_seconds");
 

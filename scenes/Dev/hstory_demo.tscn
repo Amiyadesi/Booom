@@ -1,0 +1,114 @@
+[gd_scene load_steps=7 format=3 uid="uid://e5ypkb51o0hb"]
+
+[ext_resource type="Script" uid="uid://chkm8ilem51ny" path="res://scenes/Dev/hstory_demo.gd" id="1_demo"]
+[ext_resource type="PackedScene" path="res://addons/hstory_runtime/balloons/hstory_gd_balloon.tscn" id="2_gd_balloon"]
+[ext_resource type="PackedScene" path="res://addons/hstory_runtime/balloons/hstory_cs_balloon.tscn" id="3_cs_balloon"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_toolbar"]
+bg_color = Color(0.016, 0.02, 0.028, 0.9)
+border_width_bottom = 1
+border_color = Color(0.24, 0.38, 0.46, 0.8)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button"]
+bg_color = Color(0.05, 0.062, 0.08, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.42, 0.72, 0.84, 0.78)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="Theme" id="Theme_demo"]
+default_font_size = 16
+Button/styles/normal = SubResource("StyleBoxFlat_button")
+Button/styles/hover = SubResource("StyleBoxFlat_toolbar")
+Button/styles/pressed = SubResource("StyleBoxFlat_button")
+Button/styles/focus = SubResource("StyleBoxFlat_toolbar")
+
+[node name="HStoryDemo" type="Node"]
+script = ExtResource("1_demo")
+start_lane = "csharp"
+
+[node name="DemoWindow" type="Window" parent="."]
+title = "HStory Demo"
+visible = true
+size = Vector2i(960, 540)
+
+[node name="DemoRoot" type="Control" parent="DemoWindow"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("Theme_demo")
+
+[node name="Background" type="ColorRect" parent="DemoWindow/DemoRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.055, 0.06, 0.068, 1)
+
+[node name="ToolbarPanel" type="PanelContainer" parent="DemoWindow/DemoRoot"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 16.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = 62.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_toolbar")
+
+[node name="Toolbar" type="HBoxContainer" parent="DemoWindow/DemoRoot"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 28.0
+offset_top = 20.0
+offset_right = -28.0
+offset_bottom = 56.0
+grow_horizontal = 2
+theme_override_constants/separation = 10
+
+[node name="LanguageButton" type="Button" parent="DemoWindow/DemoRoot/Toolbar"]
+custom_minimum_size = Vector2(132, 32)
+layout_mode = 2
+focus_mode = 2
+text = "语言"
+
+[node name="ReplayButton" type="Button" parent="DemoWindow/DemoRoot/Toolbar"]
+custom_minimum_size = Vector2(108, 32)
+layout_mode = 2
+focus_mode = 2
+text = "再来一次"
+
+[node name="LaneButton" type="Button" parent="DemoWindow/DemoRoot/Toolbar"]
+custom_minimum_size = Vector2(112, 32)
+layout_mode = 2
+focus_mode = 2
+text = "运行"
+
+[node name="HintLabel" type="Label" parent="DemoWindow/DemoRoot/Toolbar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "子窗口内运行；弹窗、面包屑和气球共享同一个 Canvas 空间。"
+vertical_alignment = 1
+
+[node name="GDScriptBalloonDemo" type="Node" parent="DemoWindow/DemoRoot"]
+
+[node name="HStoryGdBalloon" parent="DemoWindow/DemoRoot/GDScriptBalloonDemo" instance=ExtResource("2_gd_balloon")]
+
+[node name="CSharpBalloonDemo" type="Node" parent="DemoWindow/DemoRoot"]
+
+[node name="HStoryCsBalloon" parent="DemoWindow/DemoRoot/CSharpBalloonDemo" instance=ExtResource("3_cs_balloon")]

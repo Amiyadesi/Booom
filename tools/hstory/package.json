@@ -1,0 +1,64 @@
+{
+  "name": "hstory-tools",
+  "displayName": "HStory Tools",
+  "publisher": "local",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/src/extension.js",
+  "bin": {
+    "hstory": "./dist/src/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/tests/*.test.js",
+    "check": "npm run build"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1",
+    "vscode-languageserver": "^9.0.1",
+    "vscode-languageserver-textdocument": "^1.0.12",
+    "vscode-uri": "^3.0.8"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "@types/vscode": "^1.105.0",
+    "typescript": "^5.9.3"
+  },
+  "activationEvents": [
+    "onLanguage:hstory",
+    "onCommand:hstory.compileCurrentFile",
+    "onCommand:hstory.compileWorkspace"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "hstory",
+        "aliases": [
+          "HStory",
+          "hstory"
+        ],
+        "extensions": [
+          ".hstory"
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "command": "hstory.compileCurrentFile",
+        "title": "HStory: Compile Current File"
+      },
+      {
+        "command": "hstory.compileWorkspace",
+        "title": "HStory: Compile Workspace"
+      }
+    ]
+  },
+  "engines": {
+    "node": ">=24",
+    "vscode": "^1.105.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ]
+}

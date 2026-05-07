@@ -75,6 +75,7 @@ public partial class Stage2Phase3ChaseCoordinator : Node2D
         _activePlayer = null;
         _activeBoss = null;
         _activeCamera = null;
+        AudioCues.Play(AudioCue.Checkpoint);
         set_return_portal_enabled(true);
         EmitSignal(SignalName.chase_finished);
     }
@@ -232,6 +233,7 @@ public partial class Stage2Phase3ChaseCoordinator : Node2D
         _loopInFlight = true;
         ConfigureBossHorizontalChase(_activeBoss, false);
         PlayFlash();
+        AudioCues.Play(AudioCue.EyePlatformTeleport);
         if (flash_before_loop_seconds > 0.0)
         {
             await ToSignal(GetTree().CreateTimer(flash_before_loop_seconds), SceneTreeTimer.SignalName.Timeout);

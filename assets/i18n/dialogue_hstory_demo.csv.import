@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bb5hew6a62826"
+
+[deps]
+
+files=["res://assets/i18n/dialogue_hstory_demo.zh_CN.translation", "res://assets/i18n/dialogue_hstory_demo.en_US.translation"]
+
+source_file="res://assets/i18n/dialogue_hstory_demo.csv"
+dest_files=["res://assets/i18n/dialogue_hstory_demo.zh_CN.translation", "res://assets/i18n/dialogue_hstory_demo.en_US.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

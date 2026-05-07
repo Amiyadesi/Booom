@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[node name="HStoryResponseButton" type="Button"]
+layout_mode = 2
+focus_mode = 2
+text = "Response"
