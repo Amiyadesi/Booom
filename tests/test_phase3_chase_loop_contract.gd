@@ -32,8 +32,8 @@ func _test_phase3_loop_contract(failures: Array[String]) -> void:
 	var minion := _read_text(MINION_SCRIPT)
 	var stage2 := _read_text(STAGE2_SCRIPT)
 
-	_expect(coordinator.contains("edge_loop_margin_pixels") and coordinator.contains("TryLoopChaseAtViewportEdge"), failures, "Phase3 coordinator should loop player and boss back before either reaches the viewport edge.")
-	_expect(coordinator.contains("LoopChaseBackToStartAsync") and coordinator.contains("PlayFlash()"), failures, "Phase3 loop should flash before resetting the chase actors.")
+	_expect(not coordinator.contains("TryLoopChaseAtViewportEdge"), failures, "Phase3 coordinator should not auto-loop from viewport edges; Stage2 EndArea owns the loop trigger.")
+	_expect(coordinator.contains("loop_chase_back_to_start") and coordinator.contains("LoopChaseBackToStartAsync") and coordinator.contains("PlayFlash()"), failures, "Phase3 loop should expose an explicit EndArea-triggered reset and flash before resetting the chase actors.")
 	_expect(coordinator.contains("reset_all_platforms"), failures, "Phase3 edge loops should refresh the dynamic chase platform pool.")
 	_expect(coordinator.contains("reset_phase3_chase_minions"), failures, "Phase3 edge loops should teleport/refresh boss minions with the boss.")
 	_expect(coordinator.contains("return_point_path") and coordinator.contains("return_player_to_return_point"), failures, "Phase3 return portal should send the player back to the authored Stage2 boss-room return point.")
@@ -48,6 +48,8 @@ func _test_phase3_loop_contract(failures: Array[String]) -> void:
 	_expect(boss.contains("reset_phase3_chase_minions"), failures, "PolygonBoss should expose a Phase3 minion reset hook for pseudo-infinite chase loops.")
 	_expect(phase3_state.contains("reset_minions_for_chase_loop"), failures, "PolygonBoss Phase3 state should snap minions back into formation on chase loops.")
 	_expect(minion.contains("force_guard_position"), failures, "BossMinion should expose an immediate guard-position snap for chase loop resets.")
+	_expect(stage2.contains("ConnectPhase3EndArea") and stage2.contains("Phase3HorizontalChaseRoute/EndArea"), failures, "Stage2 should wire the authored Phase3 EndArea as the only chase-loop trigger.")
+	_expect(stage2.contains("loop_chase_back_to_start"), failures, "Stage2 EndArea should call the coordinator loop method when the player enters it.")
 	_expect(stage2.contains("return_point_path") and stage2.contains("ReturnPoint"), failures, "Stage2 should wire the external chase route ReturnPoint into the coordinator.")
 
 

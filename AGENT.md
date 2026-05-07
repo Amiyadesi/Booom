@@ -1,6 +1,6 @@
 # AGENT.md - Boundary Window 项目 AI 协作规则
 
-最后更新：2026-05-06
+最后更新：2026-05-07
 
 ## 协作原则
 
@@ -25,7 +25,7 @@
 - Godot 项目名：`Boundary Window`
 - 主入口：`scenes/Game/boot_strap.tscn`
 - 游戏主场景：`scenes/Game/Game.tscn`
-- 当前已有关卡：`scenes/Game/Stage/stage1.tscn`、`scenes/Game/Stage/stage2.tscn`、Stage3 窗口对齐 / 计算器 / 最终压缩收尾短关卡 `scenes/Game/Stage/stage3.tscn`、Stage4 开场解锁 F 并进入 FinalBoss 的 C# 三阶段机制 Boss `scenes/Game/Stage/stage4.tscn`
+- 当前已有关卡：`scenes/Game/Stage/stage1.tscn`、`scenes/Game/Stage/stage2.tscn`、Stage3 窗口对齐 / 计算器 / 最终压缩收尾短关卡 `scenes/Game/Stage/stage3.tscn`、Stage4 开场解锁 F 并进入 FinalBoss 的 C# 三阶段机制 Boss `scenes/Game/Stage/stage4.tscn`、Stage4 胜利后通往 THE END 的最简结局房间 `scenes/Game/Stage/stage5.tscn`
 - Stage3 / Stage4 场景结构已按 Stage1 风格收回：根下 `TileLayer` 承载碰撞地形 TileMap 与非碰撞背景层，`Mechanism` 承载门、检查点、对白触发器、谜题机关和 Boss 机关。不要再用散落的 StaticBody / Polygon2D 灰盒替代地形。
 - 设计设定笔记：`D:\tools\obsidian\notes\littel-story\小故事的笔记\其他项目\Booom Jam\Boundary Window_设定_2026-04-28.md`
 - 项目内交接文档：`docs/current-state.md`
@@ -74,7 +74,7 @@
 - Polygon Boss 受击规则继续只认 `MainViewportPolygonVisibility2D.VisibilityState.PARTIAL`，不要改 `MainViewportVisibility` 判定本身。
 - 玩家生命只由观测值驱动：玩家场景不挂 `HealthComponent` / 摔落伤害组件，普通受击扣观测值，秒杀清空观测值后进入死亡流程。
 - 音频循环只由 `AudioCues.StartLoop/StopLoop` 控制，禁止用导入规则里的 loop flag 作为循环来源；激光持续音、相机暂停音、ambient/drone 都走 keyed loop，重复启动不得叠播放器。
-- Stage4 / FinalBoss 目前是 C# 三阶段机制 Boss：`Stage4.cs` 在开场触发器中解锁 F，播放 `stage4_t02_window_expand_unlock` 后调用统一 `StartFinalBoss()`；`FinalBoss.cs` 是权威实现，旧 `States/*.gd` 占位已删除。Boss 房间地形和背景在根 `TileLayer`，`Mechanism/FinalBossArena` 只保留 Boss、SpawnPoints、BossStartTrigger、DeathZone、Phase3HintLabel、VictoryBeacon 等机制节点。Phase1 固定四角点位弹幕/激光/受伤 0.5 秒瞬移；Phase2 继续弹幕，并让 `WindowBoundsManager.apply_timed_edges()` 缩窗与引力拉玩家保持非重叠节奏，F 键反制只清当前 Phase2 压力；Phase3 由 `Stage4.cs` 负责相机解绑、OS Window 可拖动、提示显示和胜利收尾。Phase3 不禁用、不改写玩家已有 F 键窗口扩展能力。
+- Stage4 / FinalBoss 目前是 C# 三阶段机制 Boss：`Stage4.cs` 在开场触发器中解锁 F，播放 `stage4_t02_window_expand_unlock` 后调用统一 `StartFinalBoss()`；`FinalBoss.cs` 是权威实现，旧 `States/*.gd` 占位已删除。Boss 房间地形和背景在根 `TileLayer`，`Mechanism/FinalBossArena` 只保留 Boss、SpawnPoints、BossStartTrigger、DeathZone、Phase3HintLabel、VictoryBeacon、胜利后启用的 `VictoryDoor` 等机制节点。Phase1 固定四角点位弹幕/激光/受伤 0.5 秒瞬移；Phase2 继续弹幕，并让 `WindowBoundsManager.apply_timed_edges()` 缩窗与引力拉玩家保持非重叠节奏，F 键反制只清当前 Phase2 压力；Phase3 由 `Stage4.cs` 负责相机解绑、OS Window 可拖动、提示显示和胜利收尾。Phase3 不禁用、不改写玩家已有 F 键窗口扩展能力。Stage5 只做最简结局房间，不新增关卡机制。
 
 ## 视觉和 UI 约定
 
@@ -102,6 +102,7 @@
 & 'D:\Hopes_and_Dream\Godot_v4.6.2-stable_mono_win64\Godot_v4.6.2-stable_mono_win64_console.exe' --headless --path . --script tests/test_audio_cues_contract.gd
 & 'D:\Hopes_and_Dream\Godot_v4.6.2-stable_mono_win64\Godot_v4.6.2-stable_mono_win64_console.exe' --headless --path . --script tests/test_visual_polish_contract.gd
 & 'D:\Hopes_and_Dream\Godot_v4.6.2-stable_mono_win64\Godot_v4.6.2-stable_mono_win64_console.exe' --headless --path . --script tests/test_stage4_final_boss_contract.gd
+& 'D:\Hopes_and_Dream\Godot_v4.6.2-stable_mono_win64\Godot_v4.6.2-stable_mono_win64_console.exe' --headless --path . --script tests/test_full_story_route_contract.gd
 ```
 
 已知噪声：
@@ -117,4 +118,4 @@
 2. `docs/current-state.md`
 3. Obsidian 设定文档中的“当前实现状态（2026-04-29）”
 
-如果要继续做功能，优先做 Stage2/Stage3/Stage4 实机走查与调参：检查 Stage2 浮空间距、Boss Phase3 横向追逐平台密度、Stage3 窗口对齐、窗口计算器、最终压缩、压缩中激光顺序传送和恢复机关是否可读；Stage4 重点看开场 F 解锁是否自然接上 Boss、FinalBoss 四角点位、Phase1 受伤瞬移、Phase2 缩窗/引力串行节奏/F 键反制、Phase3 相机解绑后拖窗口追 Boss 与观测值压力是否成立。
+如果要继续做功能，优先做 Stage2/Stage3/Stage4/Stage5 实机走查与调参：检查 Stage2 浮空间距、Boss Phase3 横向追逐平台密度、Stage3 窗口对齐、窗口计算器、最终压缩、压缩中激光顺序传送和恢复机关是否可读；Stage4 重点看开场 F 解锁是否自然接上 Boss、FinalBoss 四角点位、Phase1 受伤瞬移、Phase2 缩窗/引力串行节奏/F 键反制、Phase3 相机解绑后拖窗口追 Boss 与观测值压力是否成立；Stage4 胜利后确认 `VictoryDoor` 出现并能进入 Stage5，Stage5 验收 authored TileMap 终点房间、结局对白、THE END 和返回主菜单。

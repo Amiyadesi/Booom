@@ -20,6 +20,7 @@ public partial class Stage4 : BaseStage
     private Area2D? _bossStartTrigger;
     private Label? _phase3HintLabel;
     private Node? _victoryBeacon;
+    private GameDoor? _victoryDoor;
     private Node? _phantomCamera2D;
     private bool _bossAwake;
     private bool _phase3Detached;
@@ -34,6 +35,7 @@ public partial class Stage4 : BaseStage
         _bossStartTrigger = GetNodeOrNull<Area2D>($"{FinalBossArenaPath}/BossStartTrigger");
         _phase3HintLabel = GetNodeOrNull<Label>($"{FinalBossArenaPath}/Phase3HintLabel");
         _victoryBeacon = GetNodeOrNull<Node>($"{FinalBossArenaPath}/VictoryBeacon");
+        _victoryDoor = GetNodeOrNull<GameDoor>($"{FinalBossArenaPath}/VictoryDoor");
         _phantomCamera2D = FindChild("PhantomCamera2D", true, false);
 
         if (_finalBoss != null)
@@ -54,6 +56,7 @@ public partial class Stage4 : BaseStage
         {
             victoryCanvas.Visible = false;
         }
+        SetVictoryExitDoorAvailable(false);
         Connect(SignalName.dialogue_finished, Callable.From<string>(OnDialogueFinished));
     }
 
@@ -237,7 +240,60 @@ public partial class Stage4 : BaseStage
         {
             victoryCanvas.Visible = true;
         }
+        SetVictoryExitDoorAvailable(true);
         RequestStage4DialogueOnce(T06BossDefeated);
+    }
+
+    private void SetVictoryExitDoorAvailable(bool available)
+    {
+        if (_victoryDoor == null)
+        {
+            return;
+        }
+
+        _victoryDoor.Visible = available;
+        _victoryDoor.Monitoring = available;
+        _victoryDoor.Monitorable = available;
+        _victoryDoor.SetProcessInput(available);
+        _victoryDoor.SetProcessUnhandledInput(available);
+        SetCollisionShapesDisabled(_victoryDoor, !available);
+        if (available)
+        {
+            CallDeferred(nameof(SyncVictoryDoorPlayerOverlap));
+        }
+    }
+
+    private void SyncVictoryDoorPlayerOverlap()
+    {
+        if (_victoryDoor == null || player == null)
+        {
+            return;
+        }
+
+        foreach (var body in _victoryDoor.GetOverlappingBodies())
+        {
+            if (BodyIsPlayer(body))
+            {
+                _victoryDoor.is_player_in_flag = true;
+                return;
+            }
+        }
+    }
+
+    private static void SetCollisionShapesDisabled(Node node, bool disabled)
+    {
+        if (node is CollisionShape2D collisionShape)
+        {
+            collisionShape.SetDeferred(CollisionShape2D.PropertyName.Disabled, disabled);
+        }
+
+        foreach (var child in node.GetChildren())
+        {
+            if (child is Node childNode)
+            {
+                SetCollisionShapesDisabled(childNode, disabled);
+            }
+        }
     }
 
     private bool RequestStage4DialogueOnce(string title)

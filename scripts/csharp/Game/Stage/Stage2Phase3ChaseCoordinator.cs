@@ -16,7 +16,6 @@ public partial class Stage2Phase3ChaseCoordinator : Node2D
     [Export] public NodePath flash_rect_path = new("FlashLayer/FlashRect");
     [Export] public float camera_pause_cooldown_seconds = 3.0f;
     [Export] public Vector2 phase3_respawn_offset_from_boss = new(-260.0f, -80.0f);
-    [Export] public float edge_loop_margin_pixels = 96.0f;
     [Export] public float loop_cooldown_seconds = 0.55f;
     [Export(PropertyHint.Range, "0,2,0.01,suffix:s")] public double flash_before_teleport_seconds = 0.3;
     [Export(PropertyHint.Range, "0,2,0.01,suffix:s")] public double flash_before_loop_seconds = 0.16;
@@ -30,13 +29,7 @@ public partial class Stage2Phase3ChaseCoordinator : Node2D
 
     public override void _Process(double delta)
     {
-        if (!_chaseActive)
-        {
-            return;
-        }
-
         _loopCooldownTimer = Mathf.Max(0.0, _loopCooldownTimer - delta);
-        TryLoopChaseAtViewportEdge();
     }
 
     public async void begin_chase(Node2D player, Node2D boss, Node camera)
@@ -91,6 +84,16 @@ public partial class Stage2Phase3ChaseCoordinator : Node2D
         TeleportToMarker(player, return_point_path);
         ResetBodyVelocity(player);
         SetCameraFollowTarget(camera, player);
+    }
+
+    public void loop_chase_back_to_start()
+    {
+        if (!_chaseActive || _loopInFlight || _loopCooldownTimer > 0.0)
+        {
+            return;
+        }
+
+        LoopChaseBackToStartAsync();
     }
 
     public void set_return_portal_enabled(bool enabled)
@@ -219,28 +222,6 @@ public partial class Stage2Phase3ChaseCoordinator : Node2D
         }
     }
 
-    private void TryLoopChaseAtViewportEdge()
-    {
-        if (_loopInFlight
-            || _loopCooldownTimer > 0.0
-            || _activePlayer == null
-            || _activeBoss == null
-            || !GodotObject.IsInstanceValid(_activePlayer)
-            || !GodotObject.IsInstanceValid(_activeBoss))
-        {
-            return;
-        }
-
-        var worldRect = GetViewportWorldRect();
-        var edgeX = worldRect.End.X - Mathf.Max(edge_loop_margin_pixels, 0.0f);
-        if (_activePlayer.GlobalPosition.X < edgeX && _activeBoss.GlobalPosition.X < edgeX)
-        {
-            return;
-        }
-
-        LoopChaseBackToStartAsync();
-    }
-
     private async void LoopChaseBackToStartAsync()
     {
         if (_loopInFlight)
@@ -314,32 +295,6 @@ public partial class Stage2Phase3ChaseCoordinator : Node2D
         {
             node.Set("velocity", Vector2.Zero);
         }
-    }
-
-    private Rect2 GetViewportWorldRect()
-    {
-        var viewport = GetViewport();
-        if (viewport == null)
-        {
-            return new Rect2(GlobalPosition - new Vector2(640.0f, 360.0f), new Vector2(1280.0f, 720.0f));
-        }
-
-        var viewportRect = viewport.GetVisibleRect();
-        var inverseCanvas = viewport.CanvasTransform.AffineInverse();
-        var corners = new[]
-        {
-            viewportRect.Position,
-            new Vector2(viewportRect.End.X, viewportRect.Position.Y),
-            viewportRect.End,
-            new Vector2(viewportRect.Position.X, viewportRect.End.Y),
-        };
-        var worldRect = new Rect2(inverseCanvas * corners[0], Vector2.Zero);
-        for (var i = 1; i < corners.Length; i++)
-        {
-            worldRect = worldRect.Expand(inverseCanvas * corners[i]);
-        }
-
-        return worldRect.Abs();
     }
 
     private static void SetCameraFollowTarget(Node camera, Node2D target)

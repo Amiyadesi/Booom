@@ -42,6 +42,7 @@ public partial class Stage2 : BaseStage
     private bool _bossArenaSignalsConnected;
     private bool _playerDeathConnected;
     private bool _phase3DeathZoneConnected;
+    private bool _phase3EndAreaConnected;
     private bool _bossSequenceStarted;
     private bool _bossPreDialogueActive;
     private bool _deathDialogueCheckRunning;
@@ -77,6 +78,7 @@ public partial class Stage2 : BaseStage
         ConnectCrystalSignals();
         ConnectBossArenaSignals();
         ConnectPhase3DeathZone();
+        ConnectPhase3EndArea();
 
         var trigger = GetNodeOrNull<Area2D>("BossArenaTrigger");
         if (trigger != null && !_triggerConnected)
@@ -317,6 +319,23 @@ public partial class Stage2 : BaseStage
         _phase3DeathZoneConnected = true;
     }
 
+    private void ConnectPhase3EndArea()
+    {
+        if (_phase3EndAreaConnected)
+        {
+            return;
+        }
+
+        var endArea = GetNodeOrNull<Area2D>("Phase3HorizontalChaseRoute/EndArea");
+        if (endArea == null)
+        {
+            return;
+        }
+
+        endArea.BodyEntered += OnPhase3EndAreaBodyEntered;
+        _phase3EndAreaConnected = true;
+    }
+
     private void ConfigurePhase3ChaseRoute()
     {
         if (_bossArena == null)
@@ -366,6 +385,17 @@ public partial class Stage2 : BaseStage
         }
 
         player?.spend_observation(1.0f);
+    }
+
+    private void OnPhase3EndAreaBodyEntered(Node2D body)
+    {
+        if (!BodyIsPlayer(body) || _bossArena == null)
+        {
+            return;
+        }
+
+        var coordinator = _bossArena.GetNodeOrNull<Stage2Phase3ChaseCoordinator>("Phase3ChaseCoordinator");
+        coordinator?.loop_chase_back_to_start();
     }
 
     private async void OnPlayerDied()

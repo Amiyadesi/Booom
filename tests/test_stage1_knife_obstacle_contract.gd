@@ -34,7 +34,7 @@ func _run() -> void:
 	_test_item_pickup_requests_find_knife_once(failures)
 	await _test_item_pickup_hides_when_knife_already_owned(failures)
 	await _test_fragile_obstacle_hides_when_persisted_destroyed(failures)
-	_test_fragile_obstacle_requires_knife_and_reports_outcome_once(failures)
+	await _test_fragile_obstacle_requires_knife_and_reports_outcome_once(failures)
 
 	if failures.is_empty():
 		print("STAGE1_KNIFE_OBSTACLE_CONTRACT_OK")
@@ -65,6 +65,7 @@ func _test_stage1_scene_wires_knife_obstacle(failures: Array[String]) -> void:
 	_expect(obstacle_source.contains("emit_from_sprite"), failures, "FragileObstacle2D should emit pixel slices from its authored Sprite2D texture.")
 	_expect(obstacle_source.contains("destroyed_cleanup_nodes"), failures, "FragileObstacle2D should support authored cleanup nodes such as the door light.")
 	_expect(not obstacle_source.contains("hurtbox.AreaEntered +="), failures, "FragileObstacle2D should not bypass Hitbox2D.hit_landed with a direct hurtbox AreaEntered destroy path.")
+	_expect(obstacle_source.contains("BodyEntered += OnPlayerBodyTouched"), failures, "FragileObstacle2D should report the missing-knife dialogue when the player bumps into the blocked door.")
 	_expect(item_source.contains("hide_when_item_owned") and item_source.contains("pickup_"), failures, "ItemPickup should remove itself on load after its item has already been collected.")
 	_expect(obstacle_source.contains("persist_destroyed") and obstacle_source.contains("set_stage_flag") and obstacle_source.contains("get_stage_flag"), failures, "FragileObstacle2D should persist successful destruction so the door stays gone after loading.")
 
@@ -173,7 +174,16 @@ func _test_fragile_obstacle_requires_knife_and_reports_outcome_once(failures: Ar
 	var obstacle := StaticBody2D.new()
 	obstacle.set_script(load(FRAGILE_OBSTACLE_PATH))
 	obstacle.set("required_item_id", &"rusty_knife")
+	var hurtbox := Area2D.new()
+	hurtbox.name = "Hurtbox2D"
+	obstacle.add_child(hurtbox)
 	stage.add_child(obstacle)
+	await process_frame
+
+	var body := Node2D.new()
+	body.name = "PlayerComponent"
+	body.add_to_group("player")
+	hurtbox.emit_signal("body_entered", body)
 
 	obstacle.call("attempt_destroy")
 	obstacle.call("attempt_destroy")
@@ -185,6 +195,7 @@ func _test_fragile_obstacle_requires_knife_and_reports_outcome_once(failures: Ar
 	obstacle.call("attempt_destroy")
 	_expect(requested == ["obstacle_fail", "obstacle_success"], failures, "FragileObstacle2D should request obstacle_success once after rusty_knife is owned.")
 	_expect(obstacle.is_queued_for_deletion(), failures, "FragileObstacle2D should remove itself after a successful break.")
+	body.free()
 
 	_free_stage_context(context)
 

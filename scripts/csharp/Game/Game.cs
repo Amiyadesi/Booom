@@ -16,6 +16,7 @@ public partial class Game : Node2D
 
     private const string StagePath = "res://scenes/Game/Stage/stage{0}.tscn";
     private const string GlobalDialogueResourcePath = "res://addons/dialogue_manager/dialogue_file/global.dialogue";
+    private const string BootStrapScenePath = "res://scenes/Game/boot_strap.tscn";
     private const float CameraPauseAudioFadeSeconds = 0.18f;
     private static readonly Vector2I BaseGameWindowSize = new(1280, 720);
 
@@ -107,6 +108,11 @@ public partial class Game : Node2D
     public override void _Process(double delta)
     {
         _cameraPauseCooldownTimer = Mathf.Max(0.0, _cameraPauseCooldownTimer - delta);
+    }
+
+    public override void _ExitTree()
+    {
+        UnbindPhantomCameraScreenSizeWindow();
     }
 
 
@@ -245,7 +251,7 @@ public partial class Game : Node2D
             _monitorMenuLayer.Visible = false;
         }
 
-        _windowBoundsManager?.recenter_base_window(BaseGameWindowSize);
+        _windowBoundsManager?.recenter_base_window_immediate(BaseGameWindowSize);
         GdAccess.StatsModule?.Set("is_in_game_flag", true);
         _mark_active_session_unclean();
         _windowBoundsManager?.set_level_id(1);
@@ -292,7 +298,17 @@ public partial class Game : Node2D
 
     private void BindPhantomCameraScreenSizeToGameWindow()
     {
+        if (!IsInsideTree())
+        {
+            return;
+        }
+
         var window = GetWindow();
+        if (window == null)
+        {
+            return;
+        }
+
         if (_phantomCameraScreenSizeWindow != window)
         {
             if (_phantomCameraScreenSizeWindow != null)
@@ -307,30 +323,58 @@ public partial class Game : Node2D
         SyncPhantomCameraScreenSizeToGameWindow();
     }
 
+    private void UnbindPhantomCameraScreenSizeWindow()
+    {
+        if (_phantomCameraScreenSizeWindow == null)
+        {
+            return;
+        }
+
+        _phantomCameraScreenSizeWindow.SizeChanged -= OnGameWindowSizeChanged;
+        _phantomCameraScreenSizeWindow = null;
+    }
+
     private void OnGameWindowSizeChanged()
     {
+        if (!IsInsideTree())
+        {
+            return;
+        }
+
         SyncPhantomCameraScreenSizeToGameWindow();
     }
 
     private void SyncPhantomCameraScreenSizeToGameWindow()
     {
-        if (!Engine.HasSingleton("PhantomCameraManager"))
+        if (!IsInsideTree() || !Engine.HasSingleton("PhantomCameraManager"))
         {
             return;
         }
 
-        var visibleSize = GetWindow().GetVisibleRect().Size;
+        var window = GetWindow();
+        if (window == null)
+        {
+            return;
+        }
+
+        var phantomCameraManager = Engine.GetSingleton("PhantomCameraManager");
+        if (phantomCameraManager == null)
+        {
+            return;
+        }
+
+        var visibleSize = window.GetVisibleRect().Size;
         var screenSize = new Vector2I(Mathf.RoundToInt(visibleSize.X), Mathf.RoundToInt(visibleSize.Y));
         if (screenSize == Vector2I.Zero || screenSize == _lastPhantomCameraScreenSize)
         {
-            var currentScreenSize = Engine.GetSingleton("PhantomCameraManager").Get("screen_size");
+            var currentScreenSize = phantomCameraManager.Get("screen_size");
             if (currentScreenSize.VariantType == Variant.Type.Vector2I && currentScreenSize.AsVector2I() == screenSize)
             {
                 return;
             }
         }
 
-        Engine.GetSingleton("PhantomCameraManager").Set("screen_size", screenSize);
+        phantomCameraManager.Set("screen_size", screenSize);
         _lastPhantomCameraScreenSize = screenSize;
     }
 
@@ -535,6 +579,25 @@ public partial class Game : Node2D
         }
 
         return GdAccess.GetPlayerSavedPosition();
+    }
+
+    public void return_to_main_menu_from_ending()
+    {
+        GdAccess.StatsModule?.Set("is_in_game_flag", false);
+        GdAccess.StatsModule?.Set("clean_exit", true);
+        GdAccess.SetCurrentLevelId(1);
+        GdAccess.SaveSystem(GetTree())?.Call("quick_save");
+        GdAccess.SaveSystem(GetTree())?.Call("save_global");
+
+        var bootStrapScene = GD.Load<PackedScene>(BootStrapScenePath);
+        var sceneManager = GdAccess.SceneManager(GetTree());
+        if (bootStrapScene != null && sceneManager != null && sceneManager.HasMethod("change_scene_to_packed"))
+        {
+            sceneManager.Call("change_scene_to_packed", bootStrapScene, new Godot.Collections.Dictionary());
+            return;
+        }
+
+        GetTree().ChangeSceneToFile(BootStrapScenePath);
     }
 
     public void _on_close_requested()

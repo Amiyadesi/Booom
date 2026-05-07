@@ -1,10 +1,10 @@
 # Boundary Window 当前交接状态
 
-最后更新：2026-05-06
+最后更新：2026-05-07
 
 ## 当前目标
 
-Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段横向追逐、Boss 坠落演出、击败后返回 `stage2_end` 的传送门和 Stage3 出口已接入。Stage3 现在回收到 Stage1 式 TileMap 关卡外壳内的“正常推进后以时空压缩收尾”短关卡：窗口对齐、窗口计算器、最终压缩综合段、压缩中激光顺序传送平台、解除机关和 Stage4Door；Stage3 不再解锁 F，也不再写 `window_expand_unlocked`。Stage4 / FinalBoss 现在也使用根 `TileLayer` 承载 Boss 房间地形和背景，开场触发器解锁 F，播放一次 `stage4_t02_window_expand_unlock` 后进入 C# 三阶段机制 Boss：Phase1 四角点位弹幕/激光/受伤瞬移，Phase2 串行缩窗/引力节奏 + F 键反制清压，Phase3 相机解绑后拖窗口追 Boss，死亡停在 Stage4 胜利信标和对白。下一步优先做 Stage2/Stage3/Stage4 实机走查、手感调参和演出打磨。
+Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段横向追逐、Boss 坠落演出、击败后返回 `stage2_end` 的传送门和 Stage3 出口已接入。Stage3 现在回收到 Stage1 式 TileMap 关卡外壳内的“正常推进后以时空压缩收尾”短关卡：窗口对齐、窗口计算器、最终压缩综合段、压缩中激光顺序传送平台、解除机关和 Stage4Door；Stage3 不再解锁 F，也不再写 `window_expand_unlocked`。Stage4 / FinalBoss 现在也使用根 `TileLayer` 承载 Boss 房间地形和背景，开场触发器解锁 F，播放一次 `stage4_t02_window_expand_unlock` 后进入 C# 三阶段机制 Boss：Phase1 四角点位弹幕/激光/受伤瞬移，Phase2 串行缩窗/引力节奏 + F 键反制清压，Phase3 相机解绑后拖窗口追 Boss；击败后显示胜利信标和 `VictoryDoor`，通往只含结局触发、THE END、返回主菜单的最简 Stage5 房间。下一步优先做 Stage2/Stage3/Stage4/Stage5 实机走查、手感调参和演出打磨。
 
 ---
 
@@ -54,8 +54,9 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 	- Phase1 `phase1_tracking`：Boss 固定在 Stage4 authored 的 `SpawnPoints/SpawnPoint1..4` 之一，每 2 秒朝玩家发 3 发扇形弹幕、每 5 秒横扫激光；处于 PARTIAL/FULL 并累计受伤 0.5 秒后瞬移到不同点位。
 	- Phase2 `phase2_window_tug`：70% 血量进入；继续弹幕和激光压力，但缩窗与引力不再乱叠。缩窗通过 `WindowBoundsManager.apply_timed_edges()` 开启 4 秒压力并记录 `_windowCrushHoldRemaining`，`CanStartGravityPressure()` 只在缩窗 hold 结束后放行引力；F 键反制只在 Phase2 压力 active 时消耗观测值，清掉 timed edge / gravity 并给短 relief，不接管 `PlayerComponent` 的 F 键扩展能力。
 	- Phase3 `phase3_camera_detach`：35% 血量进入；`Stage4.cs` 负责相机解绑、OS Window 可拖动、提示“拖动窗口追上它”和追逐 BGM。Phase3 不禁用、不改写、不恢复玩家已有 F 键窗口扩展能力，F 仍由 `PlayerComponent` 管。
-	- Boss 完全离屏时回血，但按阶段封顶：Phase1 最高 100%，Phase2 最高 70%，Phase3 最高 35%。Boss 死亡本轮只恢复相机/窗口状态、显示 VictoryBeacon、请求 Stage4 胜利对白，不新建 Stage5。
+	- Boss 完全离屏时回血，但按阶段封顶：Phase1 最高 100%，Phase2 最高 70%，Phase3 最高 35%。Boss 死亡本轮恢复相机/窗口状态、显示 VictoryBeacon、请求 Stage4 胜利对白，并启用隐藏的 `VictoryDoor` 进入 Stage5。
 	- Stage4 使用根 `TileLayer/TileMapLayer` 地形和 `TileLayer/BgLayer` 背景；`Mechanism/FinalBossArena` 只保留 Boss、BossStartTrigger、DeathZone、Phase3HintLabel、VictoryBeacon 和 authored SpawnPoints。不要恢复 `ArenaFloorVisual`、`FrameGuideLeft/Right`、PhaseGuideLabels 或可见 Phase 调试文字。
+	- Stage5 是 authored TileMap 结局房间：`Stage5.cs` 监听 `EndingTrigger`，短暂锁输入并把玩家停到 `ChengxiRestPoint`，通过 DialogueManager 播放 `stage5_t01_ending` 后显示 THE END 和“返回主菜单”按钮；不新增死亡对白、不新增关卡机制。
 
 ### 7. 音频与视觉打磨（2026-05-06）
 - `AudioCues.cs` 是唯一音频注册入口。新增玩家冲刺、近战、受伤、死亡、4 个金属脚步、眼睛平台传送、窗口缩放、窗口对齐成功、检查点、实验室 ambient、挤压 pressure、Phase3 flash，以及 5 个 BGM cue。
@@ -113,6 +114,11 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 ---
 
 ## 验证记录
+
+2026-05-07 Stage4 胜利出口 / Stage5 authored 结局房间：
+- Stage4 `FinalBoss` 击败后会启用隐藏的 `Mechanism/FinalBossArena/VictoryDoor`，目标为 `stage5.tscn` 的 `stage5_enter`；Stage5 已改成标准 `TileLayer/TileMapLayer` + `BgLayer` authored 终点房间，玩家从左侧入口走到右侧 `ChengxiRestPoint` 触发结局对白、THE END 和返回主菜单。
+- 对话约束复核：本轮只新增 `stage5_t01_ending`，未新增死亡鼓励标题；`global.dialogue` 的 `revive` 第一次死亡特殊对白仍由 `Game._on_player_died()` 的 `deathCount == 1` 路径触发。
+- 验证：`dotnet build Human.csproj` 通过（31 个既有 addon warning，0 error），`git diff --check` 通过；OK marker 包括 `STAGE4_FINAL_BOSS_CONTRACT_OK`、`FULL_STORY_ROUTE_CONTRACT_OK`、`STAGE3_FINAL_COMPRESSION_CONTRACT_OK`、`STAGE3_TILEMAP_VISUAL_CONTRACT_OK`、`PLAYER_COMBAT_ANIMATION_CONTRACT_OK`。`STAGE3_TILEMAP_VISUAL` / `PLAYER_COMBAT_ANIMATION` 仍会在 OK 后出现既有 C# dispose / ObjectDB cleanup 噪声导致非零退出，无 assertion failure。
 
 2026-05-06 Stage3/Stage4 TileMap 外壳回修：
 - 复查 `main` 合并范围：`codex/stage3-stage4-flow-fix` 是 fast-forward 合入，没有冲突选边；`6306f5c..f7030ac` 只动 Stage3/Stage4 相关脚本、场景、对话、测试和文档，未发现 Stage1/Stage2 场景进度被合并覆盖。

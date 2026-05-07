@@ -247,7 +247,7 @@ public partial class Stage1 : BaseStage
 
         SetPhantomCameraPriority(_introPathCamera, 0);
         SetPhantomCameraPriority(_phantomCamera2D, FollowCameraPriority);
-        ForcePhantomCameraSnap();
+        ForcePhantomCameraSnap(_phantomCamera2D);
     }
 
     private async Task PlayIntroCameraSweepAsync()
@@ -309,7 +309,7 @@ public partial class Stage1 : BaseStage
         {
             _introPathCamera.Call("teleport_position");
         }
-        ForcePhantomCameraSnap();
+        ForcePhantomCameraSnap(_introPathCamera);
         return true;
     }
 
@@ -861,11 +861,15 @@ public partial class Stage1 : BaseStage
         }
     }
 
-    private void ForcePhantomCameraSnap()
+    private void ForcePhantomCameraSnap(Node? desiredPhantomCamera = null)
     {
         var host = camera?.GetNodeOrNull<Node>("PhantomCameraHost");
         if (host != null && host.HasMethod("force_snap_to_active_pcam"))
         {
+            if (desiredPhantomCamera != null && host.HasMethod("_check_pcam_priority"))
+            {
+                host.Call("_check_pcam_priority", desiredPhantomCamera);
+            }
             host.Call("force_snap_to_active_pcam");
         }
     }

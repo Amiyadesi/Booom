@@ -78,8 +78,10 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(stage2_source.contains("Stage2BossArena.tscn"), failures, "Stage2 should instance the authored boss arena.")
 	_expect(stage2_script.contains("Call(\"setup\", player, _phantomCamera2D)"), failures, "Stage2 should pass player and camera to the boss arena.")
 	_expect(stage2_source.contains("Phase3HorizontalChaseRoute") and stage2_source.contains("PlayerChaseStart") and stage2_source.contains("BossChaseStart"), failures, "Stage2 should own the external Phase3 horizontal chase route and player/boss markers.")
+	_expect(stage2_source.contains("[node name=\"EndArea\" type=\"Area2D\" parent=\"Phase3HorizontalChaseRoute\""), failures, "Stage2 should own the authored Phase3 EndArea loop trigger.")
 	_expect(not stage2_source.contains("groups=[\"phase3_"), failures, "Stage2 Phase3 route should use explicit authored NodePaths, not extra phase3_* group markers.")
 	_expect(stage2_script.contains("ConnectPhase3DeathZone") and stage2_script.contains("spend_observation"), failures, "Stage2 should route Phase3 fall/death-zone hits through the observation death and respawn flow.")
+	_expect(stage2_script.contains("ConnectPhase3EndArea") and stage2_script.contains("loop_chase_back_to_start"), failures, "Stage2 should trigger Phase3 chase loops only through the authored EndArea.")
 	_expect(stage2_script.contains("ConfigurePhase3ChaseRoute") and stage2_script.contains("GetPathTo(playerStart)") and stage2_script.contains("GetPathTo(bossStart)"), failures, "Stage2 should wire its external Phase3 route markers into the arena coordinator by explicit NodePath.")
 	_expect(arena_source.contains("BgLayer") and arena_source.contains("BgRect"), failures, "Boss arena should keep the authored battle background layer.")
 	_expect(arena_source.contains("Color(0.95, 0.05, 0.12, 1)") and arena_source.contains("Color(0.45, 0.08, 0.9, 1)"), failures, "Boss arena background shader should use boss red and purple colors.")
@@ -188,6 +190,10 @@ func _test_arena_scene_contract(failures: Array[String]) -> void:
 			if player_marker != null and boss_marker != null:
 				_expect(boss_marker.global_position.x - player_marker.global_position.x >= 220.0, failures, "External Phase3 route should place the boss to the player's right by a readable chase distance.")
 				_expect(absf(boss_marker.global_position.y - player_marker.global_position.y) <= 120.0, failures, "External Phase3 route should keep player and boss in the same upper chase band.")
+			var end_area := route.get_node_or_null("EndArea") as Area2D
+			_expect(end_area != null, failures, "External Phase3 route should have an authored EndArea trigger.")
+			if end_area != null:
+				_expect(end_area.get_node_or_null("CollisionShape2D") is CollisionShape2D, failures, "External Phase3 EndArea should keep an authored collision shape.")
 			var death_zone := route.get_node_or_null("DeathZone") as Area2D
 			if death_zone != null:
 				_expect(death_zone.get_node_or_null("CollisionShape2D") is CollisionShape2D, failures, "External Phase3 route death zone should keep an authored collision when present.")

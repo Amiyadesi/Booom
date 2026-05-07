@@ -38,7 +38,7 @@ size = Vector2(2200, 80)
 
 [node name="Stage4" type="Node2D" unique_id=1086708988 node_paths=PackedStringArray("doors")]
 script = ExtResource("1_stage4")
-doors = [NodePath("Mechanism/ReturnDoor")]
+doors = [NodePath("Mechanism/ReturnDoor"), NodePath("Mechanism/FinalBossArena/VictoryDoor")]
 dialogue_resource = ExtResource("4_dialogue")
 
 [node name="TileLayer" type="Node2D" parent="." unique_id=1551917205]
@@ -108,6 +108,19 @@ visible = false
 position = Vector2(1180, 548)
 color = Color(0, 0.9, 1, 0.55)
 polygon = PackedVector2Array(0, -52, 40, 0, 0, 52, -40, 0)
+
+[node name="VictoryDoor" type="Area2D" parent="Mechanism/FinalBossArena" instance=ExtResource("2_door")]
+visible = false
+position = Vector2(1180, 584)
+collision_layer = 0
+collision_mask = 2
+monitoring = false
+monitorable = false
+script = ExtResource("4_4kt5n")
+door_id = &"stage4_exit"
+target_stage_id = 5
+target_door_id = &"stage5_enter"
+spawn_offset = Vector2(-96, -72)
 
 [node name="ReturnDoor" type="Area2D" parent="Mechanism" unique_id=581133220 instance=ExtResource("2_door")]
 position = Vector2(120, 584)

@@ -4,6 +4,8 @@ using Godot.Collections;
 [GlobalClass]
 public partial class FragileObstacle2D : StaticBody2D
 {
+    private const uint PlayerCollisionLayer = 2;
+
     [Signal]
     public delegate void destroyedEventHandler();
 
@@ -53,6 +55,11 @@ public partial class FragileObstacle2D : StaticBody2D
         }
 
         hurtbox = _resolve_hurtbox();
+        if (hurtbox != null)
+        {
+            hurtbox.CollisionMask |= PlayerCollisionLayer;
+            hurtbox.BodyEntered += OnPlayerBodyTouched;
+        }
     }
 
     public Area2D? _resolve_hurtbox()
@@ -69,6 +76,22 @@ public partial class FragileObstacle2D : StaticBody2D
         }
 
         return false;
+    }
+
+    private void OnPlayerBodyTouched(Node2D body)
+    {
+        if (_destroyed || required_item_id.IsEmpty || !BodyIsPlayer(body))
+        {
+            return;
+        }
+
+        var playerModule = GdAccess.PlayerModule;
+        if (playerModule != null && playerModule.Call("has_item", required_item_id.ToString()).AsBool())
+        {
+            return;
+        }
+
+        _trigger_fail_dialogue();
     }
 
     private void AttemptDestroyFromHit()
@@ -206,6 +229,11 @@ public partial class FragileObstacle2D : StaticBody2D
         }
 
         return null;
+    }
+
+    private static bool BodyIsPlayer(Node body)
+    {
+        return body.Name == "PlayerComponent" || body.IsInGroup("player");
     }
 
     private bool IsPersistedDestroyed()

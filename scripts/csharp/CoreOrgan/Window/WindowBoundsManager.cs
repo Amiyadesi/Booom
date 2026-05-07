@@ -112,6 +112,14 @@ public partial class WindowBoundsManager : Node
         _set_base_window(targetPosition, resolvedBaseSize);
     }
 
+    public void recenter_base_window_immediate(Vector2I? baseSize = null, Rect2I? screenRect = null)
+    {
+        var previousDuration = animation_duration;
+        animation_duration = 0.0;
+        recenter_base_window(baseSize, screenRect);
+        animation_duration = previousDuration;
+    }
+
     public void set_level_id(int nextLevelId)
     {
         level_id = nextLevelId;

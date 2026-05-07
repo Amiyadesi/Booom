@@ -9,6 +9,10 @@ const STAGE3_SCENE := "res://scenes/Game/Stage/stage3.tscn"
 const STAGE4_SCRIPT := "res://scripts/csharp/Game/Stage/Stage4.cs"
 const STAGE4_SCENE := "res://scenes/Game/Stage/stage4.tscn"
 const STAGE4_DIALOGUE := "res://addons/dialogue_manager/dialogue_file/stage4.dialogue"
+const STAGE5_SCRIPT := "res://scripts/csharp/Game/Stage/Stage5.cs"
+const STAGE5_SCENE := "res://scenes/Game/Stage/stage5.tscn"
+const STAGE5_DIALOGUE := "res://addons/dialogue_manager/dialogue_file/stage5.dialogue"
+const GAME_SOURCE := "res://scripts/csharp/Game/Game.cs"
 const WINDOW_BOUNDS_MANAGER_SOURCE := "res://scripts/csharp/CoreOrgan/Window/WindowBoundsManager.cs"
 
 const EXPECTED_PHASES := [
@@ -33,6 +37,8 @@ func _init() -> void:
 	_test_stage4_script_and_dialogue_contract(failures)
 	await _test_stage4_scene_contract(failures)
 	await _test_stage3_to_stage4_route(failures)
+	await _test_stage4_to_stage5_ending_contract(failures)
+	await _test_stage5_runtime_ending_trigger(failures)
 	await _test_final_boss_runtime_phase_flow(failures)
 	await process_frame
 
@@ -105,6 +111,7 @@ func _test_stage4_script_and_dialogue_contract(failures: Array[String]) -> void:
 	_expect(source.contains("StartFinalBoss") and source.find("unlock_window_expand") < source.find("StartFinalBoss"), failures, "Stage4 should unlock F before starting the FinalBoss encounter.")
 	_expect(source.contains("OnDialogueFinished") and source.contains("T02WindowExpandUnlock"), failures, "Stage4 should wait for the unlock dialogue before starting Boss when the dialogue is shown.")
 	_expect(source.contains("is_phase2_pressure_active()") and source.contains("counter_phase2_pressure()"), failures, "Stage4 F counter should only spend when FinalBoss has an active Phase2 pressure beat.")
+	_expect(source.contains("VictoryDoor") and source.contains("SetVictoryExitDoorAvailable"), failures, "Stage4 should reveal a normal exit door to Stage5 after FinalBoss defeat.")
 	for title in STAGE4_TITLES:
 		_expect(source.contains(title), failures, "Stage4.cs should reference dialogue title: %s" % title)
 
@@ -164,6 +171,14 @@ func _test_stage4_scene_contract(failures: Array[String]) -> void:
 	_expect(stage.get_node_or_null("Mechanism/FinalBossArena/BossStartTrigger") is Area2D, failures, "Stage4 should have an authored boss start trigger.")
 	_expect(stage.get_node_or_null("Mechanism/FinalBossArena/Phase3HintLabel") is Label, failures, "Stage4 should have a hidden Phase 3 drag-window hint label.")
 	_expect(stage.get_node_or_null("Mechanism/FinalBossArena/VictoryBeacon") != null, failures, "Stage4 should have a victory beacon revealed after boss defeat.")
+	var victory_door := stage.get_node_or_null("Mechanism/FinalBossArena/VictoryDoor")
+	_expect(victory_door != null, failures, "Stage4 should place a hidden VictoryDoor beside the victory beacon.")
+	if victory_door != null:
+		_expect(victory_door.get("door_id") == &"stage4_exit", failures, "Stage4 VictoryDoor id should be stage4_exit.")
+		_expect(int(victory_door.get("target_stage_id")) == 5, failures, "Stage4 VictoryDoor should target Stage5.")
+		_expect(victory_door.get("target_door_id") == &"stage5_enter", failures, "Stage4 VictoryDoor should target Stage5 entry door.")
+		_expect(not bool(victory_door.get("visible")), failures, "Stage4 VictoryDoor should start hidden until FinalBoss is defeated.")
+		_expect(not bool(victory_door.get("monitoring")), failures, "Stage4 VictoryDoor should start non-monitoring until FinalBoss is defeated.")
 
 	stage.free()
 
@@ -182,6 +197,93 @@ func _test_stage3_to_stage4_route(failures: Array[String]) -> void:
 		_expect(int(end_door.get("target_stage_id")) == 4, failures, "Stage3 final door should target Stage4.")
 		_expect(end_door.get("target_door_id") == &"stage4_enter", failures, "Stage3 final door should target Stage4 enter.")
 	stage.free()
+
+
+func _test_stage4_to_stage5_ending_contract(failures: Array[String]) -> void:
+	_expect(ResourceLoader.exists(STAGE5_SCRIPT), failures, "Stage5 C# script should exist for the minimal ending room.")
+	_expect(ResourceLoader.exists(STAGE5_SCENE), failures, "stage5.tscn should exist for the Stage4 victory route.")
+	_expect(ResourceLoader.exists(STAGE5_DIALOGUE), failures, "stage5.dialogue should exist in the DialogueManager dialogue_file folder.")
+	_expect(ResourceLoader.exists(STAGE5_SCRIPT) and load(STAGE5_SCRIPT) != null, failures, "Stage5 script should load.")
+	_expect(ResourceLoader.exists(STAGE5_SCENE) and load(STAGE5_SCENE) != null, failures, "Stage5 scene should load.")
+
+	var stage5_source := _read_text(STAGE5_SCRIPT)
+	_expect(stage5_source.contains("partial class Stage5"), failures, "Stage5 should be implemented in C#.")
+	_expect(stage5_source.contains("StageLevelId = 5"), failures, "Stage5 should store its one-shot ending flag under LevelModule stage 5.")
+	_expect(stage5_source.contains("stage5_t01_ending"), failures, "Stage5 should request the authored non-death ending dialogue.")
+	_expect(stage5_source.contains("ChengxiRestPoint") and stage5_source.contains("MovePlayerToRestPointAsync"), failures, "Stage5 should settle the player at ChengxiRestPoint before showing the ending.")
+	_expect(stage5_source.contains("SetPlayerControlEnabled"), failures, "Stage5 should briefly lock player control for the ending beat.")
+	_expect(stage5_source.contains("complete_level") and stage5_source.contains("ending_completed"), failures, "Stage5 should mark the minimal ending complete through existing LevelModule state.")
+	_expect(stage5_source.contains("return_to_main_menu_from_ending"), failures, "Stage5 return button should call Game's main-menu return hook.")
+	_expect(not stage5_source.contains("death") and not stage5_source.contains("revive"), failures, "Stage5 should not add death encouragement or revive dialogue handling.")
+
+	var game_source := _read_text(GAME_SOURCE)
+	_expect(game_source.contains("return_to_main_menu_from_ending"), failures, "Game should expose a return-to-menu hook for the ending button.")
+	_expect(game_source.contains("is_in_game_flag") and game_source.contains("BootStrapScenePath"), failures, "Game ending return should mark the session as menu-bound before reloading boot strap.")
+
+	var dialogue := _read_text(STAGE5_DIALOGUE)
+	_expect(dialogue.contains("~ stage5_t01_ending"), failures, "stage5.dialogue should expose the ending title.")
+	_expect(not dialogue.contains("death") and not dialogue.contains("revive") and not dialogue.contains("encourage"), failures, "stage5.dialogue should not add death encouragement titles.")
+
+	var packed := load(STAGE5_SCENE) as PackedScene
+	_expect(packed != null, failures, "stage5.tscn should load as a PackedScene.")
+	if packed == null:
+		return
+
+	var stage := packed.instantiate()
+	_expect(stage.get("dialogue_resource") != null, failures, "Stage5 root should assign stage5.dialogue as dialogue_resource.")
+	_expect(stage.get_node_or_null("TileLayer") is Node2D, failures, "Stage5 should group authored terrain/background under TileLayer.")
+	_expect(stage.get_node_or_null("Mechanism") is Node2D, failures, "Stage5 should keep doors/triggers under Mechanism.")
+	var terrain_tilemap := stage.get_node_or_null("TileLayer/TileMapLayer") as TileMapLayer
+	var bg_layer := stage.get_node_or_null("TileLayer/BgLayer") as TileMapLayer
+	_expect(terrain_tilemap != null and terrain_tilemap.collision_enabled, failures, "Stage5 terrain should use TileLayer/TileMapLayer with collision enabled.")
+	_expect(bg_layer != null and not bg_layer.collision_enabled, failures, "Stage5 background should use TileLayer/BgLayer without collision.")
+	_expect(terrain_tilemap != null and terrain_tilemap.get_used_cells().size() >= 160, failures, "Stage5 terrain TileMap should form a complete authored ending-room shell.")
+	_expect(bg_layer != null and bg_layer.get_used_cells().size() >= 300, failures, "Stage5 background TileMap should fill the ending-room laboratory wall.")
+	for removed_path in ["TileLayer/RoomBackdrop", "TileLayer/Floor", "TileLayer/LeftWall", "TileLayer/RightWall", "TileLayer/Ceiling"]:
+		_expect(stage.get_node_or_null(removed_path) == null, failures, "Stage5 should not use greybox terrain node: %s" % removed_path)
+	var entry_door := stage.get_node_or_null("Mechanism/EntryDoor")
+	_expect(entry_door != null, failures, "Stage5 should expose an entry door for Stage4 -> Stage5 spawning.")
+	if entry_door != null:
+		_expect(entry_door.get("door_id") == &"stage5_enter", failures, "Stage5 entry door id should be stage5_enter.")
+		_expect(int(entry_door.get("target_stage_id")) == 4, failures, "Stage5 entry door should allow returning to Stage4 if interacted with.")
+		_expect(entry_door.get("target_door_id") == &"stage4_exit", failures, "Stage5 entry door should target Stage4 victory exit when returning.")
+	_expect(stage.get_node_or_null("Mechanism/ChengxiRestPoint") is Marker2D, failures, "Stage5 should include a Chengxi rest marker for the ending beat.")
+	_expect(stage.get_node_or_null("Mechanism/EndingTrigger") is Area2D, failures, "Stage5 should include an authored ending trigger.")
+	_expect(stage.get_node_or_null("EndingCanvas/Panel/Center/TheEndLabel") is Label, failures, "Stage5 should include a THE END label.")
+	_expect(stage.get_node_or_null("EndingCanvas/Panel/Center/ReturnMenuButton") is Button, failures, "Stage5 should include a return-to-main-menu button.")
+	var ending_canvas := stage.get_node_or_null("EndingCanvas")
+	_expect(ending_canvas != null and not bool(ending_canvas.get("visible")), failures, "Stage5 THE END canvas should start hidden until the ending trigger fires.")
+	stage.free()
+
+
+func _test_stage5_runtime_ending_trigger(failures: Array[String]) -> void:
+	var packed := load(STAGE5_SCENE) as PackedScene
+	_expect(packed != null, failures, "Stage5 scene should load for runtime ending trigger.")
+	if packed == null:
+		return
+
+	var stage := packed.instantiate()
+	root.add_child(stage)
+	var player_body := CharacterBody2D.new()
+	player_body.name = "PlayerComponent"
+	player_body.add_to_group("player")
+	root.add_child(player_body)
+	await process_frame
+
+	var trigger := stage.get_node_or_null("Mechanism/EndingTrigger")
+	var ending_canvas := stage.get_node_or_null("EndingCanvas")
+	_expect(trigger is Area2D, failures, "Stage5 runtime should expose EndingTrigger as an Area2D.")
+	_expect(ending_canvas != null and not bool(ending_canvas.get("visible")), failures, "Stage5 runtime ending canvas should start hidden.")
+	if trigger is Area2D and ending_canvas != null:
+		trigger.emit_signal("body_entered", player_body)
+		await process_frame
+		stage.emit_signal("dialogue_finished", "stage5_t01_ending")
+		await process_frame
+		_expect(bool(ending_canvas.get("visible")), failures, "Stage5 should show THE END after its ending dialogue completes.")
+
+	stage.queue_free()
+	player_body.queue_free()
+	await process_frame
 
 
 func _test_final_boss_runtime_phase_flow(failures: Array[String]) -> void:

@@ -375,6 +375,9 @@ size = Vector2(64, 360)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_stage2_dialogue_boss_entrance"]
 size = Vector2(260, 560)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_kw455"]
+size = Vector2(1065, 470)
+
 [node name="Stage2" unique_id=1768956989 node_paths=PackedStringArray("doors") instance=ExtResource("1_xmjgk")]
 script = ExtResource("2_y5kf2")
 doors = [NodePath("Door"), NodePath("Door2")]
@@ -642,3 +645,12 @@ position = Vector2(427, -667)
 
 [node name="ReturnPoint" type="Marker2D" parent="Phase3HorizontalChaseRoute" index="3" unique_id=207855654]
 position = Vector2(5220, 602)
+
+[node name="EndArea" type="Area2D" parent="Phase3HorizontalChaseRoute" index="4" unique_id=1194649994]
+position = Vector2(4077, -744)
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Phase3HorizontalChaseRoute/EndArea" index="0" unique_id=778681977]
+position = Vector2(522.5, -114)
+shape = SubResource("RectangleShape2D_kw455")
