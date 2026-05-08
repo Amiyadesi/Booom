@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://clcif5oafo82v"]
+
+[ext_resource type="Script" uid="uid://bwjlf8wvli0rg" path="res://scripts/csharp/StageOrgan/Interactables/ObservationBlindZone.cs" id="1_blind_script"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_blind_zone"]
+blend_mode = 1
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_blind_zone"]
+radius = 126.0
+
+[node name="ObservationBlindZone" type="Area2D"]
+collision_layer = 0
+collision_mask = 64
+script = ExtResource("1_blind_script")
+starts_active = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_blind_zone")
+
+[node name="BlindVisual" type="Polygon2D" parent="."]
+material = SubResource("CanvasItemMaterial_blind_zone")
+color = Color(0.08, 0.02, 0.16, 0.42)
+polygon = PackedVector2Array(0, -126, 48, -116, 89, -89, 116, -48, 126, 0, 116, 48, 89, 89, 48, 116, 0, 126, -48, 116, -89, 89, -116, 48, -126, 0, -116, -48, -89, -89, -48, -116)

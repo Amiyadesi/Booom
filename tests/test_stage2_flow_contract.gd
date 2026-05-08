@@ -8,6 +8,8 @@ const STAGE3_SCRIPT := "res://scripts/csharp/Game/Stage/Stage3.cs"
 const ARENA_SCENE := "res://scenes/Game/Stage/Stage2BossArena.tscn"
 const LASER_DEATH_ZONE_SCRIPT := "res://scenes/StageOrgan/Obstacles/laser_death_zone.gd"
 const FALL_TRAIL_SCENE := "res://scenes/VfxOrgan/boss_fall_trail.tscn"
+const OBSERVATION_ANCHOR_SCENE := "res://scenes/StageOrgan/Interactables/observation_anchor.tscn"
+const PROJECTED_OBSERVATION_FIELD_SCENE := "res://scenes/StageOrgan/Interactables/projected_observation_field.tscn"
 
 
 func _init() -> void:
@@ -34,11 +36,14 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(ResourceLoader.exists(STAGE3_SCRIPT), failures, "Minimal Stage3 script should exist.")
 	_expect(ResourceLoader.exists(LASER_DEATH_ZONE_SCRIPT), failures, "Laser death zone script should exist.")
 	_expect(ResourceLoader.exists(FALL_TRAIL_SCENE), failures, "Boss fall trail scene should exist.")
+	_expect(ResourceLoader.exists(OBSERVATION_ANCHOR_SCENE), failures, "Observation anchor scene should exist for the Stage2 laser-memory follow-up.")
+	_expect(ResourceLoader.exists(PROJECTED_OBSERVATION_FIELD_SCENE), failures, "Projected observation field scene should exist for authored anchor fields.")
 
 	var stage2_source := _read_text(STAGE2_SCENE)
 	_expect(stage2_source.contains("LaserDeathZone"), failures, "Stage2 should include a visible bottom LaserDeathZone.")
 	_expect(stage2_source.contains("doors = [NodePath(\"Door\"), NodePath(\"Door2\")]"), failures, "Stage2 exported doors should include both enter and end doors.")
 	_expect(stage2_source.contains("LaserUnlockPickup"), failures, "Stage2 should include the laser unlock pickup.")
+	_expect(stage2_source.contains("ObservationAnchorDemo") and stage2_source.contains("observation_anchor.tscn"), failures, "Stage2 should place the first authored observation anchor after laser unlock.")
 	_expect(stage2_source.contains("CheckpointAfterEyeSpikes"), failures, "Stage2 should include the first checkpoint after eye/spike play.")
 	_expect(stage2_source.contains("CheckpointAfterCrystalPuzzle"), failures, "Stage2 should include the second checkpoint after crystal puzzle.")
 	_expect(stage2_source.contains("PolygonCrystal01") and stage2_source.contains("PolygonCrystal02"), failures, "Stage2 should include two authored polygon crystals.")
@@ -51,6 +56,7 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(stage2_source.contains("Stage2LightLayer"), failures, "Stage2 should include authored environment lights.")
 	_expect(not stage2_source.contains("PipeSpikeTrapBottom"), failures, "Stage2 pipe floor should stay open instead of filled with bottom spikes.")
 	_expect(stage2_source.contains("Stage2BossArena.tscn"), failures, "Stage2 should instance the Stage2 boss arena.")
+	_expect(not stage2_source.contains("右键激光：") and not stage2_source.contains("让眼睛平台顺序传送"), failures, "Stage2 should not use explicit laser tooltip copy for the observation anchor beat.")
 
 	var stage2_script := _read_text(STAGE2_SCRIPT)
 	_expect(stage2_script.contains("LaserUnlockPickup"), failures, "Stage2 script should wire the laser unlock pickup.")
@@ -68,6 +74,17 @@ func _test_stage2_scene_contract(failures: Array[String]) -> void:
 
 	_expect(stage.get_node_or_null("Hazards/LaserDeathZone") != null, failures, "Stage2 should have Hazards/LaserDeathZone.")
 	_expect(stage.get_node_or_null("Mechanism/LaserUnlockPickup") != null, failures, "Stage2 should have Mechanism/LaserUnlockPickup.")
+	var laser_unlock := stage.get_node_or_null("Mechanism/LaserUnlockPickup") as Node2D
+	var observation_anchor := stage.get_node_or_null("Mechanism/ObservationAnchorDemo") as Node2D
+	var first_tunnel_platform := stage.get_node_or_null("Mechanism/Stage2EyePlatforms/EyePlatformTunnel01") as Node2D
+	_expect(observation_anchor != null, failures, "Stage2 should have Mechanism/ObservationAnchorDemo.")
+	_expect(observation_anchor != null and observation_anchor.get_node_or_null("ProjectedObservationField") != null, failures, "Stage2 observation anchor should own its projected field child.")
+	if laser_unlock != null and observation_anchor != null and first_tunnel_platform != null:
+		var anchor_radius := float(observation_anchor.get("field_radius"))
+		var anchor_to_tunnel := observation_anchor.global_position.distance_to(first_tunnel_platform.global_position)
+		_expect(observation_anchor.global_position.x > laser_unlock.global_position.x and observation_anchor.global_position.x < first_tunnel_platform.global_position.x, failures, "Stage2 observation anchor should sit between the laser pickup and the first tunnel eye platform.")
+		_expect(observation_anchor.global_position.y < laser_unlock.global_position.y and absf(observation_anchor.global_position.y - first_tunnel_platform.global_position.y) <= 40.0, failures, "Stage2 observation anchor should sit on the visible demo laser line near the first tunnel platform height.")
+		_expect(anchor_radius >= anchor_to_tunnel + 46.0, failures, "Stage2 projected field radius should cover the first tunnel eye platform's 88x24 footprint, not only its center.")
 	_expect(stage.get_node_or_null("Mechanism/CheckpointAfterEyeSpikes") != null, failures, "Stage2 should have Mechanism/CheckpointAfterEyeSpikes.")
 	_expect(stage.get_node_or_null("Mechanism/CheckpointAfterCrystalPuzzle") != null, failures, "Stage2 should have Mechanism/CheckpointAfterCrystalPuzzle.")
 	_expect(stage.get_node_or_null("Mechanism/PolygonCrystal01") != null, failures, "Stage2 should have Mechanism/PolygonCrystal01.")

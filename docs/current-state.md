@@ -1,10 +1,10 @@
 # Boundary Window 当前交接状态
 
-最后更新：2026-05-07
+最后更新：2026-05-08
 
 ## 当前目标
 
-Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段横向追逐、Boss 坠落演出、击败后返回 `stage2_end` 的传送门和 Stage3 出口已接入。Stage3 现在回收到 Stage1 式 TileMap 关卡外壳内的“正常推进后以时空压缩收尾”短关卡：窗口对齐、窗口计算器、最终压缩综合段、压缩中激光顺序传送平台、解除机关和 Stage4Door；Stage3 不再解锁 F，也不再写 `window_expand_unlocked`。Stage4 / FinalBoss 现在也使用根 `TileLayer` 承载 Boss 房间地形和背景，开场触发器解锁 F，播放一次 `stage4_t02_window_expand_unlock` 后进入 C# 三阶段机制 Boss：Phase1 四角点位弹幕/激光/受伤瞬移，Phase2 串行缩窗/引力节奏 + F 键反制清压，Phase3 相机解绑后拖窗口追 Boss；击败后显示胜利信标和 `VictoryDoor`，通往只含结局触发、THE END、返回主菜单的最简 Stage5 房间。2026-05-07 normal-version polish 已完成一轮小改并修正方向：Stage2 追逐/返回反馈、FinalBoss 静止可输出 cue、Stage5 结尾面板轻反馈保留；显性机制说明牌已撤回，后续机制教学优先用 authored demo、场景演出和澄息对白。
+Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段横向追逐、Boss 坠落演出、击败后返回 `stage2_end` 的传送门和 Stage3 出口已接入。Stage3 现在回收到 Stage1 式 TileMap 关卡外壳内的“正常推进后以时空压缩收尾”短关卡：窗口对齐、窗口计算器、最终压缩综合段、压缩中激光顺序传送平台、解除机关和 Stage4Door；Stage3 不再解锁 F，也不再写 `window_expand_unlocked`。Stage4 / FinalBoss 现在也使用根 `TileLayer` 承载 Boss 房间地形和背景，开场触发器解锁 F，播放一次 `stage4_t02_window_expand_unlock` 后进入 C# 三阶段机制 Boss：Phase1 四角点位弹幕/激光/受伤瞬移，Phase2 串行缩窗/引力节奏 + F 键反制清压，Phase3 相机解绑后拖窗口追 Boss；击败后显示胜利信标和 `VictoryDoor`，通往只含结局触发、THE END、返回主菜单的最简 Stage5 房间。2026-05-07 normal-version polish 已完成一轮小改并修正方向：Stage2 追逐/返回反馈、FinalBoss 静止可输出 cue、Stage5 结尾面板轻反馈保留；显性机制说明牌已撤回，后续机制教学优先用 authored demo、场景演出和澄息对白。2026-05-08 增加了固定 authored `ObservationAnchor` / `ProjectedObservationField` / 环境 `ObservationBlindZone`：Stage2 在激光解锁后用一个锚点演示局部观测亮起，Stage3 在计算器后、最终压缩前加入一小段“环境盲区 + 投射观测岛”桥段；玩家仍不能自由摆放观测区或制造盲区，Boss 也不作为锚点。
 
 ---
 
@@ -87,6 +87,15 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 - Stage5：仍是最轻结局房间；`ShowEndingCanvas()` 只加一次 `WindowAlignSuccess` 和轻 `PulseWindowVignette`，不新增结局流程、不新增死亡/复活/鼓励 title。
 - 手动试玩剩余风险：Stage2 Phase3 loop 音效是否过频、Stage2 激光 demo 是否足够说明平台/晶体、Stage3 是否需要更自然的澄息/机关演出、Stage4 Phase3 是否仅靠 Boss 行为和短提示就能被理解、Stage5 reveal feedback 是否过于“成功音”而削弱安静情绪，都需要一次完整实机路线判断。
 
+### Observation Anchor / 投射观测桥段（2026-05-08）
+- 设计记录：`docs/observation-anchor-plan-2026-05-07.md` 是本轮权威交接；里面记录了拒绝自由摆放观测区、玩家制造盲区、Boss anchor、长工具提示和结局扩写的原因。
+- `ObservationAnchor.cs` / `observation_anchor.tscn`：固定 Area2D 锚点，只接受 `LaserBeam2D.PLAYER_TEAM`，短充能后激活固定子节点 `ProjectedObservationField`；Boss 激光不会充能。
+- `ProjectedObservationField.cs` / `projected_observation_field.tscn`：固定半径和固定时长，只给重叠的 `EyeObservedState` 增加 projected observation source；不调用 `receive_hit`、不造成伤害、不直接打开 Boss 输出窗口。退出树或超时会清理 source。
+- `ObservationBlindZone.cs` / `observation_blind_zone.tscn`：环境盲区只对重叠 receiver 加 blind source；玩家没有任何 free-place input/action。`EyeObservedState` 的有效观测优先级为 projected source > viewport observed 且不在 blind source 内。
+- Stage2 落点：`Mechanism/ObservationAnchorDemo` at `Vector2(1120, 360)`，`field_radius = 160`。量测依据：`LaserUnlockPickup` at `(942,480)`、`EyePlatformTunnel01` at `(1227,369)`、眼睛平台 footprint `88x24` 半对角线约 `45.6px`；锚点到平台中心约 `107.4px`，半径覆盖 `107.4 + 45.6`。对白只加一句“……刚才那块黑掉的地方，亮了一瞬。”，不解释规则。
+- Stage3 落点：`Mechanism/ProjectedObservationBridge/BridgeAnchor` at `Vector2(3260,500)`，`field_radius = 260`；`BridgeBlindZone` at `Vector2(3460,560)`，中心压在 `FinalCompression/LaserSequencePlatform`。量测依据：`CalculatorGate` at `(3100,600)`、`CompressionStartTrigger` at `(3300,612)`、`LaserSequencePlatform` at `(3460,560)`，锚点到平台中心约 `208.8px`，半径覆盖 `208.8 + 45.6`。
+- 维护规则：后续若要继续扩展观测机制，优先增加 authored anchor/盲区组合和演出反馈；不要先加自由放置 UI、资源槽、存档或 Boss anchor。若场景不清楚，改动画、光效、机关反应或短对白，不加长 HUD 说明牌。
+
 ### 8. Stage2 质感雏形（2026-05-04）
 - `scenes/Game/Stage/stage2.tscn` 已扩为固定节点关卡：入口平台、眼睛平台+危险点、激光解锁、浮空隧道、晶体谜题、Boss 入口、Boss 房间、坠落滑道出口。
 - 底部新增可见 `LaserDeathZone`，用发光线和火花表达“跳空隙失败即死”，不再靠隐形坑。
@@ -107,10 +116,10 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 | 冲刺 | 鼠标左键 | 多方向冲刺 | 初始 |
 | 暂停相机 | Q | 锁死/恢复相机；有冷却 | 初始 |
 | 近战攻击 | 自动 | 碰到受击框触发；伤害由 Hitbox 决定 | 初始 |
-| 观测光线 | 鼠标右键 | 消耗观测值；刷新眼睛平台；远程攻击 | 第二关解锁 |
+| 观测光线 | 鼠标右键 | 消耗观测值；刷新眼睛平台；远程攻击；可点亮 authored ObservationAnchor 生成短时固定观测区 | 第二关解锁 |
 | 扩展窗口 | F | 窗口扩展至 150%，消耗观测值；Stage4 Phase2 可用作压力反制 | 第四关开场 `BossStartTrigger` 解锁 |
 
-实现备注：观测光线默认锁定，Stage2 的 `LaserUnlockPickup` 写入 `PlayerModule.custom["laser_unlocked"]` 后由 `PlayerComponent.can_laser` 放行。窗口扩展默认锁定，Stage4 的 `BossStartTrigger` 调用 `PlayerComponent.unlock_window_expand()`，复用 `PlayerModule.custom["window_expand_unlocked"]` 持久化；Stage3 不再承担 F 能力教学或持久化。按住 F 时通过 `WindowBoundsManager.begin_temporary_edges(...)` 扩展窗口，松开 / 观测值不足 / 死亡 / 对话锁输入时 `end_temporary_edges(...)` 还原，临时窗口尺寸不持久化。
+实现备注：观测光线默认锁定，Stage2 的 `LaserUnlockPickup` 写入 `PlayerModule.custom["laser_unlocked"]` 后由 `PlayerComponent.can_laser` 放行。ObservationAnchor 是 authored 场景机关，不是玩家自由放置能力；`PlayerComponent` 不持有投射观测场或环境盲区逻辑。窗口扩展默认锁定，Stage4 的 `BossStartTrigger` 调用 `PlayerComponent.unlock_window_expand()`，复用 `PlayerModule.custom["window_expand_unlocked"]` 持久化；Stage3 不再承担 F 能力教学或持久化。按住 F 时通过 `WindowBoundsManager.begin_temporary_edges(...)` 扩展窗口，松开 / 观测值不足 / 死亡 / 对话锁输入时 `end_temporary_edges(...)` 还原，临时窗口尺寸不持久化。
 
 ---
 
@@ -134,6 +143,14 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 ---
 
 ## 验证记录
+
+2026-05-08 Observation Anchor / 投射观测桥段：
+- 计划/交接：新增 `docs/observation-anchor-plan-2026-05-07.md`，记录固定 authored anchor、环境盲区、拒绝自由放置/玩家造盲区/Boss anchor/长工具提示的原因，以及 Stage2/Stage3 placement 的尺寸计算。
+- 玩家侧改动：Stage2 `ObservationAnchorDemo` 在激光解锁后提供一次局部观测亮起；Stage3 `ProjectedObservationBridge` 在计算器后、最终压缩前提供一段环境盲区 + 投射观测岛组合。Stage4/Stage5 未扩写，Boss 不作为 anchor。
+- `dotnet build Human.csproj`：通过，31 个既有 addons nullable / unused warning，0 error。
+- Godot headless OK marker：`OBSERVATION_ANCHOR_RUNTIME_OK`、`STAGE2_FLOW_CONTRACT_OK`、`STAGE2_BOSS_ARENA_CONTRACT_OK`、`STAGE3_FINAL_COMPRESSION_CONTRACT_OK`、`STAGE4_FINAL_BOSS_CONTRACT_OK`、`FULL_STORY_ROUTE_CONTRACT_OK`。
+- 退出码备注：`test_observation_anchor_runtime.gd` 和 `test_stage2_flow_contract.gd` 在 OK marker 后仍有既有 ObjectDB/resource cleanup 或 C# dispose / shutdown 噪声导致非零退出；本轮无 assertion failure。Stage2 boss arena、Stage3、Stage4、full story route 本轮记录的 per-test exit code 为 0。
+- 剩余风险：没有替代人工实机试玩；Stage2 锚点是否能在激光演出中自然被注意到、Stage3 blind zone 的“不可被普通观测承认”是否足够清楚、4.8s/260px 投射场是否过宽或过保守，需要一轮完整路线手测。
 
 2026-05-07 Normal-version playability polish：
 - 计划/走查：新增 `docs/playability-polish-plan-2026-05-07.md`，记录 stage1-5 场景、Stage1-5/FinalBoss 脚本、route tests 和 8 条 ranked playability pain list；本轮实现其中 6 组小改。

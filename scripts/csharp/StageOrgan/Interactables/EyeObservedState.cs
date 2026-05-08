@@ -38,10 +38,13 @@ public partial class EyeObservedState : Node2D
 
     private Node2D? _target;
     private Node? _visibility;
+    private bool _viewportObserved = true;
     private bool _isObserved = true;
     private bool _isArmed;
     private bool _pendingTeleport;
     private bool _teleportedThisUnobserved;
+    private readonly HashSet<long> _projectedObservationSources = new();
+    private readonly HashSet<long> _blindObservationSources = new();
     private readonly RandomNumberGenerator _rng = new();
     private readonly List<EyeTeleportPoint> _pointPool = new();
     private float _laserHitVisualTimer;
@@ -115,6 +118,60 @@ public partial class EyeObservedState : Node2D
     public bool is_observed() => _isObserved;
     public bool is_armed() => _isArmed;
     public bool is_pending_teleport() => _pendingTeleport;
+    public bool is_projected_observed() => _projectedObservationSources.Count > 0;
+    public bool is_environment_blinded() => _blindObservationSources.Count > 0;
+    public int get_projected_observation_source_count() => _projectedObservationSources.Count;
+    public int get_blind_observation_source_count() => _blindObservationSources.Count;
+
+    public void set_projected_observation_source(long sourceId, bool active)
+    {
+        if (active)
+        {
+            _projectedObservationSources.Add(sourceId);
+        }
+        else
+        {
+            _projectedObservationSources.Remove(sourceId);
+        }
+
+        RecomputeObservedState();
+    }
+
+    public void clear_projected_observation_sources()
+    {
+        if (_projectedObservationSources.Count == 0)
+        {
+            return;
+        }
+
+        _projectedObservationSources.Clear();
+        RecomputeObservedState();
+    }
+
+    public void set_blind_observation_source(long sourceId, bool active)
+    {
+        if (active)
+        {
+            _blindObservationSources.Add(sourceId);
+        }
+        else
+        {
+            _blindObservationSources.Remove(sourceId);
+        }
+
+        RecomputeObservedState();
+    }
+
+    public void clear_blind_observation_sources()
+    {
+        if (_blindObservationSources.Count == 0)
+        {
+            return;
+        }
+
+        _blindObservationSources.Clear();
+        RecomputeObservedState();
+    }
 
     public void set_scripted_teleport_points(Array<EyeTeleportPoint> points)
     {
@@ -136,7 +193,18 @@ public partial class EyeObservedState : Node2D
 
     public void _on_visibility_state_changed(int state, int previousState)
     {
-        var nextObserved = state != VisibilityNone;
+        _viewportObserved = state != VisibilityNone;
+        if (_viewportObserved)
+        {
+            _isArmed = true;
+        }
+
+        RecomputeObservedState();
+    }
+
+    private void RecomputeObservedState()
+    {
+        var nextObserved = CalculateEffectiveObserved();
         if (nextObserved)
         {
             _isArmed = true;
@@ -164,6 +232,16 @@ public partial class EyeObservedState : Node2D
         {
             _try_teleport_unobserved();
         }
+    }
+
+    private bool CalculateEffectiveObserved()
+    {
+        if (_projectedObservationSources.Count > 0)
+        {
+            return true;
+        }
+
+        return _viewportObserved && _blindObservationSources.Count == 0;
     }
 
     public async void _try_teleport_unobserved()

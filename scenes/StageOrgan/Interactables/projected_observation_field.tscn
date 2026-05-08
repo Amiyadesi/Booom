@@ -1,0 +1,37 @@
+[gd_scene format=3 uid="uid://dykna7dajrewa"]
+
+[ext_resource type="Script" uid="uid://d0tsgx18ecmq1" path="res://scripts/csharp/StageOrgan/Interactables/ProjectedObservationField.cs" id="1_field_script"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_projected_glow"]
+blend_mode = 1
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_projected_field"]
+radius = 144.0
+
+[node name="ProjectedObservationField" type="Area2D"]
+visible = false
+collision_layer = 0
+collision_mask = 64
+monitoring = false
+monitorable = false
+script = ExtResource("1_field_script")
+field_radius = 144.0
+visual_base_radius = 144.0
+duration_seconds = 4.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_projected_field")
+disabled = true
+
+[node name="VisualRoot" type="Node2D" parent="."]
+
+[node name="FieldVisual" type="Polygon2D" parent="VisualRoot"]
+material = SubResource("CanvasItemMaterial_projected_glow")
+color = Color(0.22, 0.82, 1, 0.2)
+polygon = PackedVector2Array(0, -144, 55, -133, 102, -102, 133, -55, 144, 0, 133, 55, 102, 102, 55, 133, 0, 144, -55, 133, -102, 102, -133, 55, -144, 0, -133, -55, -102, -102, -55, -133)
+
+[node name="FieldRim" type="Line2D" parent="VisualRoot"]
+material = SubResource("CanvasItemMaterial_projected_glow")
+points = PackedVector2Array(0, -144, 55, -133, 102, -102, 133, -55, 144, 0, 133, 55, 102, 102, 55, 133, 0, 144, -55, 133, -102, 102, -133, 55, -144, 0, -133, -55, -102, -102, -55, -133, 0, -144)
+width = 3.0
+default_color = Color(0.62, 0.96, 1, 0.68)

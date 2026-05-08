@@ -9,6 +9,7 @@ import "res://addons/dialogue_manager/dialogue_file/global.dialogue" as global
 澄息: 这是...我好像能够用它，来释放一道光束
 do ani_laser()
 do wait(1.2)
+澄息: ……刚才那块黑掉的地方，亮了一瞬。
 澄息: 这个光束会消耗你的观测...不过只要你还在观测我，我就会一直存在了哈哈
 
 => END

@@ -1,0 +1,58 @@
+[gd_scene format=3 uid="uid://b8svl5cf7i1qw"]
+
+[ext_resource type="Script" uid="uid://uxqqo4qk7etl" path="res://scripts/csharp/StageOrgan/Interactables/ObservationAnchor.cs" id="1_anchor_script"]
+[ext_resource type="PackedScene" path="res://scenes/StageOrgan/Interactables/projected_observation_field.tscn" id="2_field_scene"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_anchor_glow"]
+blend_mode = 1
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_anchor"]
+radius = 28.0
+
+[sub_resource type="Gradient" id="Gradient_anchor_light"]
+colors = PackedColorArray(0.64, 0.96, 1, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_anchor_light"]
+gradient = SubResource("Gradient_anchor_light")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="ObservationAnchor" type="Area2D"]
+collision_layer = 128
+collision_mask = 0
+script = ExtResource("1_anchor_script")
+charge_seconds = 0.36
+laser_contact_grace_seconds = 0.18
+field_duration_seconds = 4.0
+field_radius = 144.0
+charge_decay_per_second = 0.22
+projected_field_path = NodePath("ProjectedObservationField")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_anchor")
+
+[node name="AnchorLight" type="PointLight2D" parent="."]
+color = Color(0.24, 0.86, 1, 1)
+energy = 0.45
+texture = SubResource("GradientTexture2D_anchor_light")
+texture_scale = 0.8
+
+[node name="AnchorVisual" type="Polygon2D" parent="."]
+color = Color(0.12, 0.22, 0.32, 0.92)
+polygon = PackedVector2Array(0, -24, 18, -18, 24, 0, 18, 18, 0, 24, -18, 18, -24, 0, -18, -18)
+
+[node name="AnchorCore" type="Polygon2D" parent="."]
+material = SubResource("CanvasItemMaterial_anchor_glow")
+color = Color(0.48, 1, 1, 0.92)
+polygon = PackedVector2Array(0, -13, 11, 0, 0, 13, -11, 0)
+
+[node name="ChargedVisual" type="Polygon2D" parent="."]
+material = SubResource("CanvasItemMaterial_anchor_glow")
+visible = false
+color = Color(0.45, 0.95, 1, 0.26)
+polygon = PackedVector2Array(0, -42, 30, -30, 42, 0, 30, 30, 0, 42, -30, 30, -42, 0, -30, -30)
+
+[node name="ProjectedObservationField" parent="." instance=ExtResource("2_field_scene")]

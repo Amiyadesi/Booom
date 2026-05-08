@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" uid="uid://dv82p24dwavbs" path="res://scenes/StageOrgan/Obstacles/laser_death_zone.tscn" id="7_death_zone"]
 [ext_resource type="PackedScene" uid="uid://dssfsyh7wxs6a" path="res://scenes/StageOrgan/Interactables/laser_unlock_pickup.tscn" id="8_laser_pickup"]
 [ext_resource type="PackedScene" uid="uid://bir2e5p4a2s5l" path="res://scenes/StageOrgan/Interactables/eye_teleport_platform.tscn" id="9_eye_platform"]
+[ext_resource type="PackedScene" path="res://scenes/StageOrgan/Interactables/observation_anchor.tscn" id="9_obs_anchor"]
 [ext_resource type="PackedScene" uid="uid://bcwp4v00admoy" path="res://scenes/StageOrgan/Interactables/eye_teleport_point.tscn" id="10_eye_point"]
 [ext_resource type="PackedScene" uid="uid://beesfkpgfsl1d" path="res://scenes/StageOrgan/Obstacles/polygon_crystal.tscn" id="11_crystal"]
 [ext_resource type="Script" uid="uid://cby5fgvwmnnbb" path="res://scripts/csharp/StageOrgan/Interactables/StageCheckpointArea.cs" id="12_checkpoint"]
@@ -414,7 +415,12 @@ debug_color = Color(0, 0.6, 0.69803923, 0)
 position = Vector2(942, 480)
 dialogue_title = "stage2_t02_laser_memory"
 
-[node name="CheckpointAfterEyeSpikes" type="Area2D" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="1" unique_id=1891997081]
+[node name="ObservationAnchorDemo" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="1" instance=ExtResource("9_obs_anchor")]
+position = Vector2(1120, 360)
+field_duration_seconds = 4.2
+field_radius = 160.0
+
+[node name="CheckpointAfterEyeSpikes" type="Area2D" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="2" unique_id=1891997081]
 position = Vector2(840, 488)
 collision_layer = 0
 collision_mask = 2
@@ -425,7 +431,7 @@ level_id = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/CheckpointAfterEyeSpikes" index="0" unique_id=1704885569]
 shape = SubResource("RectangleShape2D_checkpoint")
 
-[node name="CheckpointAfterCrystalPuzzle" type="Area2D" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="2" unique_id=1488991790]
+[node name="CheckpointAfterCrystalPuzzle" type="Area2D" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="3" unique_id=1488991790]
 position = Vector2(2247, 396)
 collision_layer = 0
 collision_mask = 2
@@ -437,14 +443,14 @@ level_id = 2
 position = Vector2(34.5, -52)
 shape = SubResource("RectangleShape2D_checkpoint")
 
-[node name="PolygonCrystal01" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="3" unique_id=120968262 instance=ExtResource("11_crystal")]
+[node name="PolygonCrystal01" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="4" unique_id=120968262 instance=ExtResource("11_crystal")]
 position = Vector2(1970, 519)
 
-[node name="PolygonCrystal02" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="4" unique_id=1506749618 instance=ExtResource("11_crystal")]
+[node name="PolygonCrystal02" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="5" unique_id=1506749618 instance=ExtResource("11_crystal")]
 position = Vector2(1975.0002, 407.00003)
 rotation = 0.32
 
-[node name="Stage2EyePlatforms" type="Node2D" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="5" unique_id=1760625261]
+[node name="Stage2EyePlatforms" type="Node2D" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="6" unique_id=1760625261]
 
 [node name="EyePlatformPre01" parent="Mechanism/Stage2EyePlatforms" index="0" unique_id=1236189714 instance=ExtResource("9_eye_platform")]
 position = Vector2(475, 402)
@@ -470,7 +476,7 @@ teleport_point_id = &"stage2_tunnel_03"
 position = Vector2(1851, 551)
 teleport_point_id = &"stage2_crystal_01"
 
-[node name="Stage2EyeTeleportPoints" type="Node2D" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="6" unique_id=108435580]
+[node name="Stage2EyeTeleportPoints" type="Node2D" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="7" unique_id=108435580]
 
 [node name="Pre01Safe" parent="Mechanism/Stage2EyeTeleportPoints" index="0" unique_id=1468486839 instance=ExtResource("10_eye_point")]
 position = Vector2(401, 546)

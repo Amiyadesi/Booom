@@ -101,6 +101,7 @@ func _test_stage3_scene_contract(failures: Array[String]) -> void:
 	_expect(source.contains("dialogue_resource = ExtResource"), failures, "stage3.tscn should assign dialogue_resource.")
 	_expect(not source.contains("stage3_entry"), failures, "Stage3 should not reintroduce the wrong stage3_entry door naming.")
 	_expect(source.contains("Stage4Door") and source.contains("target_stage_id = 4"), failures, "Stage3 should now expose the Stage4 route from its current end platform.")
+	_expect(source.contains("ProjectedObservationBridge") and source.contains("observation_anchor.tscn") and source.contains("observation_blind_zone.tscn"), failures, "Stage3 should include a small authored projected-observation bridge before final compression.")
 	_expect(not source.contains("AbilityUnlockZone"), failures, "Stage3 should not include an authored F ability unlock area.")
 	_expect(not source.contains("FExpandPrompt") and not source.contains("F：扩展窗口"), failures, "Stage3 should not present F expand prompts.")
 	_expect(not source.contains("Puzzle1_WindowExpand"), failures, "Stage3 should not keep the old standalone F-window puzzle container.")
@@ -150,7 +151,7 @@ func _test_stage3_scene_contract(failures: Array[String]) -> void:
 		_expect(bg_bounds.end.x >= stage4_door_x + 128.0, failures, "Stage3 background wall should extend through the Stage4Door area.")
 		_expect(tile_map.get_cell_source_id(Vector2i(104, 10)) == -1 and tile_map.get_cell_source_id(Vector2i(105, 10)) == -1, failures, "Stage3 old right wall should be opened so final compression is inside the authored shell.")
 
-	for path in ["Puzzle3_WindowAlign", "Puzzle4_WindowCalculator", "FinalCompression"]:
+	for path in ["Puzzle3_WindowAlign", "Puzzle4_WindowCalculator", "ProjectedObservationBridge", "FinalCompression"]:
 		_expect(stage.get_node_or_null("Mechanism/%s" % path) != null, failures, "Stage3 should contain authored puzzle container: %s" % path)
 	_expect(stage.get_node_or_null("Puzzle2_LaserSequence") == null, failures, "Laser sequence should not remain a standalone Stage3 puzzle container.")
 
@@ -191,6 +192,17 @@ func _test_stage3_scene_contract(failures: Array[String]) -> void:
 	if String(laser_teleport_id).is_empty() and laser_platform != null:
 		laser_teleport_id = laser_platform.get("teleport_point_id")
 	_expect(String(laser_teleport_id) == "stage3_laser_seq", failures, "Stage3 laser sequence platform should be embedded inside final compression.")
+	var bridge_anchor := stage.get_node_or_null("Mechanism/ProjectedObservationBridge/BridgeAnchor") as Node2D
+	var bridge_blind_zone := stage.get_node_or_null("Mechanism/ProjectedObservationBridge/BridgeBlindZone") as Node2D
+	_expect(bridge_anchor != null, failures, "Stage3 projected observation bridge should include BridgeAnchor.")
+	_expect(bridge_anchor != null and bridge_anchor.get_node_or_null("ProjectedObservationField") != null, failures, "Stage3 BridgeAnchor should own a fixed projected field child.")
+	_expect(bridge_blind_zone != null, failures, "Stage3 projected observation bridge should include an environmental blind zone.")
+	if bridge_anchor != null and bridge_blind_zone != null and laser_platform is Node2D:
+		var bridge_field_radius := float(bridge_anchor.get("field_radius"))
+		var bridge_distance := bridge_anchor.global_position.distance_to((laser_platform as Node2D).global_position)
+		_expect(bridge_anchor.global_position.x > _node_x(stage, "Mechanism/Puzzle4_WindowCalculator/CalculatorGate") and bridge_anchor.global_position.x < _node_x(stage, "Mechanism/FinalCompression/CompressionStartTrigger"), failures, "Stage3 BridgeAnchor should sit between the calculator gate and final compression trigger.")
+		_expect(bridge_blind_zone.global_position.distance_to((laser_platform as Node2D).global_position) <= 1.0, failures, "Stage3 blind zone should be centered on the laser sequence platform it suppresses.")
+		_expect(bridge_field_radius >= bridge_distance + 46.0, failures, "Stage3 projected field should cover the laser platform's 88x24 footprint from the authored anchor position.")
 	for point_name in ["PointA", "PointB", "PointC"]:
 		_expect(stage.get_node_or_null("Mechanism/FinalCompression/LaserSequence/LaserSequencePoints/%s" % point_name) is Marker2D, failures, "FinalCompression should include sequential laser teleport point %s." % point_name)
 	_expect(stage.get_node_or_null("Mechanism/Puzzle3_WindowAlign/ObservationBlock") is VisualBlock2D, failures, "Puzzle3 should instance VisualBlock2D.")
