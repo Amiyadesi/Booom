@@ -87,5 +87,5 @@ res://scenes/EntityOrgan/Boss/particles/particle_dot.png
 2. **Phase2 穿窗冲刺**：Boss 保持视口边缘走位，每轮预警后连续两次穿窗冲刺；冲刺后硬直 1.5 秒，40% 血量进入三阶段。
 3. **Phase3 横向追逐**：Boss 和玩家传送到外部横向追逐路线，Boss 在右侧、玩家在左侧，保持约 260px 追逐间距；相机锚点位于 Boss 左侧，Q 键冷却由 `Game.set_camera_pause_cooldown_seconds(3.0)` 控制。
 4. **护卫保留但改位**：三阶段仍召唤护卫；`BossMinion` 新增 `LEFT_OF_BOSS` 布阵，护卫排在 Boss 左侧纵列/微弧，避免继续从 Boss 下方错位生成。
-5. **房间负责场地**：`stage2_boss_arena.gd` 监听 Boss 信号，启动 `Phase3ChasePlatformSpawner`、提供 Boss 左上方的三阶段死亡复活点、播放 Boss 坠落并开启出口。Boss 脚本不直接操作场地节点。
-6. **死亡滑道**：Boss 塌缩后保留实体下坠，房间生成 `BossFallTrail` 作为彩色安全滑道提示，最终启用 `ExitDoor` 通往 Stage3 占位。
+5. **房间负责场地**：`stage2_boss_arena.gd` 监听 Boss 信号，启动 `Phase3ChasePlatformSpawner`、提供 Boss 左上方的三阶段死亡复活点、播放原地爆炸、生成上方返回传送门并开启出口。Boss 脚本不直接操作场地节点。
+6. **死亡收尾**：Boss 塌缩后由房间在原地播放爆炸，生成上方 `Phase3ReturnPortal` 返回 Stage2 Boss 房间，再启用 `ExitDoor` 通往 Stage3。

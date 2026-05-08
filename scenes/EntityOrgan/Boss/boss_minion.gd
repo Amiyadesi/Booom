@@ -97,6 +97,10 @@ func force_guard_position() -> void:
 	_update_guard_position(1.0)
 
 
+func destroy_from_boss_death() -> void:
+	_destroy()
+
+
 func _process(delta: float) -> void:
 	if _destroying:
 		return

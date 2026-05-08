@@ -19,9 +19,11 @@ public partial class HStoryCsBalloon : CanvasLayer
     private RichTextLabel _dialogueLabel = null!;
     private Control _responsesMenu = null!;
     private Button _continueButton = null!;
+    private Timer _mutationCooldown = null!;
     private Array<Variant> _temporaryStates = new();
     private DialogueLine? _currentLine;
     private bool _isWaitingForInput;
+    private bool _willHideBalloon;
 
     public override void _Ready()
     {
@@ -31,14 +33,18 @@ public partial class HStoryCsBalloon : CanvasLayer
         _dialogueLabel = GetNode<RichTextLabel>("HStoryBalloonFrame/Balloon/Margin/VBox/DialogueLabel");
         _responsesMenu = GetNode<Control>("HStoryBalloonFrame/Balloon/Margin/VBox/ResponsesMenu");
         _continueButton = GetNode<Button>("HStoryBalloonFrame/Balloon/Margin/VBox/ContinueButton");
+        _mutationCooldown = new Timer { OneShot = true };
 
         _balloon.GuiInput += OnBalloonGuiInput;
         _continueButton.Pressed += Continue;
+        _mutationCooldown.Timeout += OnMutationCooldownTimeout;
+        AddChild(_mutationCooldown);
         _responsesMenu.Set("next_action", NextAction);
         _responsesMenu.Connect("response_selected", Callable.From((DialogueResponse response) =>
         {
             _ = NextAsync(response.NextId);
         }));
+        DialogueManager.Mutated += OnMutated;
 
         HideBalloon();
 
@@ -46,6 +52,11 @@ public partial class HStoryCsBalloon : CanvasLayer
         {
             Start();
         }
+    }
+
+    public override void _ExitTree()
+    {
+        DialogueManager.Mutated -= OnMutated;
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -123,7 +134,7 @@ public partial class HStoryCsBalloon : CanvasLayer
     {
         if (DialogueResource == null)
         {
-            HideBalloon();
+            HideBalloon(true);
             return;
         }
 
@@ -135,7 +146,7 @@ public partial class HStoryCsBalloon : CanvasLayer
     {
         _currentLine = null;
         _temporaryStates.Clear();
-        HideBalloon();
+        HideBalloon(true);
     }
 
     public void force_end()
@@ -157,10 +168,12 @@ public partial class HStoryCsBalloon : CanvasLayer
 
         if (line == null)
         {
-            HideBalloon();
+            HideBalloon(true);
             return;
         }
 
+        _mutationCooldown.Stop();
+        _willHideBalloon = false;
         _characterLabel.Text = string.IsNullOrEmpty(line.Character) ? "" : Tr(line.Character, "dialogue");
         _characterLabel.Visible = !string.IsNullOrEmpty(_characterLabel.Text);
         _dialogueLabel.Hide();
@@ -251,15 +264,54 @@ public partial class HStoryCsBalloon : CanvasLayer
         }
     }
 
-    private void HideBalloon()
+    private void HideBalloon(bool clearHints = false)
     {
         _balloon.Hide();
         _frame.Hide();
         Hide();
+        if (clearHints)
+        {
+            ClearRuntimeHints();
+        }
     }
 
     private void BindRuntimeHost()
     {
         GetNodeOrNull<Node>("/root/HStoryRuntime")?.Call("set_dialogue_host", this);
+    }
+
+    private void ClearRuntimeHints()
+    {
+        var runtime = GetNodeOrNull<Node>("/root/HStoryRuntime");
+        if (runtime != null && runtime.HasMethod("clear_hints"))
+        {
+            runtime.Call("clear_hints");
+        }
+    }
+
+    private void OnMutated(Dictionary mutation)
+    {
+        if (mutation.ContainsKey("is_inline") && mutation["is_inline"].AsBool())
+        {
+            return;
+        }
+
+        _isWaitingForInput = false;
+        _willHideBalloon = true;
+        _mutationCooldown.Start(0.1f);
+    }
+
+    private void OnMutationCooldownTimeout()
+    {
+        if (!_willHideBalloon)
+        {
+            return;
+        }
+
+        _willHideBalloon = false;
+        if (GodotObject.IsInstanceValid(_balloon))
+        {
+            _balloon.Hide();
+        }
     }
 }

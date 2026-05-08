@@ -74,7 +74,7 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(stage2_script.contains("RandomNumberGenerator"), failures, "Stage2 should use probability for D02 death snark.")
 	_expect(stage2_script.contains("dialogue_resource") and not stage2_script.contains("resources/dialogue/stage2"), failures, "Stage2 should use its exported stage2.dialogue resource instead of per-title dialogue files.")
 	_expect(stage2_script.contains("stage2_t08_boss_pre") and stage2_script.contains("SetPlayerGameplayLocked(true)"), failures, "Boss pre dialogue should lock player input before arena activation.")
-	_expect(stage2_script.contains("boss_death_started") and stage2_script.contains("boss_fall_started"), failures, "Stage2 should connect boss victory and fall dialogue signals.")
+	_expect(stage2_script.contains("boss_death_started") and stage2_script.contains("boss_defeated"), failures, "Stage2 should connect boss victory and post-defeat dialogue signals.")
 	_expect(stage2_script.contains("stage2_t05_crystal_memory"), failures, "Stage2 should be able to request the crystal memory follow-up.")
 	_expect(stage2_script.contains("stage2_d01_death4_encourage") and stage2_script.contains("stage2_d02_death_snark"), failures, "Stage2 should manage death encouragement and hidden snark dialogue.")
 	_expect(stage2_script.contains("crystal_destroyed") and stage2_script.contains("LaserUnlocked"), failures, "Stage2 should listen to crystal signal and the C# laser unlock event.")
@@ -95,7 +95,7 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(game_script.contains("BuildDialogueExtraStates") and game_script.contains("states.Add(current_stage)") and game_script.contains("_modularBalloon.Call(\"start\", dialogueResource, title, BuildDialogueExtraStates())"), failures, "Game should pass the active stage as a DialogueManager extra state so bare do ani_laser() can resolve under WindowManagerShell.")
 	_expect(player_script.contains("play_laser_demo") and player_script.contains("_laserDemoActive"), failures, "PlayerComponent should provide a non-input laser demo path for dialogue animation.")
 
-	_expect(arena_script.contains("signal boss_death_started") and arena_script.contains("signal boss_fall_started"), failures, "Boss arena should expose dialogue timing signals to Stage2.")
+	_expect(arena_script.contains("signal boss_death_started") and arena_script.contains("signal boss_defeated") and not arena_script.contains("signal boss_fall_started"), failures, "Boss arena should expose death/defeat timing signals without the old fall signal.")
 
 
 func _test_light_contract(failures: Array[String]) -> void:

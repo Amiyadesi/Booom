@@ -18,6 +18,7 @@ corner_radius_bottom_left = 4
 custom_minimum_size = Vector2(360, 44)
 layout_mode = 2
 mouse_filter = 2
+clip_contents = true
 theme_override_styles/panel = SubResource("StyleBoxFlat_hint")
 
 [node name="Margin" type="MarginContainer" parent="."]
@@ -29,6 +30,7 @@ theme_override_constants/margin_bottom = 7
 
 [node name="HintText" parent="Margin" instance=ExtResource("1_dialogue_label")]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 0)
 layout_mode = 2
 text = "Hint text"
-
+fit_content = false

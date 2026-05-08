@@ -15,7 +15,6 @@ class_name Stage2BossArena
 
 signal boss_defeated
 signal boss_death_started
-signal boss_fall_started
 signal arena_walls_opened
 signal camera_pause_sealed(duration: float)
 
@@ -25,6 +24,8 @@ signal camera_pause_sealed(duration: float)
 @export_range(0.05, 3.0, 0.01, "suffix:s") var wall_open_seconds: float = 0.45
 @export_range(0.0, 512.0, 1.0) var wall_open_distance: float = 120.0
 @export var disable_wall_collision_when_open: bool = true
+@export_group("Defeat")
+@export var post_defeat_portal_offset: Vector2 = Vector2(0.0, -96.0)
 
 @onready var boss: PolygonBoss = %PolygonBoss
 @onready var boss_health_bar: ProgressBar = %BossHealthBar
@@ -32,7 +33,6 @@ signal camera_pause_sealed(duration: float)
 @onready var boss_hud: CanvasLayer = $BossHud
 @onready var phase3_chase_platform_spawner: Node = get_node_or_null("Phase3ChasePlatformSpawner")
 @onready var phase3_chase_coordinator: Node = get_node_or_null("Phase3ChaseCoordinator")
-@onready var boss_fall_trail: Node = get_node_or_null("BossFallTrail")
 @onready var exit_door: Area2D = get_node_or_null("ExitDoor") as Area2D
 @onready var phase3_return_portal: Area2D = get_node_or_null("Phase3ReturnPortal") as Area2D
 @onready var bg_layer: CanvasLayer = get_node_or_null("BgLayer") as CanvasLayer
@@ -73,8 +73,6 @@ func _ready() -> void:
 
 	if phase3_chase_platform_spawner != null and phase3_chase_platform_spawner.has_method("deactivate"):
 		phase3_chase_platform_spawner.call("deactivate")
-	if boss_fall_trail != null and boss_fall_trail.has_method("activate"):
-		boss_fall_trail.call("activate", false)
 	if phase3_chase_coordinator != null and phase3_chase_coordinator.has_method("set_return_portal_enabled"):
 		phase3_chase_coordinator.call("set_return_portal_enabled", false)
 	else:
@@ -168,7 +166,7 @@ func _on_boss_defeated() -> void:
 	if _defeat_sequence_started:
 		return
 	_defeat_sequence_started = true
-	_play_boss_fall_sequence()
+	_play_boss_defeat_sequence()
 #endregion
 
 
@@ -189,6 +187,8 @@ func _on_phase3_arena_open_requested() -> void:
 func _open_arena_walls() -> void:
 	var wall_offsets := {
 		"Bounds/Ceiling": Vector2(0.0, -wall_open_distance * 3.0),
+		"Bounds/LeftWall": Vector2(-wall_open_distance, 0.0),
+		"Bounds/RightWall": Vector2(wall_open_distance, 0.0),
 	}
 	var tween := create_tween()
 	for path in wall_offsets.keys():
@@ -246,7 +246,7 @@ func _on_boss_shockwave_fired(_position: Vector2, _radius: float) -> void:
 
 
 # =============================================================================
-#region Phase3 chase / defeat slide
+#region Phase3 chase / defeat portal
 # =============================================================================
 func _begin_phase3_chase() -> void:
 	if _phase3_active:
@@ -284,38 +284,22 @@ func get_phase3_respawn_position(player_node: Node = null) -> Vector2:
 	return target_position + Vector2(0.0, 138.0)
 
 
-func _play_boss_fall_sequence() -> void:
+func _play_boss_defeat_sequence() -> void:
 	_phase3_active = false
-	boss_fall_started.emit()
 	if phase3_chase_platform_spawner != null and phase3_chase_platform_spawner.has_method("deactivate"):
 		phase3_chase_platform_spawner.call("deactivate")
 
-	var fall_start := global_position + Vector2(640.0, 180.0)
+	var defeat_position := global_position + Vector2(640.0, 180.0)
 	if boss != null and is_instance_valid(boss):
-		fall_start = boss.global_position
-	var fall_end := global_position + Vector2(720.0, 770.0)
-
-	if boss_fall_trail != null:
-		if boss_fall_trail.has_method("set_trail"):
-			boss_fall_trail.call("set_trail", fall_start, fall_end)
-		if boss_fall_trail.has_method("activate"):
-			boss_fall_trail.call("activate", true)
+		defeat_position = boss.global_position
 
 	if boss != null and is_instance_valid(boss):
 		_set_camera_follow_target(boss)
-		var fall_tween := create_tween()
-		fall_tween.set_parallel()
-		fall_tween.tween_property(boss, "global_position", fall_end, 1.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-		fall_tween.tween_property(boss, "rotation", boss.rotation + TAU * 1.5, 1.2).set_trans(Tween.TRANS_SINE)
-		await fall_tween.finished
-		_play_boss_explosion(fall_end)
-		await get_tree().create_timer(0.34).timeout
-		if boss != null and is_instance_valid(boss) and boss.has_method("finish_fall_cleanup"):
-			boss.call("finish_fall_cleanup")
-		elif boss != null and is_instance_valid(boss):
-			boss.queue_free()
-	else:
-		await get_tree().create_timer(0.4).timeout
+	_play_boss_explosion(defeat_position)
+	_place_return_portal(defeat_position)
+	await get_tree().create_timer(0.34).timeout
+	if boss != null and is_instance_valid(boss):
+		boss.queue_free()
 
 	if phase3_chase_coordinator != null and phase3_chase_coordinator.has_method("finish_chase"):
 		phase3_chase_coordinator.call("finish_chase", _player, _camera)
@@ -329,10 +313,17 @@ func _play_boss_fall_sequence() -> void:
 	_set_boss_bg_visible(false)
 	if phase3_chase_coordinator != null:
 		_set_exit_door_enabled(false)
+		_set_portal_enabled(true)
 	else:
 		_set_exit_door_enabled(true)
 		_set_portal_enabled(true)
 	boss_defeated.emit()
+
+
+func _place_return_portal(origin: Vector2) -> void:
+	if phase3_return_portal == null:
+		return
+	phase3_return_portal.global_position = origin + post_defeat_portal_offset
 
 
 func _on_phase3_return_portal_activated(_target_stage_id: int, _target_door_id: StringName) -> void:

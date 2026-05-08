@@ -15,9 +15,16 @@ func enter() -> void:
 
 func exit() -> void:
 	super.exit()
+	clear_minions_for_boss_death()
+
+
+func clear_minions_for_boss_death() -> void:
 	for minion in _minions:
 		if is_instance_valid(minion):
-			minion.queue_free()
+			if minion.has_method("destroy_from_boss_death"):
+				minion.call("destroy_from_boss_death")
+			else:
+				minion.queue_free()
 	_minions.clear()
 
 

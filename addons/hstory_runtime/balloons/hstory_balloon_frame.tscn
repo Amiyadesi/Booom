@@ -1,24 +1,41 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3 uid="uid://c6jk64df4whdf"]
 
-[ext_resource type="PackedScene" path="res://addons/dialogue_manager/dialogue_label.tscn" id="1_dialogue_label"]
-[ext_resource type="Script" path="res://addons/dialogue_manager/dialogue_responses_menu.gd" id="2_responses_menu"]
+[ext_resource type="PackedScene" uid="uid://ckvgyvclnwggo" path="res://addons/dialogue_manager/dialogue_label.tscn" id="1_dialogue_label"]
+[ext_resource type="Script" uid="uid://bb52rsfwhkxbn" path="res://addons/dialogue_manager/dialogue_responses_menu.gd" id="2_responses_menu"]
+[ext_resource type="Script" uid="uid://d0kpf181s7cfy" path="res://addons/richtext2/text_effects/anims/rte_back.gd" id="2_y8xv8"]
+[ext_resource type="Script" uid="uid://b3bdsrfsghyle" path="res://addons/dialogue_manager/text_effects/dmfx_beat.gd" id="3_15abh"]
 [ext_resource type="PackedScene" path="res://addons/hstory_runtime/balloons/hstory_response_button.tscn" id="3_response_button"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_balloon"]
-bg_color = Color(0.018, 0.023, 0.033, 0.95)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.42, 0.72, 0.84, 0.86)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
-content_margin_left = 0.0
-content_margin_top = 0.0
-content_margin_right = 0.0
-content_margin_bottom = 0.0
+[ext_resource type="Script" uid="uid://cshtnd3isvgm7" path="res://addons/dialogue_manager/text_effects/dmfx_breathe.gd" id="4_arkpl"]
+[ext_resource type="Script" uid="uid://byva4jmdfgv5i" path="res://addons/richtext2/text_effects/anims/rte_console.gd" id="5_a10a1"]
+[ext_resource type="Script" uid="uid://dhbxvg36y8pfd" path="res://addons/richtext2/text_effects/effects/rte_curspull.gd" id="6_w3itb"]
+[ext_resource type="Script" uid="uid://4mittkdxo7ig" path="res://addons/richtext2/text_effects/effects/rte_cuss.gd" id="7_7qocj"]
+[ext_resource type="Script" uid="uid://5hv4pjs1xcht" path="res://addons/richtext2/text_effects/anims/rte_fader.gd" id="8_k0i8n"]
+[ext_resource type="Script" uid="uid://bw15kgjjsr5nt" path="res://addons/richtext2/text_effects/anims/rte_fallin.gd" id="9_5pygd"]
+[ext_resource type="Script" uid="uid://vyj7honaiwbx" path="res://addons/richtext2/text_effects/anims/rte_focus.gd" id="10_72j2w"]
+[ext_resource type="Script" uid="uid://qr22d0tdlk1k" path="res://addons/richtext2/text_effects/anims/rte_fromcursor.gd" id="11_e48xe"]
+[ext_resource type="Script" uid="uid://bjkublintrwgy" path="res://addons/dialogue_manager/text_effects/dmfx_ghost.gd" id="12_vummk"]
+[ext_resource type="Script" uid="uid://lrfhf3xbivhx" path="res://addons/richtext2/text_effects/anims/rte_growin.gd" id="13_w1116"]
+[ext_resource type="Script" uid="uid://b61hhau76ckc3" path="res://addons/richtext2/text_effects/effects/rte_heart.gd" id="14_ikgd3"]
+[ext_resource type="Script" uid="uid://dwkp7y25mpc07" path="res://addons/dialogue_manager/text_effects/dmfx_hop.gd" id="15_qe1r7"]
+[ext_resource type="Script" uid="uid://dof0tkhyta031" path="res://addons/richtext2/text_effects/effects/rte_jit.gd" id="16_bufll"]
+[ext_resource type="Script" uid="uid://dtyrtol6f7wbv" path="res://addons/dialogue_manager/text_effects/dmfx_jit2.gd" id="17_wjtr2"]
+[ext_resource type="Script" uid="uid://de4o4demcpr3j" path="res://addons/richtext2/text_effects/effects/rte_jump.gd" id="18_3l4ma"]
+[ext_resource type="Script" uid="uid://ci0bplmwxvagt" path="res://addons/richtext2/text_effects/effects/rte_jump2.gd" id="19_7ixy1"]
+[ext_resource type="Script" uid="uid://dvu837eubxi58" path="res://addons/richtext2/text_effects/effects/rte_l33t.gd" id="20_swbsc"]
+[ext_resource type="Script" uid="uid://d06b34emx1kyv" path="res://addons/dialogue_manager/text_effects/dmfx_off.gd" id="21_nmi7n"]
+[ext_resource type="Script" uid="uid://bj1fx23o3brra" path="res://addons/richtext2/text_effects/anims/rte_offin.gd" id="22_n5dm4"]
+[ext_resource type="Script" uid="uid://d16jnf3xho2be" path="res://addons/richtext2/text_effects/anims/rte_prickle.gd" id="23_yondt"]
+[ext_resource type="Script" uid="uid://du1v6l7e8xn30" path="res://addons/richtext2/text_effects/effects/rte_rain.gd" id="24_xnuqc"]
+[ext_resource type="Script" uid="uid://dmlvymi7pxuwy" path="res://addons/richtext2/text_effects/anims/rte_redact.gd" id="25_ogfhg"]
+[ext_resource type="Script" uid="uid://bno832cshhwbv" path="res://addons/dialogue_manager/text_effects/dmfx_secret.gd" id="26_1ck1k"]
+[ext_resource type="Script" uid="uid://beascr8kued20" path="res://addons/dialogue_manager/text_effects/dmfx_sin.gd" id="27_7ftyq"]
+[ext_resource type="Script" uid="uid://bjad8fxe1ee31" path="res://addons/dialogue_manager/text_effects/dmfx_sparkle.gd" id="28_y4l2s"]
+[ext_resource type="Script" uid="uid://bwydgipompl8i" path="res://addons/dialogue_manager/text_effects/dmfx_sway.gd" id="29_kpusq"]
+[ext_resource type="Script" uid="uid://b3g6d7e17ptwi" path="res://addons/richtext2/text_effects/effects/rte_uwu.gd" id="30_x40kw"]
+[ext_resource type="Script" uid="uid://b8k6548xtwyv6" path="res://addons/richtext2/text_effects/effects/rte_wack.gd" id="31_heb4h"]
+[ext_resource type="Script" uid="uid://c6bj8ca2mj2ti" path="res://addons/dialogue_manager/text_effects/dmfx_wfc.gd" id="32_w7ttl"]
+[ext_resource type="Script" uid="uid://beh7kaa580cli" path="res://addons/richtext2/text_effects/effects/rte_woo.gd" id="33_7241u"]
+[ext_resource type="Script" uid="uid://b1n8ljkxq1ns" path="res://addons/richtext2/text_effects/effects/rte_wave.gd" id="34_beq18"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_inner"]
 bg_color = Color(0.03, 0.038, 0.052, 0.88)
@@ -46,12 +63,226 @@ corner_radius_bottom_left = 4
 
 [sub_resource type="Theme" id="Theme_hstory_balloon"]
 default_font_size = 18
-Button/styles/normal = SubResource("StyleBoxFlat_button")
-Button/styles/hover = SubResource("StyleBoxFlat_inner")
-Button/styles/pressed = SubResource("StyleBoxFlat_button")
 Button/styles/focus = SubResource("StyleBoxFlat_inner")
+Button/styles/hover = SubResource("StyleBoxFlat_inner")
+Button/styles/normal = SubResource("StyleBoxFlat_button")
+Button/styles/pressed = SubResource("StyleBoxFlat_button")
 
-[node name="HStoryBalloonFrame" type="Control"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_balloon"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+bg_color = Color(0.018, 0.023, 0.033, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.42, 0.72, 0.84, 0.86)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_h6nsn"]
+resource_name = "back"
+script = ExtResource("2_y8xv8")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_wupwi"]
+resource_name = "beat"
+script = ExtResource("3_15abh")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_5ghpw"]
+resource_name = "breathe"
+script = ExtResource("4_arkpl")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_434ry"]
+resource_name = "console"
+script = ExtResource("5_a10a1")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_witsw"]
+resource_name = "curspull"
+script = ExtResource("6_w3itb")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_epfip"]
+resource_name = "cuss"
+script = ExtResource("7_7qocj")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_ilo05"]
+resource_name = "fader"
+script = ExtResource("8_k0i8n")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_dw4ut"]
+resource_name = "fallin"
+script = ExtResource("9_5pygd")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_cs4pc"]
+resource_name = "focus"
+script = ExtResource("10_72j2w")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_exa2f"]
+resource_name = "fromcursor"
+script = ExtResource("11_e48xe")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_fptfj"]
+resource_name = "ghost"
+script = ExtResource("12_vummk")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_i2qfo"]
+resource_name = "growin"
+script = ExtResource("13_w1116")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_4c82w"]
+resource_name = "heart"
+script = ExtResource("14_ikgd3")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_p171f"]
+resource_name = "hop"
+script = ExtResource("15_qe1r7")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_m4b5k"]
+resource_name = "jit"
+script = ExtResource("16_bufll")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_h4ahq"]
+resource_name = "jit2"
+script = ExtResource("17_wjtr2")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_gwviu"]
+resource_name = "jump"
+script = ExtResource("18_3l4ma")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_tu8sn"]
+resource_name = "jump2"
+script = ExtResource("19_7ixy1")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_ew4mt"]
+resource_name = "l33t"
+script = ExtResource("20_swbsc")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_m8uov"]
+resource_name = "off"
+script = ExtResource("21_nmi7n")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_t6eh1"]
+resource_name = "offin"
+script = ExtResource("22_n5dm4")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_4t67k"]
+resource_name = "prickle"
+script = ExtResource("23_yondt")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_r48l5"]
+resource_name = "rain"
+script = ExtResource("24_xnuqc")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_t7b5j"]
+resource_name = "redact"
+script = ExtResource("25_ogfhg")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_xmd7y"]
+resource_name = "secret"
+script = ExtResource("26_1ck1k")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_c6bxr"]
+resource_name = "sin"
+script = ExtResource("27_7ftyq")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_6qm4g"]
+resource_name = "sparkle"
+script = ExtResource("28_y4l2s")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_tyafo"]
+resource_name = "sway"
+script = ExtResource("29_kpusq")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_xclji"]
+resource_name = "uwu"
+script = ExtResource("30_x40kw")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_d638h"]
+resource_name = "wack"
+script = ExtResource("31_heb4h")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_42go5"]
+resource_name = "wfc"
+script = ExtResource("32_w7ttl")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_coreu"]
+resource_name = "woo"
+script = ExtResource("33_7241u")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[sub_resource type="RichTextEffect" id="RichTextEffect_gugvo"]
+resource_name = "www"
+script = ExtResource("34_beq18")
+metadata/rt = 5399914824208
+metadata/text = "Dialogue"
+
+[node name="HStoryBalloonFrame" type="Control" unique_id=803261779]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -61,7 +292,7 @@ grow_vertical = 2
 mouse_filter = 1
 theme = SubResource("Theme_hstory_balloon")
 
-[node name="Balloon" type="PanelContainer" parent="."]
+[node name="Balloon" type="PanelContainer" parent="." unique_id=1358721940]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(620, 150)
 layout_mode = 1
@@ -77,45 +308,45 @@ grow_horizontal = 2
 grow_vertical = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_balloon")
 
-[node name="Margin" type="MarginContainer" parent="Balloon"]
+[node name="Margin" type="MarginContainer" parent="Balloon" unique_id=977365666]
 layout_mode = 2
 theme_override_constants/margin_left = 18
 theme_override_constants/margin_top = 14
 theme_override_constants/margin_right = 18
 theme_override_constants/margin_bottom = 14
 
-[node name="VBox" type="VBoxContainer" parent="Balloon/Margin"]
+[node name="VBox" type="VBoxContainer" parent="Balloon/Margin" unique_id=354093288]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="CharacterLabel" type="RichTextLabel" parent="Balloon/Margin/VBox"]
+[node name="CharacterLabel" type="RichTextLabel" parent="Balloon/Margin/VBox" unique_id=262929092]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
+theme_override_colors/default_color = Color(1, 0.91, 0.58, 1)
 bbcode_enabled = true
+text = "Character"
 fit_content = true
 scroll_active = false
-text = "Character"
-theme_override_colors/default_color = Color(1, 0.91, 0.58, 1)
 
-[node name="DialogueLabel" parent="Balloon/Margin/VBox" instance=ExtResource("1_dialogue_label")]
+[node name="DialogueLabel" parent="Balloon/Margin/VBox" unique_id=1574713123 instance=ExtResource("1_dialogue_label")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 text = "Dialogue"
+custom_effects = [SubResource("RichTextEffect_h6nsn"), SubResource("RichTextEffect_wupwi"), SubResource("RichTextEffect_5ghpw"), SubResource("RichTextEffect_434ry"), SubResource("RichTextEffect_witsw"), SubResource("RichTextEffect_epfip"), SubResource("RichTextEffect_ilo05"), SubResource("RichTextEffect_dw4ut"), SubResource("RichTextEffect_cs4pc"), SubResource("RichTextEffect_exa2f"), SubResource("RichTextEffect_fptfj"), SubResource("RichTextEffect_i2qfo"), SubResource("RichTextEffect_4c82w"), SubResource("RichTextEffect_p171f"), SubResource("RichTextEffect_m4b5k"), SubResource("RichTextEffect_h4ahq"), SubResource("RichTextEffect_gwviu"), SubResource("RichTextEffect_tu8sn"), SubResource("RichTextEffect_ew4mt"), SubResource("RichTextEffect_m8uov"), SubResource("RichTextEffect_t6eh1"), SubResource("RichTextEffect_4t67k"), SubResource("RichTextEffect_r48l5"), SubResource("RichTextEffect_t7b5j"), SubResource("RichTextEffect_xmd7y"), SubResource("RichTextEffect_c6bxr"), SubResource("RichTextEffect_6qm4g"), SubResource("RichTextEffect_tyafo"), SubResource("RichTextEffect_xclji"), SubResource("RichTextEffect_d638h"), SubResource("RichTextEffect_42go5"), SubResource("RichTextEffect_coreu"), SubResource("RichTextEffect_gugvo")]
 
-[node name="ResponsesMenu" type="VBoxContainer" parent="Balloon/Margin/VBox" node_paths=PackedStringArray("response_template")]
+[node name="ResponsesMenu" type="VBoxContainer" parent="Balloon/Margin/VBox" unique_id=1083204095 node_paths=PackedStringArray("response_template")]
 unique_name_in_owner = true
 layout_mode = 2
 script = ExtResource("2_responses_menu")
 response_template = NodePath("ResponseTemplate")
 
-[node name="ResponseTemplate" parent="Balloon/Margin/VBox/ResponsesMenu" instance=ExtResource("3_response_button")]
+[node name="ResponseTemplate" parent="Balloon/Margin/VBox/ResponsesMenu" unique_id=860578081 instance=ExtResource("3_response_button")]
 visible = false
 
-[node name="ContinueButton" type="Button" parent="Balloon/Margin/VBox"]
+[node name="ContinueButton" type="Button" parent="Balloon/Margin/VBox" unique_id=1084562219]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
-focus_mode = 2
 text = "继续"
-

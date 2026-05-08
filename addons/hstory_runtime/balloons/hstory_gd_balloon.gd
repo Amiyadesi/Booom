@@ -1,5 +1,5 @@
 class_name HStoryGdBalloon
-extends CanvasLayer
+extends BaseBalloon
 
 @export_group("Dialogue")
 @export var dialogue_resource: DialogueResource
@@ -18,18 +18,22 @@ extends CanvasLayer
 @onready var _responses_menu: DialogueResponsesMenu = $HStoryBalloonFrame/Balloon/Margin/VBox/ResponsesMenu
 @onready var _continue_button: Button = $HStoryBalloonFrame/Balloon/Margin/VBox/ContinueButton
 
-var _temporary_game_states: Array = []
-var _current_line: DialogueLine
-var _is_waiting_for_input := false
 var _locale := ""
+
+var dialogue_line: DialogueLine:
+	get:
+		return get_current_line()
 
 
 func _ready() -> void:
+	super._ready()
 	_locale = TranslationServer.get_locale()
 	_balloon.gui_input.connect(_on_balloon_gui_input)
 	_continue_button.pressed.connect(_continue)
 	_responses_menu.response_selected.connect(_on_response_selected)
 	_responses_menu.next_action = next_action
+	dialogue_line_changed.connect(_apply_line)
+	dialogue_ended.connect(_on_dialogue_ended)
 	_hide_balloon()
 	if auto_start and dialogue_resource != null:
 		start(dialogue_resource, start_from_title)
@@ -38,18 +42,22 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_TRANSLATION_CHANGED:
 		return
-	if _locale == TranslationServer.get_locale() or _current_line == null:
+	var current_line := get_current_line()
+	if _locale == TranslationServer.get_locale() or current_line == null:
 		return
 	_locale = TranslationServer.get_locale()
 	var visible_ratio := _dialogue_label.visible_ratio
-	_current_line = await dialogue_resource.get_next_dialogue_line(_current_line.id, _temporary_game_states)
+	_current_line = await dialogue_resource.get_next_dialogue_line(current_line.id, _temporary_game_states)
 	_apply_line(_current_line)
 	if visible_ratio < 1.0:
 		_dialogue_label.skip_typing()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if will_block_other_input and _current_line != null:
+	if forward_input(event):
+		get_viewport().set_input_as_handled()
+		return
+	if will_block_other_input and get_current_line() != null:
 		get_viewport().set_input_as_handled()
 
 
@@ -63,33 +71,22 @@ func start(with_dialogue_resource: DialogueResource = null, title: String = "", 
 		return
 
 	_bind_runtime_host()
-	_temporary_game_states = [self] + extra_states
-	_current_line = await dialogue_resource.get_next_dialogue_line(start_from_title, _temporary_game_states)
-	_apply_line(_current_line)
-
-
-func next(next_id: String = "") -> void:
-	if dialogue_resource == null:
-		_hide_balloon()
-		return
-	_current_line = await dialogue_resource.get_next_dialogue_line(next_id, _temporary_game_states)
-	_apply_line(_current_line)
+	super.start(dialogue_resource, start_from_title, extra_states)
 
 
 func force_end() -> void:
-	_current_line = null
-	_temporary_game_states.clear()
+	super.force_end()
+	_clear_runtime_hints()
 	_hide_balloon()
 
 
 func _apply_line(line: DialogueLine) -> void:
-	_current_line = line
 	_is_waiting_for_input = false
 	_responses_menu.hide()
 	_continue_button.hide()
 
 	if line == null:
-		_hide_balloon()
+		_on_dialogue_ended()
 		return
 
 	_character_label.text = tr(line.character, &"dialogue") if line.character != "" else ""
@@ -106,6 +103,9 @@ func _apply_line(line: DialogueLine) -> void:
 		_dialogue_label.type_out()
 		await _dialogue_label.finished_typing
 
+	if get_current_line() != line:
+		return
+
 	if line.responses.size() > 0:
 		_responses_menu.show()
 	elif line.time != "":
@@ -113,7 +113,8 @@ func _apply_line(line: DialogueLine) -> void:
 		if seconds <= 0.0:
 			seconds = line.text.length() * 0.02
 		await get_tree().create_timer(seconds).timeout
-		next(line.next_id)
+		if get_current_line() == line:
+			next(line.next_id)
 	else:
 		_is_waiting_for_input = true
 		_continue_button.show()
@@ -121,12 +122,13 @@ func _apply_line(line: DialogueLine) -> void:
 
 
 func _continue() -> void:
-	if _current_line == null:
+	var current_line := get_current_line()
+	if current_line == null:
 		return
 	if _dialogue_label.is_typing:
 		_dialogue_label.skip_typing()
 	elif _is_waiting_for_input:
-		next(_current_line.next_id)
+		next(current_line.next_id)
 
 
 func _on_response_selected(response: DialogueResponse) -> void:
@@ -134,7 +136,8 @@ func _on_response_selected(response: DialogueResponse) -> void:
 
 
 func _on_balloon_gui_input(event: InputEvent) -> void:
-	if _current_line == null:
+	var current_line := get_current_line()
+	if current_line == null:
 		return
 	if _dialogue_label.is_typing:
 		var mouse_clicked := false
@@ -145,7 +148,7 @@ func _on_balloon_gui_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_dialogue_label.skip_typing()
 			return
-	if not _is_waiting_for_input or _current_line.responses.size() > 0:
+	if not _is_waiting_for_input or current_line.responses.size() > 0:
 		return
 	var mouse_next := false
 	if event is InputEventMouseButton:
@@ -153,7 +156,17 @@ func _on_balloon_gui_input(event: InputEvent) -> void:
 		mouse_next = mouse.button_index == MOUSE_BUTTON_LEFT and mouse.is_pressed()
 	if mouse_next or event.is_action_pressed(next_action):
 		get_viewport().set_input_as_handled()
-		next(_current_line.next_id)
+		next(current_line.next_id)
+
+
+func _on_dialogue_ended() -> void:
+	_clear_runtime_hints()
+	_hide_balloon()
+
+
+func _on_mutation_visibility_cooldown_finished() -> void:
+	if is_instance_valid(_balloon):
+		_balloon.hide()
 
 
 func _hide_balloon() -> void:
@@ -166,3 +179,9 @@ func _bind_runtime_host() -> void:
 	var runtime := get_node_or_null("/root/HStoryRuntime")
 	if runtime != null and runtime.has_method("set_dialogue_host"):
 		runtime.call("set_dialogue_host", self)
+
+
+func _clear_runtime_hints() -> void:
+	var runtime := get_node_or_null("/root/HStoryRuntime")
+	if runtime != null and runtime.has_method("clear_hints"):
+		runtime.call("clear_hints")

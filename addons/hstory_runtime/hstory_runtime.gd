@@ -37,6 +37,15 @@ func hide_hint(channel: String) -> void:
 	_ensure_overlay().call("hide_hint", channel)
 
 
+func clear_hints() -> void:
+	var target_window := _active_window
+	if target_window == null:
+		target_window = get_tree().root
+	var overlay: HStoryOverlay = _overlays_by_window.get(target_window) as HStoryOverlay
+	if is_instance_valid(overlay):
+		overlay.clear_hints()
+
+
 func popup_confirm(layout_spec: String, title: String, text: String) -> void:
 	await _ensure_overlay().call("show_popup_confirm", layout_spec, _localize(title), _localize(text))
 
@@ -49,16 +58,16 @@ func popup_confirm_or_timed(layout_spec: String, seconds: float, title: String, 
 	await _ensure_overlay().call("show_popup_confirm_or_timed", layout_spec, seconds, _localize(title), _localize(text))
 
 
-func _ensure_overlay(window: Window = null) -> Control:
+func _ensure_overlay(window: Window = null) -> HStoryOverlay:
 	var target_window := window if window != null else _active_window
 	if target_window == null:
 		target_window = get_tree().root
 
-	var overlay: Control = _overlays_by_window.get(target_window) as Control
+	var overlay: HStoryOverlay = _overlays_by_window.get(target_window) as HStoryOverlay
 	if is_instance_valid(overlay):
 		return overlay
 
-	overlay = OVERLAY_SCENE.instantiate() as Control
+	overlay = OVERLAY_SCENE.instantiate() as HStoryOverlay
 	overlay.name = "HStoryOverlay"
 	target_window.add_child(overlay)
 	_overlays_by_window[target_window] = overlay

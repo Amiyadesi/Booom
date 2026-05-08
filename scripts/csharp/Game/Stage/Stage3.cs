@@ -371,6 +371,12 @@ public partial class Stage3 : BaseStage
             return;
         }
 
+        if (node.HasMethod("set_enabled"))
+        {
+            node.Call("set_enabled", enabled);
+            return;
+        }
+
         if (node is CanvasItem canvasItem)
         {
             canvasItem.Visible = enabled;

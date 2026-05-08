@@ -3,7 +3,7 @@ story hstory_demo {
     observer "弹窗演示开始。"
     popup center+0,-40@520x180 confirm "边界确认" "这个弹窗会阻塞对白，直到玩家确认。"
     toast 3.5 top_right+0,0@360x84 "右上角提示" "这个提示不会阻塞对白。"
-    hint controls "按 Q 暂停相机。"
+    hint controls right+12,-32@420x56 "按 Q 暂停相机。"
     observer "提示显示时，对话仍然继续。"
     popup center+0,70@520x170 timed 4.0 "限时提示" "倒计时结束后对白继续。"
     observer "弹窗演示结束。"

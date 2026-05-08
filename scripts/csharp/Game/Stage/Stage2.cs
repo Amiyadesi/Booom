@@ -273,7 +273,7 @@ public partial class Stage2 : BaseStage
         }
 
         ConnectSignalIfNeeded(_bossArena, "boss_death_started", Callable.From(OnBossDeathStarted));
-        ConnectSignalIfNeeded(_bossArena, "boss_fall_started", Callable.From(OnBossFallStarted));
+        ConnectSignalIfNeeded(_bossArena, "boss_defeated", Callable.From(OnBossDefeated));
         _bossArenaSignalsConnected = true;
     }
 
@@ -282,7 +282,7 @@ public partial class Stage2 : BaseStage
         RequestStage2DialogueOnce(D03BossVictoryPride);
     }
 
-    private void OnBossFallStarted()
+    private void OnBossDefeated()
     {
         RequestStage2DialogueOnce(T09BossFall);
     }

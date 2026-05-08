@@ -91,8 +91,27 @@ func _test_runtime_overlay_contract(failures: Array[String]) -> void:
 	if overlay != null:
 		_expect(overlay.has_method("show_toast"), failures, "HStoryOverlay should expose show_toast.")
 		_expect(overlay.has_method("show_hint"), failures, "HStoryOverlay should expose show_hint.")
+		_expect(overlay.has_method("clear_hints"), failures, "HStoryOverlay should expose clear_hints so dialogue-owned hints close with their balloon.")
 		_expect(overlay.has_method("show_popup_confirm"), failures, "HStoryOverlay should expose show_popup_confirm.")
 		_expect(overlay.has_method("apply_canvas_layout_spec"), failures, "HStoryOverlay should expose reusable canvas-space layout specs for popup and breadcrumb templates.")
+		_expect(overlay is CanvasLayer, failures, "HStoryOverlay should be a CanvasLayer so popups render above dialogue balloons.")
+		var overlay_layer: int = overlay.layer if overlay is CanvasLayer else 0
+		_expect(overlay_layer > 100, failures, "HStoryOverlay layer should be higher than HStory balloon CanvasLayer layer 100.")
+
+	runtime.hide_hint("controls")
+	await process_frame
+	runtime.hint("sized", "自定义位置提示。", "show", "center+10,-20@420x60")
+	await process_frame
+	if overlay != null:
+		var sized_hint := overlay.get_node_or_null("%HintFeed/HStoryHintLabel") as Control
+		_expect(sized_hint != null, failures, "HStoryRuntime.hint should create hint labels in the overlay hint feed.")
+		if sized_hint != null:
+			_expect(sized_hint.custom_minimum_size == Vector2(420, 60), failures, "HStoryRuntime.hint should accept explicit layout sizes.")
+			_expect(sized_hint.size == Vector2(420, 60), failures, "HStoryRuntime.hint should apply explicit hint sizes to the Control.")
+		if runtime.has_method("clear_hints"):
+			runtime.call("clear_hints")
+			await process_frame
+			_expect(overlay.get_node_or_null("%HintFeed/HStoryHintLabel") == null, failures, "HStoryRuntime.clear_hints should remove active hint labels.")
 	runtime.queue_free()
 
 
@@ -117,6 +136,7 @@ func _test_demo_scene_contract(failures: Array[String]) -> void:
 		root.add_child(gd_balloon)
 		await process_frame
 		_expect(gd_balloon.has_method("start"), failures, "HStory GDScript balloon should expose the ModularBalloon start API.")
+		_expect(gd_balloon is BaseBalloon, failures, "HStory GDScript balloon should integrate with the modular BaseBalloon mutation lifecycle.")
 		gd_balloon.queue_free()
 
 	var cs_balloon_scene := load(CS_BALLOON_SCENE) as PackedScene
@@ -146,9 +166,15 @@ func _test_demo_scene_contract(failures: Array[String]) -> void:
 	_expect(demo.get_node_or_null("DemoWindow/DemoRoot/Toolbar/ReplayButton") != null, failures, "HStory demo should expose a replay button.")
 	_expect(str(demo.get("dialogue_title")) == "popup_demo", failures, "HStory demo should start from popup_demo.")
 	var demo_source := _read_text("res://scenes/Dev/hstory_demo.gd")
+	var gd_balloon_source := _read_text(GD_BALLOON_SCRIPT)
+	var cs_balloon_source := _read_text(CS_BALLOON_SCRIPT)
+	_expect(gd_balloon_source.contains("extends BaseBalloon"), failures, "HStory GDScript balloon should inherit the modular BaseBalloon lifecycle instead of duplicating dialogue flow.")
+	_expect(gd_balloon_source.contains("_on_mutation_visibility_cooldown_finished"), failures, "HStory GDScript balloon should hide during blocking DialogueManager mutations.")
 	_expect(demo_source.contains('call("start_demo"'), failures, "HStory demo should call the C# balloon's exported no-argument start wrapper instead of a non-exported async entrypoint.")
 	_expect(demo_source.contains("TranslationServer.set_locale"), failures, "HStory demo should include a language switch path.")
 	_expect(demo_source.contains("dialogue_hstory_demo.csv"), failures, "HStory demo should load the generated CSV so the language switch works without hand-authored translation resources.")
+	_expect(cs_balloon_source.contains("DialogueManager.Mutated"), failures, "HStory C# balloon should hide during blocking DialogueManager mutations.")
+	_expect(cs_balloon_source.contains("clear_hints"), failures, "HStory C# balloon should clear runtime hints when the balloon ends.")
 	demo.queue_free()
 
 

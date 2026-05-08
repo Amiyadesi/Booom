@@ -1,5 +1,5 @@
 class_name HStoryOverlay
-extends Control
+extends CanvasLayer
 
 signal popup_closed
 
@@ -62,6 +62,13 @@ func hide_hint(channel: String) -> void:
 	_hints.erase(channel)
 
 
+func clear_hints() -> void:
+	for item in _hints.values():
+		if is_instance_valid(item):
+			item.queue_free()
+	_hints.clear()
+
+
 func show_popup_confirm(layout_spec: String, title: String, text: String) -> void:
 	await _show_popup(layout_spec, title, text, 0.0, true)
 
@@ -83,7 +90,7 @@ func apply_canvas_layout_spec(target: Control, layout_spec: String, stack_index:
 	target.custom_minimum_size = size
 	target.size = size
 
-	var viewport_size := get_viewport_rect().size
+	var viewport_size := get_viewport().get_visible_rect().size
 	var anchor: String = parsed["anchor"]
 	var position := _anchor_to_position(anchor, viewport_size, size) + offset
 	target.position = position

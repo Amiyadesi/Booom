@@ -4,7 +4,7 @@
 
 ## 当前目标
 
-Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段横向追逐、Boss 坠落演出、击败后返回 `stage2_end` 的传送门和 Stage3 出口已接入。Stage3 现在回收到 Stage1 式 TileMap 关卡外壳内的“正常推进后以时空压缩收尾”短关卡：窗口对齐、窗口计算器、最终压缩综合段、压缩中激光顺序传送平台、解除机关和 Stage4Door；Stage3 不再解锁 F，也不再写 `window_expand_unlocked`。Stage4 / FinalBoss 现在也使用根 `TileLayer` 承载 Boss 房间地形和背景，开场触发器解锁 F，播放一次 `stage4_t02_window_expand_unlock` 后进入 C# 三阶段机制 Boss：Phase1 四角点位弹幕/激光/受伤瞬移，Phase2 串行缩窗/引力节奏 + F 键反制清压，Phase3 相机解绑后拖窗口追 Boss；击败后显示胜利信标和 `VictoryDoor`，通往只含结局触发、THE END、返回主菜单的最简 Stage5 房间。2026-05-07 normal-version polish 已完成一轮小改并修正方向：Stage2 追逐/返回反馈、FinalBoss 静止可输出 cue、Stage5 结尾面板轻反馈保留；显性机制说明牌已撤回，后续机制教学优先用 authored demo、场景演出和澄息对白。2026-05-08 增加了固定 authored `ObservationAnchor` / `ProjectedObservationField` / 环境 `ObservationBlindZone`：Stage2 在激光解锁后用一个锚点演示局部观测亮起，Stage3 在计算器后、最终压缩前加入一小段“环境盲区 + 投射观测岛”桥段；玩家仍不能自由摆放观测区或制造盲区，Boss 也不作为锚点。
+Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段横向追逐、Phase3 Q 暂停卡 Boss / 冲击波封印暂停循环、Boss 原地爆炸、击败后上方传送门返回 Boss 房间和 Stage3 出口已接入。Stage3 现在回收到 Stage1 式 TileMap 关卡外壳内的“正常推进后以时空压缩收尾”短关卡：窗口对齐、窗口计算器、投射观测桥、最终压缩综合段、压缩中激光顺序传送平台、解除机关和 Stage4Door；Stage3 不再解锁 F，也不再写 `window_expand_unlocked`，场景内不再使用 `StaticBody2D` 灰盒机关门。Stage4 / FinalBoss 现在也使用根 `TileLayer` 承载 Boss 房间地形和背景，开场触发器解锁 F，播放一次 `stage4_t02_window_expand_unlock` 后进入 C# 三阶段机制 Boss：Phase1 四角点位弹幕/激光/受伤瞬移，Phase2 串行缩窗/引力节奏 + F 键反制清压，Phase3 相机解绑后拖窗口追 Boss；击败后显示胜利信标和 `VictoryDoor`，通往只含结局触发、THE END、返回主菜单的最简 Stage5 房间。2026-05-07 normal-version polish 已完成一轮小改并修正方向：Stage2 追逐/返回反馈、FinalBoss 静止可输出 cue、Stage5 结尾面板轻反馈保留；显性机制说明牌已撤回，后续机制教学优先用 authored demo、场景演出和澄息对白。2026-05-08 增加了固定 authored `ObservationAnchor` / `ProjectedObservationField` / 环境 `ObservationBlindZone`：Stage2 在激光解锁后用一个锚点演示局部观测亮起，Stage3 在计算器后、最终压缩前加入一小段“环境盲区 + 投射观测岛”桥段；玩家仍不能自由摆放观测区或制造盲区，Boss 也不作为锚点。
 
 ---
 
@@ -47,7 +47,7 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 	- **Phase2**：视口边缘游荡，4-6 秒一轮预警，连续两次穿窗冲刺，每次后 1.5 秒硬直。
 	- **Phase3**：改为横向追逐。进入三阶段时由 BossArena 闪白、把玩家/Boss 传送到 authored 起点，平台从左向右回收生成，相机跟随 Boss；三阶段 Q 键冷却按 3 秒处理。
 	- **护卫保留**：三阶段继续召唤护卫，但 `BossMinion` 改为 Boss 左侧纵向布阵，配合横向追逐的 Boss 右 / 玩家左站位，不再从 Boss 下方错位生成。
-	- **死亡演出**：Boss 先塌缩，再由 BossArena 接管实体下坠，留下彩色 `BossFallTrail`，出口门随后开启。
+	- **死亡演出**：Boss 先塌缩，再由 BossArena 在原地播放爆炸，爆炸点上方生成 `Phase3ReturnPortal`，返回 Boss 房间后再开启常规 Stage3 出口。
 - **Final Boss 三阶段机制 Boss（2026-05-06）**：
 	- `FinalBoss.cs` 是当前权威实现，旧 `scenes/EntityOrgan/FinalBoss/States/*.gd` 占位脚本已删除，后续不要恢复旧 GDScript HSM。
 	- Stage4 开场的 `BossStartTrigger` 先调用 `PlayerComponent.unlock_window_expand()`，通过既有 `PlayerModule.custom["window_expand_unlocked"]` 持久化；新解锁时播放 `stage4_t02_window_expand_unlock`，对白结束后调用统一 `StartFinalBoss()`，已解锁 / 已看对白时直接启动 Boss。
@@ -97,14 +97,14 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 - 维护规则：后续若要继续扩展观测机制，优先增加 authored anchor/盲区组合和演出反馈；不要先加自由放置 UI、资源槽、存档或 Boss anchor。若场景不清楚，改动画、光效、机关反应或短对白，不加长 HUD 说明牌。
 
 ### 8. Stage2 质感雏形（2026-05-04）
-- `scenes/Game/Stage/stage2.tscn` 已扩为固定节点关卡：入口平台、眼睛平台+危险点、激光解锁、浮空隧道、晶体谜题、Boss 入口、Boss 房间、坠落滑道出口。
+- `scenes/Game/Stage/stage2.tscn` 已扩为固定节点关卡：入口平台、眼睛平台+危险点、激光解锁、浮空隧道、晶体谜题、Boss 入口、Boss 房间、Phase3 上方追逐回路和常规 Stage3 出口。
 - 底部新增可见 `LaserDeathZone`，用发光线和火花表达“跳空隙失败即死”，不再靠隐形坑。
 - 新增 `LaserUnlockPickup`：收集后调用 `PlayerComponent.unlock_laser()`，写入 `PlayerModule.custom["laser_unlocked"]`，播放 `laser_unlock` 音效，并通过 `dialogue_title = "stage2_t02_laser_memory"` 请求 Stage2 激光记忆对白；`Stage2.cs` 不再重复请求同一段对白。
 - `PlayerComponent` 新增 `can_laser` 门槛；未解锁时右键不会出光束。
 - 新增 `PolygonCrystal`：挂 `MainViewportVisibility2D`，只有 `PARTIAL` 时接受伤害；近战立即破坏，玩家激光持续照射 1.5 秒破坏，`FULL/NONE` 只给无效反馈。
 - Stage2 普通谜题眼睛平台继续使用 `EyeTeleportPoint`；Boss Phase3 专用 `BossChaseEyePlatform` 不依赖点位，由 `Phase3ChasePlatformSpawner` 在 Boss 房间 x 范围内回收生成。
-- `Stage2BossArena` 负责三阶段场地扩展、横向追逐平台启动、三阶段临时复活点、Boss 坠落演出和击败后的 `Phase3ReturnPortal`；传送门把玩家送回 Stage2 的 `stage2_end`，再由常规门进入 Stage3。Boss 脚本只发信号，不直接操作场地。
-- `stage3.tscn` / `Stage3.cs` 已回收到 Stage3 压缩收尾短关卡：Stage2 出口可加载，Stage3 入口门可返回 `stage2_end`，流程为窗口对齐、窗口计算器、`FinalCompression` 最终压缩综合段、压缩中激光顺序传送平台、解除机关和 Stage4Door。场景结构按 Stage1 风格整理为根 `TileLayer` + `Mechanism`：`TileLayer/TileMapLayer` 承载碰撞地形，`TileLayer/BgLayer` 和 `BgLayer2` 只做非碰撞背景；门、检查点、对白触发器、Puzzle3、Puzzle4、FinalCompression 和 KeyPrompts 都在 `Mechanism`。Stage3 不包含 `AbilityUnlockZone`，不调用 `unlock_window_expand()`，不写 `window_expand_unlocked`；最终压缩只用 `begin_temporary_edges/end_temporary_edges` 临时边界，并在解除机关、玩家死亡或 stage exit 时恢复，同时停止 keyed loop。窗口对齐、计算器和压缩反馈保留短音效 / vignette，计算器临时边界仍不污染永久 LevelModule 状态。
+- `Stage2BossArena` 负责三阶段场地扩展、横向追逐平台启动、三阶段临时复活点、Boss 原地爆炸和击败后的 `Phase3ReturnPortal`；传送门把玩家送回 Stage2 Boss 房间的 authored `ReturnPoint`，再由常规 `stage2_end` 门进入 Stage3。Boss 脚本只发信号，不直接操作场地。
+- `stage3.tscn` / `Stage3.cs` 已回收到 Stage3 压缩收尾短关卡：Stage2 出口可加载，Stage3 入口门可返回 `stage2_end`，流程为窗口对齐、窗口计算器、投射观测桥、`FinalCompression` 最终压缩综合段、压缩中激光顺序传送平台、解除机关和 Stage4Door。场景结构按 Stage1 风格整理为根 `TileLayer` + `Mechanism`：`TileLayer/TileMapLayer` 承载碰撞地形，`TileLayer/BgLayer` 和 `BgLayer2` 只做非碰撞背景；门、检查点、对白触发器、Puzzle3、Puzzle4、ProjectedObservationBridge 和 FinalCompression 都在 `Mechanism`。Stage3 不包含 `AbilityUnlockZone`，不调用 `unlock_window_expand()`，不写 `window_expand_unlocked`，也不再保留 `KeyPrompts` 或 Stage3 场景内 `StaticBody2D` 机关；窗口对齐 / 计算器门使用 reusable `stage3_mechanism_gate.tscn`。最终压缩只用 `begin_temporary_edges/end_temporary_edges` 临时边界，并在解除机关、玩家死亡或 stage exit 时恢复，同时停止 keyed loop。窗口对齐、计算器和压缩反馈保留短音效 / vignette，计算器临时边界仍不污染永久 LevelModule 状态。
 
 ---
 
@@ -125,7 +125,7 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 
 ## 需要继续完成
 
-1. **Stage2 实机调参**：走完整段，重点看浮空平台间距、底部激光危险层可读性、激光解锁提示是否读得完、晶体 PARTIAL 输出窗口、Boss Phase3 loop cue 是否过频、坠落滑道速度和 return portal 是否自然。
+1. **Stage2 实机调参**：走完整段，重点看浮空平台间距、底部激光危险层可读性、激光解锁提示是否读得完、晶体 PARTIAL 输出窗口、Boss Phase3 loop cue 是否过频、Q 暂停卡 Boss / 冲击波封印循环是否可读，以及原地爆炸后的上方 return portal 是否自然。
 2. **Stage1 情感曲线串联**：继续把“成长→恐惧→勇气→信任”的弧线和正式谜题/对话摆放完整。
 3. **窗口状态保存**：继续完善 `LevelModule` 对子窗口位置/尺寸的永久记忆。
 4. **FinalBoss 实机调参**：检查 Stage4 开场 F 解锁是否自然引爆 Boss，Phase1 四角点位和受伤瞬移是否可读，Phase2 缩窗/引力/F 键反制是否压迫但不乱，Phase3 窗口拖动追 Boss 是否能在观测值耗尽前形成清晰目标，Still cue 是否能被玩家理解成“现在可以输出”。
@@ -143,6 +143,14 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 ---
 
 ## 验证记录
+
+2026-05-08 Stage2 Boss / Stage3 机关重排修复：
+- Stage2：Boss Phase3 现在会在 Q 暂停卡住时发出 stuck 信号，超时后冲击波恢复相机并封印暂停；Phase3 开墙包含 Ceiling / LeftWall / RightWall。Boss 击败后不再执行坠落滑道，改为原地爆炸、清理小兵、在爆炸点上方生成 `Phase3ReturnPortal`，传送回 Stage2 Boss 房间 `ReturnPoint` 后再开放常规 Stage3 出口。
+- Stage3：删除 `KeyPrompts` 和场景内所有 `StaticBody2D` 机关；窗口对齐门 / 计算器门改为 reusable `stage3_mechanism_gate.tscn`，遮挡块改为 `AnimatableBody2D` 碰撞根。机关节奏重排为窗口对齐约 `x=1580`、计算器约 `x=2520`、投射观测桥约 `x=3340..3620`、最终压缩约 `x=3520..4120`、Stage4Door `x=4240`。
+- `dotnet build Human.csproj`：通过，31 个既有 addons nullable / unused warning，0 error。
+- Godot headless OK marker：`STAGE2_BOSS_ARENA_CONTRACT_OK`、`STAGE2_FLOW_CONTRACT_OK`、`STAGE2_DIALOGUE_TRIGGERS_CONTRACT_OK`、`PHASE3_CHASE_LOOP_CONTRACT_OK`、`STAGE3_FINAL_COMPRESSION_CONTRACT_OK`、`WINDOW_PUZZLE_COMPONENTS_RUNTIME_OK`、`STAGE3_TILEMAP_VISUAL_CONTRACT_OK`、`FULL_STORY_ROUTE_CONTRACT_OK`、`STAGE4_FINAL_BOSS_CONTRACT_OK`。
+- 退出码备注：`test_stage2_flow_contract.gd`、`test_stage2_dialogue_triggers_contract.gd`、`test_phase3_chase_loop_contract.gd`、`test_stage3_tilemap_visual_contract.gd` 仍在 OK marker 后出现既有 C# dispose / ObjectDB/resource cleanup 噪声导致非零退出；本轮无 assertion failure。
+- 剩余风险：尚未替代完整人工实机试玩；Stage2 冲击波封印节奏、Boss 爆炸后传送门是否足够显眼、Stage3 新间距和门视觉是否自然，需要路线手测调参。
 
 2026-05-08 Observation Anchor / 投射观测桥段：
 - 计划/交接：新增 `docs/observation-anchor-plan-2026-05-07.md`，记录固定 authored anchor、环境盲区、拒绝自由放置/玩家造盲区/Boss anchor/长工具提示的原因，以及 Stage2/Stage3 placement 的尺寸计算。

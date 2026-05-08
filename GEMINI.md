@@ -45,12 +45,12 @@ This is a meta-narrative platformer developed in Godot 4.6 (Forward Plus). The c
     - Stage2 laser memory dialogue is owned by `LaserUnlockPickup.dialogue_title = "stage2_t02_laser_memory"`; `Stage2.cs` must not request that dialogue a second time.
     - `PolygonCrystal` only accepts melee or sustained player laser damage while `MainViewportVisibility2D` is `PARTIAL`.
     - Boss Phase3 is a horizontal chase: `Stage2Phase3ChaseCoordinator` flashes, teleports the player left and Boss right to authored start markers, makes the camera follow the Boss, and runs `Phase3ChasePlatformSpawner`/`BossChaseEyePlatform` from left to right without `EyeTeleportPoint`.
-    - Boss defeat is handled by `Stage2BossArena`: the Boss collapses, falls, leaves `BossFallTrail`, returns camera control to the player, and reveals `Phase3ReturnPortal` back to Stage2 `stage2_end` before the normal Stage3 exit.
+    - Boss defeat is handled by `Stage2BossArena`: the Boss collapses, explodes in place, reveals `Phase3ReturnPortal` above the explosion point, returns the player to the authored Stage2 boss-room `ReturnPoint`, then enables the normal Stage3 exit.
 - **Stage3 Systems (2026-05-06):**
     - `stage3.tscn` / `Stage3.cs` are a short mechanic-progression level that now routes normally through window alignment, window calculator, and a final compression section before `Stage4Door`.
     - Stage3 follows the Stage1-style authored scene shell: root `TileLayer` owns collision terrain plus non-collision `BgLayer` / `BgLayer2`, while `Mechanism` owns doors, checkpoints, dialogue triggers, puzzle containers, `FinalCompression`, and hidden short prompts. Do not reintroduce terrain StaticBody/Polygon greybox nodes.
     - Stage3 no longer owns the F-key window expansion unlock and must not write `PlayerModule.custom["window_expand_unlocked"]` or a stage-local unlock flag. The final compression section uses `WindowBoundsManager.begin_temporary_edges/end_temporary_edges` for temporary pressure only.
-    - Stage3 final compression embeds the laser-sequenced eye platform inside the pressure route and must restore temporary edges plus the `AudioCues` keyed loop on release switch, player death, and stage exit. KeyPrompts, one-shot feedback cues, and window vignette pulses are intentionally short teaching aids, not long exposition.
+    - Stage3 final compression embeds the laser-sequenced eye platform inside the pressure route and must restore temporary edges plus the `AudioCues` keyed loop on release switch, player death, and stage exit. Stage3 has no KeyPrompts; one-shot feedback cues and window vignette pulses stay short and non-expository.
     - Laser hits on eye platforms always request a sequential teleport/recycle; do not reintroduce laser stasis/fixed-platform behavior.
     - The Stage3 return door targets Stage2 `stage2_end`; the Stage3 end door is `Stage4Door` (`stage3_end -> stage4_enter`).
 - **Stage4 / Final Boss Systems (2026-05-06):**

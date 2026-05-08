@@ -77,7 +77,7 @@
 - Stage2 激光能力默认锁定，拾取 `LaserUnlockPickup` 后写入 `PlayerModule.custom["laser_unlocked"]`；右键激光逻辑由 `PlayerComponent.can_laser` 门槛控制。
 - F 键窗口扩展能力属于 Stage4 开场：`Stage4.cs` 的 `BossStartTrigger` 先直接调用 `PlayerComponent.unlock_window_expand()`，通过既有 `PlayerModule.custom["window_expand_unlocked"]` 持久化；若解锁对白已看过或能力已存在，则直接启动 Boss。Stage3 不写 `window_expand_unlocked`，只在最终压缩段用 `WindowBoundsManager.begin_temporary_edges/end_temporary_edges` 做可恢复压力，并必须在解除机关、玩家死亡或 stage exit 时结束临时边界和 keyed loop。
 - Stage2 对话合同允许机制事件自己触发对白：激光拾取使用 `LaserUnlockPickup.dialogue_title = "stage2_t02_laser_memory"`，不再要求额外信号型 marker 节点或全局 `[#interactive]`。
-- Stage2/Stage3 普通眼睛平台谜题仍使用 `EyeTeleportPoint`；激光命中普通眼睛平台时会顺序传送到下一个可用点，不再有“激光固定/定格”模式。Stage3 的激光顺序传送平台嵌在 `FinalCompression` 内，用来穿过最终压缩压力，不再是独立关卡段。Boss 三阶段横向追逐专用平台独立于点位系统，被激光命中时由 `Phase3ChasePlatformSpawner` 回收生成到下一段，从左向右追逐。击败后 `Phase3ReturnPortal` 返回 Stage2 的 `stage2_end`。
+- Stage2/Stage3 普通眼睛平台谜题仍使用 `EyeTeleportPoint`；激光命中普通眼睛平台时会顺序传送到下一个可用点，不再有“激光固定/定格”模式。Stage3 的激光顺序传送平台嵌在 `FinalCompression` 内，用来穿过最终压缩压力，不再是独立关卡段。Boss 三阶段横向追逐专用平台独立于点位系统，被激光命中时由 `Phase3ChasePlatformSpawner` 回收生成到下一段，从左向右追逐。击败后 `Phase3ReturnPortal` 在 Boss 爆炸点上方生成，返回 Stage2 Boss 房间的 authored `ReturnPoint`，再由常规 `stage2_end` 门进入 Stage3。
 - Polygon Boss 受击规则继续只认 `MainViewportPolygonVisibility2D.VisibilityState.PARTIAL`，不要改 `MainViewportVisibility` 判定本身。
 - 玩家生命只由观测值驱动：玩家场景不挂 `HealthComponent` / 摔落伤害组件，普通受击扣观测值，秒杀清空观测值后进入死亡流程。
 - 音频循环只由 `AudioCues.StartLoop/StopLoop` 控制，禁止用导入规则里的 loop flag 作为循环来源；激光持续音、相机暂停音、ambient/drone 都走 keyed loop，重复启动不得叠播放器。

@@ -7,7 +7,6 @@ const STAGE3_SCENE := "res://scenes/Game/Stage/stage3.tscn"
 const STAGE3_SCRIPT := "res://scripts/csharp/Game/Stage/Stage3.cs"
 const ARENA_SCENE := "res://scenes/Game/Stage/Stage2BossArena.tscn"
 const LASER_DEATH_ZONE_SCRIPT := "res://scenes/StageOrgan/Obstacles/laser_death_zone.gd"
-const FALL_TRAIL_SCENE := "res://scenes/VfxOrgan/boss_fall_trail.tscn"
 const OBSERVATION_ANCHOR_SCENE := "res://scenes/StageOrgan/Interactables/observation_anchor.tscn"
 const PROJECTED_OBSERVATION_FIELD_SCENE := "res://scenes/StageOrgan/Interactables/projected_observation_field.tscn"
 
@@ -35,7 +34,6 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(ResourceLoader.exists(STAGE3_SCENE), failures, "Minimal Stage3 scene should exist so Stage2 exit can load it.")
 	_expect(ResourceLoader.exists(STAGE3_SCRIPT), failures, "Minimal Stage3 script should exist.")
 	_expect(ResourceLoader.exists(LASER_DEATH_ZONE_SCRIPT), failures, "Laser death zone script should exist.")
-	_expect(ResourceLoader.exists(FALL_TRAIL_SCENE), failures, "Boss fall trail scene should exist.")
 	_expect(ResourceLoader.exists(OBSERVATION_ANCHOR_SCENE), failures, "Observation anchor scene should exist for the Stage2 laser-memory follow-up.")
 	_expect(ResourceLoader.exists(PROJECTED_OBSERVATION_FIELD_SCENE), failures, "Projected observation field scene should exist for authored anchor fields.")
 
@@ -118,7 +116,7 @@ func _test_boss_arena_scene_contract(failures: Array[String]) -> void:
 	var arena := packed.instantiate()
 
 	_expect(arena.get_node_or_null("Phase3ChasePlatformSpawner") != null, failures, "Boss arena should include the Phase3 chase platform spawner.")
-	_expect(arena.get_node_or_null("BossFallTrail") != null, failures, "Boss arena should include the boss fall trail.")
+	_expect(arena.get_node_or_null("BossFallTrail") == null, failures, "Boss arena should remove the old BossFallTrail fall sequence.")
 	_expect(arena.get_node_or_null("ExitDoor") != null, failures, "Boss arena should include an ExitDoor.")
 	var exit_door := arena.get_node_or_null("ExitDoor")
 	_expect(exit_door != null and int(exit_door.get("target_stage_id")) == 3, failures, "Boss arena exit should lead to Stage3.")

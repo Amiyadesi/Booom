@@ -158,6 +158,9 @@ class Parser {
 
   private parseHint(first: Token): HintStatement {
     const channel = this.expect("identifier", "Expected hint channel.").value;
+    const layout = this.peek("string")
+      ? "right"
+      : this.parseLayoutSpecUntilString("right");
     const textToken = this.expect("string", "Expected hint text.");
     let mode = "show";
     if (this.peek("identifier") && this.current().range.start.line === textToken.range.end.line) {
@@ -166,6 +169,7 @@ class Parser {
     return {
       kind: "hint",
       channel,
+      layout,
       text: textToken.value,
       mode,
       range: rangeFrom(first.range.start, this.previous().range.end),

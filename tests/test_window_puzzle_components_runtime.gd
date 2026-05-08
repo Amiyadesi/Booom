@@ -4,6 +4,7 @@ extends SceneTree
 func _init() -> void:
 	var failures: Array[String] = []
 	await _test_visual_block_visibility(failures)
+	await _test_stage3_gate_runtime(failures)
 	await _test_window_align_target(failures)
 	await _test_window_calculator_edges(failures)
 	await process_frame
@@ -46,6 +47,26 @@ func _test_visual_block_visibility(failures: Array[String]) -> void:
 	_expect(not visual.visible and shape.disabled, failures, "VisualBlock2D should support FULL-hidden blocks for alignment puzzles.")
 
 	block.queue_free()
+
+
+func _test_stage3_gate_runtime(failures: Array[String]) -> void:
+	var gate := Stage3MechanismGate.new()
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	gate.name = "Stage3MechanismGate"
+	gate.add_child(shape)
+	root.add_child(gate)
+	await process_frame
+
+	_expect(gate.visible and not shape.disabled and gate.is_closed(), failures, "Stage3MechanismGate should start as a visible closed authored door.")
+	gate.open()
+	await process_frame
+	_expect(not gate.visible and shape.disabled and not gate.is_closed(), failures, "Stage3MechanismGate.open should hide and disable collision.")
+	gate.close()
+	await process_frame
+	_expect(gate.visible and not shape.disabled and gate.is_closed(), failures, "Stage3MechanismGate.close should restore collision and visibility.")
+
+	gate.queue_free()
 
 
 func _test_window_align_target(failures: Array[String]) -> void:

@@ -80,6 +80,17 @@ public partial class VisualBlock2D : Node2D
 
     private static void SetCollisionEnabledRecursive(Node node, bool enabled)
     {
+        if (node.HasMethod("set_enabled"))
+        {
+            node.Call("set_enabled", enabled);
+            return;
+        }
+        if (node.HasMethod("set_closed"))
+        {
+            node.Call("set_closed", enabled);
+            return;
+        }
+
         if (node is CollisionShape2D shape)
         {
             shape.Disabled = !enabled;

@@ -75,6 +75,7 @@ export interface ToastStatement extends BaseStatement {
 export interface HintStatement extends BaseStatement {
   kind: "hint";
   channel: string;
+  layout: string;
   text: string;
   mode: string;
 }

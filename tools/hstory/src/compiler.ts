@@ -126,7 +126,7 @@ function compileStatement(
       lineCounters.hint += 1;
       const textKey = getUiKey(parsed.story.name, title.name, "hint", lineCounters.hint, "text");
       manifestEntries.push(manifestForUi(parsed, title, statement, lineCounters.hint, textKey, statement.text, "hint.text"));
-      return [`do! HStoryRuntime.hint(${quote(statement.channel)}, ${quote(textKey)}, ${quote(statement.mode)})`];
+      return [`do! HStoryRuntime.hint(${quote(statement.channel)}, ${quote(textKey)}, ${quote(statement.mode)}, ${quote(statement.layout)})`];
     }
     case "hide_hint":
       return [`do! HStoryRuntime.hide_hint(${quote(statement.channel)})`];

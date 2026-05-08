@@ -459,6 +459,7 @@ func _defeat() -> void:
 	if _defeated:
 		return
 	_defeated = true
+	clear_phase3_chase_minions()
 	boss_death_started.emit()
 	_death_animating = true
 	_death_jitter_power = 1.0
@@ -526,11 +527,7 @@ func _update_death_animation(delta: float) -> void:
 func _finish_death_sequence() -> void:
 	_death_animating = false
 	boss_defeated.emit()
-	# The arena owns the physical fall and final camera handoff.
-
-
-func finish_fall_cleanup() -> void:
-	queue_free()
+	# The arena owns the final explosion, portal, and camera handoff.
 #endregion
 
 #region 阶段移动
@@ -762,6 +759,13 @@ func reset_phase3_chase_minions() -> void:
 	if current_state != null and current_state.has_method("reset_minions_for_chase_loop"):
 		current_state.call("reset_minions_for_chase_loop")
 
+func clear_phase3_chase_minions() -> void:
+	if state_machine == null:
+		return
+	var current_state: BossBaseState = state_machine.current_state
+	if current_state != null and current_state.has_method("clear_minions_for_boss_death"):
+		current_state.call("clear_minions_for_boss_death")
+
 func _update_phase_3_escape_motion(delta: float, move_scale: float = 1.0) -> void:
 	if not _phase3_started:
 		_begin_phase3_escape()
@@ -769,6 +773,10 @@ func _update_phase_3_escape_motion(delta: float, move_scale: float = 1.0) -> voi
 
 	var camera_paused := _is_camera_process_paused()
 	if camera_paused and _phase3_elapsed >= phase3_stuck_grace_seconds and _phase3_pause_break_cooldown <= 0.0:
+		_phase3_stuck = true
+		if not _phase3_stuck_signal_sent:
+			_phase3_stuck_signal_sent = true
+			phase3_boss_stuck_at_camera_border.emit(global_position)
 		_phase3_stuck_timer += delta
 		if _phase3_stuck_timer >= phase3_camera_lock_break_seconds:
 			_break_camera_pause_lock_with_shockwave()

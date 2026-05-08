@@ -9,6 +9,11 @@ const PLAYER_SCENE := "res://scenes/EntityOrgan/Player/player_component.tscn"
 const VISUAL_BLOCK_SOURCE := "res://scripts/csharp/StageOrgan/Visibility/VisualBlock2D.cs"
 const WINDOW_ALIGN_SOURCE := "res://scripts/csharp/StageOrgan/Interactables/WindowAlignTarget.cs"
 const WINDOW_CALCULATOR_SOURCE := "res://scripts/csharp/StageOrgan/Interactables/WindowCalculator.cs"
+const STAGE3_GATE_SOURCE := "res://scripts/csharp/StageOrgan/Interactables/Stage3MechanismGate.cs"
+const STAGE3_GATE_SCENE := "res://scenes/StageOrgan/Interactables/stage3_mechanism_gate.tscn"
+const CAMERA_VIEWPORT_SIZE := Vector2(1280, 720)
+const STAGE3_CAMERA_ZOOM := Vector2(2, 2)
+const PHANTOM_CAMERA_SIMPLE_FOLLOW := 2
 
 const STAGE3_TITLES := [
 	"stage3_t01_arrival",
@@ -108,6 +113,8 @@ func _test_stage3_scene_contract(failures: Array[String]) -> void:
 	_expect(ResourceLoader.exists(VISUAL_BLOCK_SOURCE), failures, "VisualBlock2D source should exist for Stage3 visibility block puzzle.")
 	_expect(ResourceLoader.exists(WINDOW_ALIGN_SOURCE), failures, "WindowAlignTarget source should exist for Stage3 alignment puzzle.")
 	_expect(ResourceLoader.exists(WINDOW_CALCULATOR_SOURCE), failures, "WindowCalculator source should exist for Stage3 calculator puzzle.")
+	_expect(ResourceLoader.exists(STAGE3_GATE_SOURCE) and ResourceLoader.exists(STAGE3_GATE_SCENE), failures, "Stage3 should use an authored tscn mechanism gate instead of TileMap/StaticBody gates.")
+	_expect(not source.contains("StaticBody2D"), failures, "Stage3 scene should not contain StaticBody2D greybox mechanisms.")
 
 	var packed := load(STAGE3_SCENE) as PackedScene
 	_expect(packed != null, failures, "stage3.tscn should load.")
@@ -116,6 +123,7 @@ func _test_stage3_scene_contract(failures: Array[String]) -> void:
 
 	var stage := packed.instantiate()
 	_expect(stage.get("dialogue_resource") != null, failures, "Stage3 root should expose stage3.dialogue as dialogue_resource.")
+	_test_stage3_camera_contract(stage, failures)
 
 	var return_door := stage.get_node_or_null("Mechanism/Door")
 	_expect(return_door != null, failures, "Stage3 should keep the stage3_enter return door.")
@@ -156,7 +164,7 @@ func _test_stage3_scene_contract(failures: Array[String]) -> void:
 	_expect(stage.get_node_or_null("Puzzle2_LaserSequence") == null, failures, "Laser sequence should not remain a standalone Stage3 puzzle container.")
 
 	var prompts := stage.get_node_or_null("Mechanism/KeyPrompts") as CanvasItem
-	_expect(prompts == null or not prompts.visible, failures, "Stage3 should not show permanent on-scene mechanic prompt labels.")
+	_expect(prompts == null, failures, "Stage3 should delete permanent on-scene mechanic prompt labels.")
 	for forbidden_text in ["F：扩展窗口", "用 F 撑回去", "压缩开始后", "右键激光", "对齐窗口轮廓", "计算临时窗口高度"]:
 		_expect(_find_visible_label_with_text(stage, forbidden_text, true) == null, failures, "Stage3 should not keep visible debug/prompt text: %s" % forbidden_text)
 
@@ -206,17 +214,19 @@ func _test_stage3_scene_contract(failures: Array[String]) -> void:
 	for point_name in ["PointA", "PointB", "PointC"]:
 		_expect(stage.get_node_or_null("Mechanism/FinalCompression/LaserSequence/LaserSequencePoints/%s" % point_name) is Marker2D, failures, "FinalCompression should include sequential laser teleport point %s." % point_name)
 	_expect(stage.get_node_or_null("Mechanism/Puzzle3_WindowAlign/ObservationBlock") is VisualBlock2D, failures, "Puzzle3 should instance VisualBlock2D.")
+	_expect(stage.get_node_or_null("Mechanism/Puzzle3_WindowAlign/ObservationBlock/CollisionBody") is AnimatableBody2D, failures, "Puzzle3 visibility block should use AnimatableBody2D instead of StaticBody2D.")
 	_expect(stage.get_node_or_null("Mechanism/Puzzle3_WindowAlign/WindowAlignTarget") is WindowAlignTarget, failures, "Puzzle3 should instance WindowAlignTarget.")
 	_expect(stage.get_node_or_null("Mechanism/Puzzle4_WindowCalculator/WindowCalculator") is WindowCalculator, failures, "Puzzle4 should instance WindowCalculator.")
 	_expect(stage.get_node_or_null("Mechanism/FinalCompression/CompressionStartTrigger") is MechanismButton2D, failures, "FinalCompression should include a real compression start trigger.")
 	_expect(stage.get_node_or_null("Mechanism/FinalCompression/CompressionReleaseSwitch") is MechanismButton2D, failures, "FinalCompression should include a real release switch.")
 	_expect(stage.get_node_or_null("Mechanism/FinalCompression/PressureHazards/SpikeA") != null, failures, "FinalCompression should include front spike pressure.")
 	_expect(stage.get_node_or_null("Mechanism/FinalCompression/SidePath/VisualBlockA") is VisualBlock2D, failures, "FinalCompression should include side-path visual blocks from the old Puzzle1.")
-	_expect(stage.get_node_or_null("Mechanism/Puzzle3_WindowAlign/AlignGate") is StaticBody2D, failures, "Puzzle3 alignment should control a real gate.")
+	_expect(stage.get_node_or_null("Mechanism/FinalCompression/SidePath/VisualBlockA/CollisionBody") is AnimatableBody2D, failures, "FinalCompression visual blocks should use AnimatableBody2D instead of StaticBody2D.")
+	_expect(stage.get_node_or_null("Mechanism/Puzzle3_WindowAlign/AlignGate") is Stage3MechanismGate, failures, "Puzzle3 alignment should control the authored Stage3 gate scene.")
 	_expect(stage.get_node_or_null("Mechanism/Puzzle4_WindowCalculator/WindowAlignTarget2") is WindowAlignTarget, failures, "Puzzle4 should include a second alignment target.")
 	for button_name in ["ButtonA", "ButtonB", "ButtonC", "ButtonD", "ButtonE"]:
 		_expect(stage.get_node_or_null("Mechanism/Puzzle4_WindowCalculator/Buttons/%s" % button_name) is MechanismButton2D, failures, "Puzzle4 should include mechanism %s." % button_name)
-	_expect(stage.get_node_or_null("Mechanism/Puzzle4_WindowCalculator/CalculatorGate") is StaticBody2D, failures, "Puzzle4 calculator should control a real gate.")
+	_expect(stage.get_node_or_null("Mechanism/Puzzle4_WindowCalculator/CalculatorGate") is Stage3MechanismGate, failures, "Puzzle4 calculator should control the authored Stage3 gate scene.")
 
 	for path in ["Mechanism/DialogueTriggers/T03_SqueezeFirst", "Mechanism/DialogueTriggers/T04_StandAgain", "Mechanism/DialogueTriggers/T05_WindowAlign", "Mechanism/DialogueTriggers/T06_Calculator"]:
 		var area := stage.get_node_or_null(path) as Area2D
@@ -226,13 +236,100 @@ func _test_stage3_scene_contract(failures: Array[String]) -> void:
 
 	var align_x := _node_x(stage, "Mechanism/Puzzle3_WindowAlign/WindowAlignTarget")
 	var calculator_x := _node_x(stage, "Mechanism/Puzzle4_WindowCalculator/WindowAlignTarget2")
+	var bridge_x := _node_x(stage, "Mechanism/ProjectedObservationBridge/BridgeAnchor")
 	var compression_x := _node_x(stage, "Mechanism/FinalCompression/CompressionStartTrigger")
+	var release_x := _node_x(stage, "Mechanism/FinalCompression/CompressionReleaseSwitch")
 	var door_x := _node_x(stage, "Mechanism/Stage4Door")
 	_expect(align_x < calculator_x and calculator_x < compression_x and compression_x < door_x, failures, "Stage3 flow should be window align -> calculator -> final compression -> Stage4Door.")
+	_expect(calculator_x - align_x >= 800.0, failures, "Stage3 should leave a readable gap between window align and calculator beats.")
+	_expect(bridge_x > _node_x(stage, "Mechanism/Puzzle4_WindowCalculator/CalculatorGate") and bridge_x < compression_x, failures, "Stage3 projected observation bridge should sit after calculator gate and before compression.")
+	_expect(compression_x - calculator_x >= 800.0, failures, "Stage3 should leave room for the projected observation bridge before compression.")
+	_expect(release_x - compression_x >= 520.0, failures, "Stage3 final compression should have a playable pressure span before release.")
 	_expect(_node_x(stage, "Mechanism/DialogueTriggers/T03_SqueezeFirst") >= compression_x, failures, "Compression dialogue should trigger in the final compression section, not at the old early squeeze.")
 	_expect(_node_x(stage, "Mechanism/FinalCompression/CompressionReleaseSwitch") < door_x, failures, "Final compression release should happen before Stage4Door.")
 
 	stage.free()
+
+
+func _test_stage3_camera_contract(stage: Node, failures: Array[String]) -> void:
+	var camera_zone := stage.get_node_or_null("CameraZone")
+	_expect(camera_zone != null, failures, "Stage3 should keep a CameraZone like Stage1/Stage2.")
+
+	var pcam := stage.get_node_or_null("CameraZone/PhantomCamera2D") as Node2D
+	_expect(pcam != null, failures, "Stage3 should expose a PhantomCamera2D for the long route.")
+	if pcam != null:
+		_expect(pcam.top_level, failures, "Stage3 PhantomCamera2D should be top_level like Stage1/Stage2 route cameras.")
+		_expect(int(pcam.get("follow_mode")) == PHANTOM_CAMERA_SIMPLE_FOLLOW, failures, "Stage3 PhantomCamera2D should use SIMPLE follow mode instead of a fixed NONE camera.")
+		_expect(pcam.get("zoom") == STAGE3_CAMERA_ZOOM, failures, "Stage3 PhantomCamera2D should use the shared 2x route zoom.")
+		_expect(bool(pcam.get("follow_damping")), failures, "Stage3 PhantomCamera2D should keep plugin damping enabled.")
+		_expect(pcam.get("follow_damping_value") == Vector2(0.22, 0.16), failures, "Stage3 PhantomCamera2D damping should match Stage1/Stage2 route cameras.")
+		_expect(bool(pcam.get("lookahead")), failures, "Stage3 PhantomCamera2D should keep lookahead enabled for rightward puzzle reads.")
+		_expect(bool(pcam.get("lookahead_max")), failures, "Stage3 PhantomCamera2D should cap lookahead like Stage1/Stage2.")
+		_expect(pcam.get("lookahead_time") == Vector2(0.18, 0.04), failures, "Stage3 PhantomCamera2D lookahead time should match Stage1/Stage2.")
+		_expect(pcam.get("lookahead_max_value") == Vector2(280, 120), failures, "Stage3 PhantomCamera2D lookahead max should match Stage1/Stage2.")
+		_expect(pcam.get("limit_target") == NodePath("../Area2D/CollisionShape2D"), failures, "Stage3 PhantomCamera2D should clamp to CameraZone/Area2D/CollisionShape2D.")
+
+	var limit_shape := stage.get_node_or_null("CameraZone/Area2D/CollisionShape2D") as CollisionShape2D
+	_expect(limit_shape != null, failures, "Stage3 camera limit should be authored as CameraZone/Area2D/CollisionShape2D.")
+	if limit_shape == null:
+		return
+
+	var rect_shape := limit_shape.shape as RectangleShape2D
+	_expect(rect_shape != null, failures, "Stage3 camera limit should use a RectangleShape2D.")
+	if rect_shape == null:
+		return
+
+	var limit_rect := Rect2(limit_shape.global_position - rect_shape.size * 0.5, rect_shape.size)
+	_expect(_vec2_near(limit_rect.position, Vector2(-96, -64), 0.1), failures, "Stage3 camera limit should start on the 32px grid before the entry door.")
+	_expect(_vec2_near(limit_rect.end, Vector2(4608, 832), 0.1), failures, "Stage3 camera limit should end after Stage4Door while staying inside the authored shell.")
+
+	for path in [
+		"Mechanism/Puzzle3_WindowAlign/ObservationBlock",
+		"Mechanism/Puzzle3_WindowAlign/WindowAlignTarget",
+		"Mechanism/Puzzle3_WindowAlign/AlignGate",
+		"Mechanism/Puzzle4_WindowCalculator/Buttons",
+		"Mechanism/Puzzle4_WindowCalculator/WindowAlignTarget2",
+		"Mechanism/Puzzle4_WindowCalculator/CalculatorGate",
+		"Mechanism/ProjectedObservationBridge/BridgeAnchor",
+		"Mechanism/ProjectedObservationBridge/BridgeBlindZone",
+		"Mechanism/FinalCompression/LaserSequence/LaserSequencePlatform",
+		"Mechanism/FinalCompression/CompressionStartTrigger",
+		"Mechanism/FinalCompression/PressureHazards",
+		"Mechanism/FinalCompression/CompressionReleaseSwitch",
+		"Mechanism/Stage4Door",
+	]:
+		var point := _node_position(stage, path)
+		_expect(point.x != INF and limit_rect.has_point(point), failures, "Stage3 camera limit should cover route beat: %s." % path)
+
+	_expect_camera_frame_contains(stage, failures, limit_rect, "Mechanism/Puzzle3_WindowAlign/WindowAlignTarget", [
+		"Mechanism/Puzzle3_WindowAlign/ObservationBlock",
+		"Mechanism/Puzzle3_WindowAlign/WindowAlignTarget",
+		"Mechanism/Puzzle3_WindowAlign/AlignGate",
+	], "window align")
+	_expect_camera_frame_contains(stage, failures, limit_rect, "Mechanism/Puzzle4_WindowCalculator/WindowAlignTarget2", [
+		"Mechanism/Puzzle4_WindowCalculator/Buttons",
+		"Mechanism/Puzzle4_WindowCalculator/WindowAlignTarget2",
+		"Mechanism/Puzzle4_WindowCalculator/CalculatorGate",
+	], "calculator")
+	_expect_camera_frame_contains(stage, failures, limit_rect, "Mechanism/ProjectedObservationBridge/BridgeAnchor", [
+		"Mechanism/ProjectedObservationBridge/BridgeAnchor",
+		"Mechanism/ProjectedObservationBridge/BridgeBlindZone",
+		"Mechanism/FinalCompression/LaserSequence/LaserSequencePlatform",
+		"Mechanism/FinalCompression/CompressionStartTrigger",
+	], "projected observation bridge")
+	_expect_camera_frame_contains(stage, failures, limit_rect, "Mechanism/FinalCompression/CompressionStartTrigger", [
+		"Mechanism/FinalCompression/CompressionStartTrigger",
+		"Mechanism/FinalCompression/PressureHazards",
+		"Mechanism/FinalCompression/LaserSequence/LaserSequencePlatform",
+	], "final compression start")
+	_expect_camera_frame_contains(stage, failures, limit_rect, "Mechanism/FinalCompression/CompressionReleaseSwitch", [
+		"Mechanism/FinalCompression/CompressionReleaseSwitch",
+		"Mechanism/Stage4Door",
+	], "final compression release")
+	_expect_camera_frame_contains(stage, failures, limit_rect, "Mechanism/Stage4Door", [
+		"Mechanism/FinalCompression/CompressionReleaseSwitch",
+		"Mechanism/Stage4Door",
+	], "Stage4 door")
 
 
 func _test_window_expand_runtime(failures: Array[String]) -> void:
@@ -311,6 +408,41 @@ func _node_x(root_node: Node, path: String) -> float:
 	if node == null:
 		return INF
 	return node.global_position.x
+
+
+func _node_position(root_node: Node, path: String) -> Vector2:
+	var node := root_node.get_node_or_null(path) as Node2D
+	if node == null:
+		return Vector2(INF, INF)
+	return node.global_position
+
+
+func _expect_camera_frame_contains(root_node: Node, failures: Array[String], limit_rect: Rect2, focus_path: String, visible_paths: Array, label: String) -> void:
+	var focus := _node_position(root_node, focus_path)
+	_expect(focus.x != INF, failures, "Stage3 camera focus path should exist for %s: %s." % [label, focus_path])
+	if focus.x == INF:
+		return
+
+	var frame := _camera_frame_for_target(limit_rect, focus)
+	for path in visible_paths:
+		var point := _node_position(root_node, path)
+		_expect(point.x != INF, failures, "Stage3 camera visible path should exist for %s: %s." % [label, path])
+		if point.x == INF:
+			continue
+		_expect(frame.has_point(point), failures, "Stage3 camera frame for %s should include %s." % [label, path])
+
+
+func _camera_frame_for_target(limit_rect: Rect2, target: Vector2) -> Rect2:
+	var half_size := CAMERA_VIEWPORT_SIZE / STAGE3_CAMERA_ZOOM * 0.5
+	var center := Vector2(
+		clampf(target.x, limit_rect.position.x + half_size.x, limit_rect.end.x - half_size.x),
+		clampf(target.y, limit_rect.position.y + half_size.y, limit_rect.end.y - half_size.y)
+	)
+	return Rect2(center - half_size, half_size * 2.0)
+
+
+func _vec2_near(value: Vector2, expected: Vector2, tolerance: float) -> bool:
+	return value.distance_to(expected) <= tolerance
 
 
 func _tilemap_world_bounds(layer: TileMapLayer) -> Rect2:
