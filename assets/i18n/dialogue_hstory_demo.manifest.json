@@ -2,105 +2,105 @@
   "version": 1,
   "generatedAt": "1970-01-01T00:00:00.000Z",
   "entries": [
-    {
-      "key": "hstory_demo.popup_demo.line_001",
-      "story": "hstory_demo",
-      "title": "popup_demo",
-      "localIndex": 1,
-      "speaker": "observer",
-      "text": "弹窗演示开始。",
-      "source": "story_src/hstory_demo.hstory:3",
-      "explicit": false
-    },
-    {
-      "key": "hstory_demo.popup_demo.popup_001.title",
-      "story": "hstory_demo",
-      "title": "popup_demo",
-      "localIndex": 1,
-      "speaker": "popup.title",
-      "text": "边界确认",
-      "source": "story_src/hstory_demo.hstory:4",
-      "explicit": false
-    },
-    {
-      "key": "hstory_demo.popup_demo.popup_001.text",
-      "story": "hstory_demo",
-      "title": "popup_demo",
-      "localIndex": 1,
-      "speaker": "popup.text",
-      "text": "这个弹窗会阻塞对白，直到玩家确认。",
-      "source": "story_src/hstory_demo.hstory:4",
-      "explicit": false
-    },
-    {
-      "key": "hstory_demo.popup_demo.toast_001.title",
-      "story": "hstory_demo",
-      "title": "popup_demo",
-      "localIndex": 1,
-      "speaker": "toast.title",
-      "text": "右上角提示",
-      "source": "story_src/hstory_demo.hstory:5",
-      "explicit": false
-    },
-    {
-      "key": "hstory_demo.popup_demo.toast_001.text",
-      "story": "hstory_demo",
-      "title": "popup_demo",
-      "localIndex": 1,
-      "speaker": "toast.text",
-      "text": "这个提示不会阻塞对白。",
-      "source": "story_src/hstory_demo.hstory:5",
-      "explicit": false
-    },
-    {
-      "key": "hstory_demo.popup_demo.hint_001.text",
-      "story": "hstory_demo",
-      "title": "popup_demo",
-      "localIndex": 1,
-      "speaker": "hint.text",
-      "text": "按 Q 暂停相机。",
-      "source": "story_src/hstory_demo.hstory:6",
-      "explicit": false
-    },
-    {
-      "key": "hstory_demo.popup_demo.line_002",
-      "story": "hstory_demo",
-      "title": "popup_demo",
-      "localIndex": 2,
-      "speaker": "observer",
-      "text": "提示显示时，对话仍然继续。",
-      "source": "story_src/hstory_demo.hstory:7",
-      "explicit": false
-    },
-    {
-      "key": "hstory_demo.popup_demo.popup_002.title",
-      "story": "hstory_demo",
-      "title": "popup_demo",
-      "localIndex": 2,
-      "speaker": "popup.title",
-      "text": "限时提示",
-      "source": "story_src/hstory_demo.hstory:8",
-      "explicit": false
-    },
-    {
-      "key": "hstory_demo.popup_demo.popup_002.text",
-      "story": "hstory_demo",
-      "title": "popup_demo",
-      "localIndex": 2,
-      "speaker": "popup.text",
-      "text": "倒计时结束后对白继续。",
-      "source": "story_src/hstory_demo.hstory:8",
-      "explicit": false
-    },
-    {
-      "key": "hstory_demo.popup_demo.line_003",
-      "story": "hstory_demo",
-      "title": "popup_demo",
-      "localIndex": 3,
-      "speaker": "observer",
-      "text": "弹窗演示结束。",
-      "source": "story_src/hstory_demo.hstory:9",
-      "explicit": false
-    }
+	{
+	  "key": "hstory_demo.popup_demo.line_001",
+	  "story": "hstory_demo",
+	  "title": "popup_demo",
+	  "localIndex": 1,
+	  "speaker": "observer",
+	  "text": "弹窗演示开始。",
+	  "source": "story_src/hstory_demo.hstory:3",
+	  "explicit": false
+	},
+	{
+	  "key": "hstory_demo.popup_demo.popup_001.title",
+	  "story": "hstory_demo",
+	  "title": "popup_demo",
+	  "localIndex": 1,
+	  "speaker": "popup.title",
+	  "text": "边界确认",
+	  "source": "story_src/hstory_demo.hstory:4",
+	  "explicit": false
+	},
+	{
+	  "key": "hstory_demo.popup_demo.popup_001.text",
+	  "story": "hstory_demo",
+	  "title": "popup_demo",
+	  "localIndex": 1,
+	  "speaker": "popup.text",
+	  "text": "这个弹窗会阻塞对白，直到玩家确认。",
+	  "source": "story_src/hstory_demo.hstory:4",
+	  "explicit": false
+	},
+	{
+	  "key": "hstory_demo.popup_demo.toast_001.title",
+	  "story": "hstory_demo",
+	  "title": "popup_demo",
+	  "localIndex": 1,
+	  "speaker": "toast.title",
+	  "text": "右上角提示",
+	  "source": "story_src/hstory_demo.hstory:5",
+	  "explicit": false
+	},
+	{
+	  "key": "hstory_demo.popup_demo.toast_001.text",
+	  "story": "hstory_demo",
+	  "title": "popup_demo",
+	  "localIndex": 1,
+	  "speaker": "toast.text",
+	  "text": "这个提示不会阻塞对白。",
+	  "source": "story_src/hstory_demo.hstory:5",
+	  "explicit": false
+	},
+	{
+	  "key": "hstory_demo.popup_demo.hint_001.text",
+	  "story": "hstory_demo",
+	  "title": "popup_demo",
+	  "localIndex": 1,
+	  "speaker": "hint.text",
+	  "text": "按 Q 暂停相机。",
+	  "source": "story_src/hstory_demo.hstory:6",
+	  "explicit": false
+	},
+	{
+	  "key": "hstory_demo.popup_demo.line_002",
+	  "story": "hstory_demo",
+	  "title": "popup_demo",
+	  "localIndex": 2,
+	  "speaker": "observer",
+	  "text": "提示显示时，对话仍然继续。",
+	  "source": "story_src/hstory_demo.hstory:7",
+	  "explicit": false
+	},
+	{
+	  "key": "hstory_demo.popup_demo.popup_002.title",
+	  "story": "hstory_demo",
+	  "title": "popup_demo",
+	  "localIndex": 2,
+	  "speaker": "popup.title",
+	  "text": "限时提示",
+	  "source": "story_src/hstory_demo.hstory:8",
+	  "explicit": false
+	},
+	{
+	  "key": "hstory_demo.popup_demo.popup_002.text",
+	  "story": "hstory_demo",
+	  "title": "popup_demo",
+	  "localIndex": 2,
+	  "speaker": "popup.text",
+	  "text": "倒计时结束后对白继续。",
+	  "source": "story_src/hstory_demo.hstory:8",
+	  "explicit": false
+	},
+	{
+	  "key": "hstory_demo.popup_demo.line_003",
+	  "story": "hstory_demo",
+	  "title": "popup_demo",
+	  "localIndex": 3,
+	  "speaker": "observer",
+	  "text": "弹窗演示结束。",
+	  "source": "story_src/hstory_demo.hstory:9",
+	  "explicit": false
+	}
   ]
 }
