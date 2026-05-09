@@ -7,6 +7,8 @@ public partial class ObservationBlindZone : Area2D
     private static readonly StringName SetBlindObservationSourceMethod = new("set_blind_observation_source");
 
     [Export] public bool starts_active = true;
+    [Export(PropertyHint.Layers2DPhysics)] public uint player_collision_mask = 2;
+    [Export(PropertyHint.Layers2DPhysics)] public uint receiver_collision_mask = 64;
 
     private readonly HashSet<Node> _receivers = new();
     private long _sourceId;
@@ -16,7 +18,7 @@ public partial class ObservationBlindZone : Area2D
     {
         _sourceId = (long)GetInstanceId();
         CollisionLayer = 0;
-        CollisionMask |= 64;
+        CollisionMask |= player_collision_mask | receiver_collision_mask;
         BodyEntered += OnBodyEntered;
         BodyExited += OnBodyExited;
         AreaEntered += OnAreaEntered;

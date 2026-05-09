@@ -9,6 +9,8 @@ const LASER_CONTACT_GRACE := 0.18
 @export var laser_break_seconds: float = 1.5
 @export var spin_degrees_per_second: float = 34.0
 @export var invalid_flash_decay: float = 7.0
+@export var damage: int = 999999
+@export var is_lethal: bool = true
 
 var _visibility_state := MainViewportVisibility2D.VisibilityState.NONE
 var _forced_visibility_for_test := false
@@ -26,9 +28,10 @@ var _invalid_flash := 0.0
 
 func _ready() -> void:
 	collision_layer = 16
-	collision_mask = 4
+	collision_mask = 12
 	monitoring = true
 	monitorable = true
+	area_entered.connect(_try_kill_player)
 	if visibility_checker != null:
 		visibility_checker.visibility_state_changed.connect(_on_visibility_state_changed)
 		_visibility_state = visibility_checker.get_visibility_state()
@@ -77,6 +80,14 @@ func force_visibility_state_for_test(state: int) -> void:
 
 func is_destroyed() -> bool:
 	return _destroyed
+
+
+func _try_kill_player(area: Area2D) -> void:
+	if _destroyed or area == null or not is_lethal:
+		return
+	if area.name != &"Hurtbox" or not area.has_method("receive_hit"):
+		return
+	area.call("receive_hit", self)
 
 
 func _on_visibility_state_changed(state: MainViewportVisibility2D.VisibilityState, _previous_state: MainViewportVisibility2D.VisibilityState) -> void:

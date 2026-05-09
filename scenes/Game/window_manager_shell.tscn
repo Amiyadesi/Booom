@@ -1,6 +1,8 @@
-[gd_scene format=3 uid="uid://dgrdkgn7pwoiv"]
+[gd_scene load_steps=3 format=3 uid="uid://dgrdkgn7pwoiv"]
 
 [ext_resource type="Script" path="res://scripts/csharp/CoreOrgan/Window/WindowManager.cs" id="1_window_manager"]
+[ext_resource type="PackedScene" path="res://scenes/Game/boot_intro.tscn" id="2_boot_intro"]
 
 [node name="WindowManagerShell" type="Node"]
 script = ExtResource("1_window_manager")
+boot_intro_packed = ExtResource("2_boot_intro")

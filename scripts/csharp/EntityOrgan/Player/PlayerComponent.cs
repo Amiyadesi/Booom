@@ -61,6 +61,8 @@ public partial class PlayerComponent : CharacterComponent
     public float _hit_invulnerable_timer = 0.0f;
 
     private bool _isObserved = true;
+    private bool _mainViewportObserved = true;
+    private readonly System.Collections.Generic.HashSet<long> _blindObservationSources = new();
     private float _observationValue = DefaultObservationValue;
     private float _cameraPauseSealTimer = 0.0f;
     private bool _cameraPauseSealed = false;
@@ -137,18 +139,24 @@ public partial class PlayerComponent : CharacterComponent
         _dashComponent = GetComponent<DashComponent>();
         if (_dashComponent != null)
         {
-            _dashComponent.Connect(DashComponent.SignalName.dash_started, Callable.From<Vector2>(OnDashStart));
-            _dashComponent.Connect(DashComponent.SignalName.dash_ended, Callable.From(OnDashEnd));
+            ConnectIfNeeded(_dashComponent, DashComponent.SignalName.dash_started, Callable.From<Vector2>(OnDashStart));
+            ConnectIfNeeded(_dashComponent, DashComponent.SignalName.dash_ended, Callable.From(OnDashEnd));
         }
         var jumpComponent = GetComponent<JumpComponent>();
         if (jumpComponent != null)
         {
-            jumpComponent.Connect(JumpComponent.SignalName.jumped, Callable.From(OnJumped));
-            jumpComponent.Connect(JumpComponent.SignalName.landed, Callable.From(OnLanded));
+            ConnectIfNeeded(jumpComponent, JumpComponent.SignalName.jumped, Callable.From(OnJumped));
+            ConnectIfNeeded(jumpComponent, JumpComponent.SignalName.landed, Callable.From(OnLanded));
         }
 
-        _attackBox?.Connect("hit_landed", Callable.From<Area2D>(OnAttackBoxHitLanded));
-        animation_component?.Connect("animation_finished", Callable.From<StringName>(OnAnimationFinished));
+        if (_attackBox != null)
+        {
+            ConnectIfNeeded(_attackBox, "hit_landed", Callable.From<Area2D>(OnAttackBoxHitLanded));
+        }
+        if (animation_component != null)
+        {
+            ConnectIfNeeded(animation_component, "animation_finished", Callable.From<StringName>(OnAnimationFinished));
+        }
 
         LoadLaserUnlockState();
         LoadWindowExpandUnlockState();
@@ -215,9 +223,9 @@ public partial class PlayerComponent : CharacterComponent
         }
 
         var dialogueManager = Engine.GetSingleton("DialogueManager");
-        dialogueManager.Connect("dialogue_started", Callable.From<Variant>(OnDialogueStarted));
-        dialogueManager.Connect("got_dialogue", Callable.From<Variant>(OnGotDialogue));
-        dialogueManager.Connect("dialogue_ended", Callable.From<Variant>(OnDialogueEnded));
+        ConnectIfNeeded(dialogueManager, "dialogue_started", Callable.From<Variant>(OnDialogueStarted));
+        ConnectIfNeeded(dialogueManager, "got_dialogue", Callable.From<Variant>(OnGotDialogue));
+        ConnectIfNeeded(dialogueManager, "dialogue_ended", Callable.From<Variant>(OnDialogueEnded));
     }
 
     private void OnDialogueStarted(Variant resource) => SetDialogueInputLock(true);
@@ -469,7 +477,32 @@ public partial class PlayerComponent : CharacterComponent
 
     public void set_observed(bool observed)
     {
-        _isObserved = observed;
+        _mainViewportObserved = observed;
+        RecomputeObserved();
+    }
+
+    public void set_blind_observation_source(long sourceId, bool active)
+    {
+        if (sourceId == 0)
+        {
+            return;
+        }
+
+        if (active)
+        {
+            _blindObservationSources.Add(sourceId);
+        }
+        else
+        {
+            _blindObservationSources.Remove(sourceId);
+        }
+
+        RecomputeObserved();
+    }
+
+    private void RecomputeObserved()
+    {
+        _isObserved = _mainViewportObserved && _blindObservationSources.Count == 0;
         if (_introObservationAnimationActive)
         {
             return;
@@ -478,6 +511,10 @@ public partial class PlayerComponent : CharacterComponent
     }
 
     public float get_observation_value() => _observationValue;
+
+    public bool is_main_viewport_observed() => _mainViewportObserved;
+
+    public bool is_observed() => _isObserved;
 
     public void reset_observation()
     {
@@ -541,6 +578,8 @@ public partial class PlayerComponent : CharacterComponent
         _introObservationTween?.Kill();
         _introObservationTween = null;
         _introObservationAnimationActive = true;
+        _mainViewportObserved = true;
+        _blindObservationSources.Clear();
         _isObserved = true;
         _observationValue = 0.0f;
         set_player_canvas_layers_visible(false);
@@ -559,6 +598,8 @@ public partial class PlayerComponent : CharacterComponent
     public void complete_intro_observation_animation()
     {
         _introObservationAnimationActive = false;
+        _mainViewportObserved = true;
+        _blindObservationSources.Clear();
         _isObserved = true;
         _observationValue = DefaultObservationValue;
         ApplyObservationFeedback();
@@ -660,7 +701,7 @@ public partial class PlayerComponent : CharacterComponent
         SetupProjectionViewport();
         if (_mainViewportVisibility != null)
         {
-            _mainViewportVisibility.Connect("visibility_state_changed", Callable.From<int, int>(OnMainViewportVisibilityChanged));
+            ConnectIfNeeded(_mainViewportVisibility, "visibility_state_changed", Callable.From<int, int>(OnMainViewportVisibilityChanged));
             ApplyMainViewportVisibility(_mainViewportVisibility.Call("get_visibility_state").AsInt32());
         }
         reset_observation();
@@ -738,6 +779,8 @@ public partial class PlayerComponent : CharacterComponent
 
     private void SetIntroObservationProgress(float value)
     {
+        _mainViewportObserved = true;
+        _blindObservationSources.Clear();
         _isObserved = true;
         _observationValue = Mathf.Clamp(value, 0.0f, DefaultObservationValue);
         SetObservationBallProgress(_observationValue);
@@ -1311,6 +1354,14 @@ public partial class PlayerComponent : CharacterComponent
         {
             _body_flip_pending = false;
             base._update_body_scale();
+        }
+    }
+
+    private static void ConnectIfNeeded(GodotObject node, StringName signal, Callable callable)
+    {
+        if (!node.IsConnected(signal, callable))
+        {
+            node.Connect(signal, callable);
         }
     }
 

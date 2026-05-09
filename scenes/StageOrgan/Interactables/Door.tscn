@@ -1,19 +1,119 @@
 [gd_scene format=3 uid="uid://ry8self3hw8v"]
 
-[ext_resource type="Script" path="res://scripts/csharp/StageOrgan/Interactables/GameDoor.cs" id="1_3e6f4"]
+[ext_resource type="Script" uid="uid://cmuw2hrbjdmr0" path="res://scripts/csharp/StageOrgan/Interactables/GameDoor.cs" id="1_3e6f4"]
 [ext_resource type="Texture2D" uid="uid://c4fpumx53dt1l" path="res://assets/gdb-keyboard-2.png" id="2_ejrmd"]
+[ext_resource type="Texture2D" uid="uid://7diib0bqs5sn" path="res://assets/doors/SimpleElevatorDoors_FloorIndicators_Modern_animated_32x16.png" id="2_g7fxu"]
+[ext_resource type="Texture2D" uid="uid://bkbwneo88cj2b" path="res://assets/doors/SimpleElevatorDoors_animated_32x48.png" id="3_a7j30"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_uqico"]
+atlas = ExtResource("3_a7j30")
+region = Rect2(192, 0, 32, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_s2j23"]
+atlas = ExtResource("3_a7j30")
+region = Rect2(160, 0, 32, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pj5i2"]
+atlas = ExtResource("3_a7j30")
+region = Rect2(128, 0, 32, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fc3yx"]
+atlas = ExtResource("3_a7j30")
+region = Rect2(96, 0, 32, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5us3d"]
+atlas = ExtResource("3_a7j30")
+region = Rect2(64, 0, 32, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7xtho"]
+atlas = ExtResource("3_a7j30")
+region = Rect2(32, 0, 32, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0m8wy"]
+atlas = ExtResource("3_a7j30")
+region = Rect2(0, 0, 32, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_sgbxj"]
+atlas = ExtResource("3_a7j30")
+region = Rect2(0, 0, 32, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ht63k"]
+atlas = ExtResource("3_a7j30")
+region = Rect2(32, 0, 32, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_50er2"]
+atlas = ExtResource("3_a7j30")
+region = Rect2(64, 0, 32, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_62p6b"]
+atlas = ExtResource("3_a7j30")
+region = Rect2(96, 0, 32, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vyw78"]
+atlas = ExtResource("3_a7j30")
+region = Rect2(128, 0, 32, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p33jt"]
+atlas = ExtResource("3_a7j30")
+region = Rect2(160, 0, 32, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wyh7e"]
+atlas = ExtResource("3_a7j30")
+region = Rect2(192, 0, 32, 48)
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_3e6f4"]
 animations = [{
-"frames": [],
-"loop": true,
-"name": &"default",
-"speed": 5.0
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_uqico")
 }, {
-"frames": [],
-"loop": true,
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_s2j23")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_pj5i2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fc3yx")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5us3d")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7xtho")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0m8wy")
+}],
+"loop": false,
+"name": &"door_close",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_sgbxj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ht63k")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_50er2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_62p6b")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vyw78")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_p33jt")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wyh7e")
+}],
+"loop": false,
 "name": &"door_open",
-"speed": 5.0
+"speed": 12.0
 }]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_it835"]
@@ -121,10 +221,19 @@ collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_3e6f4")
 
+[node name="Navigate" type="Sprite2D" parent="." unique_id=624748169]
+position = Vector2(-2, -193)
+scale = Vector2(3.6, 3.6)
+texture = ExtResource("2_g7fxu")
+hframes = 5
+
 [node name="DoorAnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=2103354660]
 position = Vector2(0, -79)
+scale = Vector2(3.6, 3.6)
 sprite_frames = SubResource("SpriteFrames_3e6f4")
-animation = &"door_open"
+animation = &"door_close"
+frame = 6
+frame_progress = 1.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1120935052]
 position = Vector2(-0.5, -81)

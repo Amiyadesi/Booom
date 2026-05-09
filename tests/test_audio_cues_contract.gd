@@ -3,10 +3,12 @@ extends SceneTree
 const AUDIO_CUES_PATH := "res://scripts/csharp/CoreOrgan/Audio/AudioCues.cs"
 const GAME_PATH := "res://scripts/csharp/Game/Game.cs"
 const PLAYER_COMPONENT_PATH := "res://scripts/csharp/EntityOrgan/Player/PlayerComponent.cs"
+const LASER_BEAM_PATH := "res://scripts/csharp/ComponentOrgan/Combat/LaserBeam2D.cs"
 const POLYGON_BOSS_AUDIO_HOOKS_PATH := "res://scripts/csharp/EntityOrgan/Boss/PolygonBossAudioHooks.cs"
 const POLYGON_BOSS_SCENE_PATH := "res://scenes/EntityOrgan/Boss/polygon_boss.tscn"
 const POLYGON_BOSS_SCRIPT_PATH := "res://scenes/EntityOrgan/Boss/polygon_boss.gd"
 const FRAGILE_OBSTACLE_PATH := "res://scripts/csharp/StageOrgan/Obstacles/FragileObstacle2D.cs"
+const MODULAR_BALLOON_SCENE := "res://addons/dialogue_manager/modify_test/modular_balloon.tscn"
 
 const REQUIRED_CUES := [
 	"LaserUnlock",
@@ -28,6 +30,7 @@ const REQUIRED_CUES := [
 	"BossLaser",
 	"BossDeath1",
 	"BossDeath2",
+	"DialogueTypewriter",
 ]
 
 const REQUIRED_AUDIO_PATHS := [
@@ -50,6 +53,7 @@ const REQUIRED_AUDIO_PATHS := [
 	"res://assets/sfx/polygon_boss/boss_laser.wav",
 	"res://assets/sfx/polygon_boss/boss_death1.wav",
 	"res://assets/sfx/polygon_boss/boss_death2.wav",
+	"res://assets/sfx/ui/dialogue_typewriter.wav",
 ]
 
 
@@ -86,10 +90,15 @@ func _test_audio_cues_source_contract(failures: Array[String]) -> void:
 	_expect(not source.contains("LoopMode"), failures, "AudioCues should not rely on import/resource loop flags; code controls sustained cue restart.")
 	_expect(source.contains("player.Finished") and source.contains("LoopPlayers.TryGetValue(key"), failures, "AudioCues should restart sustained loop players if the imported stream still finishes once.")
 	_expect(source.contains("fadeInSeconds") and source.contains("fadeOutSeconds"), failures, "AudioCues loop helpers should support fade in/out.")
+	_expect(source.contains("LoopPlayback") and source.contains("CancelLoopFade") and source.contains("Generation"), failures, "AudioCues should keep one loop owner per key and guard fade-out callbacks so rapid stop/start cannot stack audio.")
 	_expect(source.contains("NathanHoad.SoundManager"), failures, "AudioCues should use the existing C# SoundManager backend.")
 	var game_source := _read_text(GAME_PATH)
 	var player_source := _read_text(PLAYER_COMPONENT_PATH)
+	var laser_source := _read_text(LASER_BEAM_PATH)
+	var balloon_scene := _read_text(MODULAR_BALLOON_SCENE)
 	_expect(game_source.contains("PlayerCameraPauseLoop") and game_source.contains("PlayerCameraPauseLoopKey") and game_source.contains("force_camera_pause"), failures, "Game should start/stop the camera pause loop from the actual camera pause state.")
+	_expect(game_source.contains("_cameraPauseAudioActive") and game_source.contains("SetCameraPauseAudioActive"), failures, "Game should only start/stop camera pause audio when the pause state actually changes.")
+	_expect(game_source.contains("StopAllGameplayLoopsForDeath"), failures, "Game death handling should stop camera pause and laser loops before revive begins.")
 	_expect(player_source.contains("AudioCues.StartLoop(AudioCue.PlayerLaserLoop, AudioCues.PlayerLaserLoopKey);"), failures, "PlayerComponent should keep the laser loop alive while the laser input is held.")
 	_expect(player_source.contains("TickFootstepAudio") and player_source.contains("AudioCues.PlayFootstepMetal"), failures, "PlayerComponent should trigger metal footsteps from grounded movement.")
 	_expect(player_source.contains("JumpComponent.SignalName.jumped") and player_source.contains("JumpComponent.SignalName.landed"), failures, "PlayerComponent should hook jump and land audio from JumpComponent signals.")
@@ -98,6 +107,10 @@ func _test_audio_cues_source_contract(failures: Array[String]) -> void:
 	_expect(player_source.contains("InputComponent") and player_source.contains("get_direction().X"), failures, "Footsteps should require active horizontal movement input, not just residual velocity.")
 	_expect(player_source.contains("CanPlayMovementAudio") and player_source.contains("!is_dead") and player_source.contains("IsOnFloor()"), failures, "Footsteps should only play while alive and grounded.")
 	_expect(not player_source.contains("AudioCues.Play(AudioCue.PlayerCamera"), failures, "PlayerComponent should not one-shot the camera pause sound before Game knows whether Q paused or unpaused the camera.")
+	_expect(player_source.contains("ConnectIfNeeded") and not player_source.contains("dialogueManager.Connect(\"dialogue_started\""), failures, "PlayerComponent should guard dialogue and movement audio signal connections against duplicate subscription.")
+	_expect(laser_source.contains("CanApplyOverlappingHits") and laser_source.contains("Monitoring") and laser_source.contains("_isClosing"), failures, "LaserBeam2D should not call GetOverlappingAreas while monitoring is off or the close tween is only visual.")
+	_expect(laser_source.find("CanApplyOverlappingHits") < laser_source.find("GetOverlappingAreas"), failures, "LaserBeam2D should guard overlap queries before calling GetOverlappingAreas.")
+	_expect(balloon_scene.contains("dialogue_typewriter.wav"), failures, "Mainline ModularBalloon should use a real typewriter wav resource instead of the default generator-only sound.")
 
 
 func _test_polygon_boss_audio_hooks_contract(failures: Array[String]) -> void:

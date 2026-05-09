@@ -62,7 +62,8 @@ gradient = SubResource("Gradient_w00fy")
 width = 32
 height = 16
 
-[node name="EyeTeleportPlatform" type="StaticBody2D" unique_id=253743576]
+[node name="EyeTeleportPlatform" type="AnimatableBody2D" unique_id=253743576]
+sync_to_physics = false
 script = ExtResource("1_platform")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2083543683]

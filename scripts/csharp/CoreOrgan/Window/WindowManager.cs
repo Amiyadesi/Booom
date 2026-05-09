@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using Godot;
 using Godot.Collections;
 
@@ -20,7 +21,13 @@ public partial class WindowManager : Node
     public PackedScene? game_packed;
 
     [Export]
+    public PackedScene? boot_intro_packed;
+
+    [Export]
     public bool start_with_menu = false;
+
+    [Export]
+    public bool play_boot_intro = false;
 
     [Export]
     public string game_window_title = "Boundary Window";
@@ -31,8 +38,13 @@ public partial class WindowManager : Node
     [Export]
     public Vector2I min_game_window_size = new(640, 360);
 
+    [Export]
+    public PackedScene? alignment_zone_scene;
+
     private readonly System.Collections.Generic.Dictionary<string, Window> _windowsById = new();
     private readonly System.Collections.Generic.Dictionary<string, ManagedWindowController> _controllersById = new();
+    private readonly System.Collections.Generic.Dictionary<string, Control> _alignmentZonesById = new();
+    private readonly System.Collections.Generic.Dictionary<string, Rect2I> _alignmentZoneRectsById = new();
     private MainOverlayClickThrough? _overlayClickThrough;
     private Node? _gameInstance;
 
@@ -53,6 +65,13 @@ public partial class WindowManager : Node
         {
             _overlayClickThrough.DisableOverlayClickThrough(GetWindow());
         }
+
+        foreach (var zone in _alignmentZonesById.Values)
+        {
+            zone.QueueFree();
+        }
+        _alignmentZonesById.Clear();
+        _alignmentZoneRectsById.Clear();
     }
 
     public Window instantiate_game_window()
@@ -79,15 +98,38 @@ public partial class WindowManager : Node
         AddChild(gameWindow);
         register_window(GAME_WINDOW_ID, gameWindow);
 
-        if (game_packed != null)
+        gameWindow.Visible = true;
+        _ = PlayBootIntroAsync(gameWindow);
+        return gameWindow;
+    }
+
+    private async Task PlayBootIntroAsync(Window gameWindow)
+    {
+        if (play_boot_intro && boot_intro_packed != null)
         {
-            _gameInstance = game_packed.Instantiate();
-            _gameInstance.Set("start_with_menu", start_with_menu);
-            gameWindow.AddChild(_gameInstance);
+            var bootIntro = boot_intro_packed.Instantiate();
+            gameWindow.AddChild(bootIntro);
+            if (bootIntro.HasSignal("boot_intro_finished"))
+            {
+                await ToSignal(bootIntro, "boot_intro_finished");
+            }
+            bootIntro.QueueFree();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
 
-        gameWindow.Visible = true;
-        return gameWindow;
+        InstantiateGameInsideWindow(gameWindow);
+    }
+
+    private void InstantiateGameInsideWindow(Window gameWindow)
+    {
+        if (game_packed == null || _gameInstance != null)
+        {
+            return;
+        }
+
+        _gameInstance = game_packed.Instantiate();
+        _gameInstance.Set("start_with_menu", start_with_menu);
+        gameWindow.AddChild(_gameInstance);
     }
 
     public ManagedWindowController? register_window(StringName windowId, Window window)
@@ -128,6 +170,71 @@ public partial class WindowManager : Node
     }
 
     public Node? get_game_instance() => _gameInstance;
+
+    public Control? show_alignment_zone(StringName zoneId, Rect2I rect)
+    {
+        return show_alignment_zone_with_options(zoneId, rect, new Dictionary());
+    }
+
+    public Control? show_alignment_zone_with_options(StringName zoneId, Rect2I rect, Dictionary options)
+    {
+        if (zoneId.IsEmpty || rect.Size == Vector2I.Zero)
+        {
+            return null;
+        }
+
+        var key = zoneId.ToString();
+        var zone = ResolveOrCreateAlignmentZone(key);
+        if (zone == null)
+        {
+            return null;
+        }
+
+        _alignmentZoneRectsById[key] = rect;
+        zone.Position = rect.Position - GetWindow().Position;
+        zone.Size = rect.Size;
+        zone.Visible = true;
+        zone.ProcessMode = ProcessModeEnum.Inherit;
+        zone.MouseFilter = Control.MouseFilterEnum.Ignore;
+        if (zone.HasMethod("configure"))
+        {
+            zone.Call("configure", rect, options);
+        }
+        else
+        {
+            zone.QueueRedraw();
+        }
+
+        return zone;
+    }
+
+    public void hide_alignment_zone(StringName zoneId)
+    {
+        if (zoneId.IsEmpty)
+        {
+            return;
+        }
+
+        var key = zoneId.ToString();
+        _alignmentZoneRectsById.Remove(key);
+        if (!_alignmentZonesById.TryGetValue(key, out var zone))
+        {
+            return;
+        }
+
+        zone.Visible = false;
+        zone.ProcessMode = ProcessModeEnum.Disabled;
+    }
+
+    public Rect2I get_alignment_zone_rect(StringName zoneId)
+    {
+        if (zoneId.IsEmpty)
+        {
+            return new Rect2I();
+        }
+
+        return _alignmentZoneRectsById.TryGetValue(zoneId.ToString(), out var rect) ? rect : new Rect2I();
+    }
 
     public Window? CreateObservationWindow(StringName windowId, Vector2? cameraPosition = null, float zoom = 1.0f, Vector2I? size = null, Vector2I? position = null)
     {
@@ -274,5 +381,22 @@ public partial class WindowManager : Node
     private static void ConfigureManagedWindowViewport(Window window)
     {
         window.Set("canvas_item_default_texture_filter", NearestCanvasItemTextureFilter);
+    }
+
+    private Control? ResolveOrCreateAlignmentZone(string key)
+    {
+        if (_alignmentZonesById.TryGetValue(key, out var existing) && GodotObject.IsInstanceValid(existing))
+        {
+            return existing;
+        }
+
+        var zone = alignment_zone_scene?.Instantiate<Control>() ?? new WindowAlignmentZone();
+        zone.Name = $"AlignmentZone_{key}";
+        zone.ZIndex = 1000;
+        zone.TopLevel = true;
+        zone.MouseFilter = Control.MouseFilterEnum.Ignore;
+        AddChild(zone);
+        _alignmentZonesById[key] = zone;
+        return zone;
     }
 }

@@ -52,6 +52,11 @@ public partial class BaseStage : Node2D
         if (player != null)
         {
             player.GlobalPosition = get_spawn_position(spawnDoorId);
+            var spawnDoor = get_door(spawnDoorId);
+            if (spawnDoor != null && spawnDoor.HasMethod("play_close_animation"))
+            {
+                spawnDoor.Call("play_close_animation");
+            }
         }
     }
 

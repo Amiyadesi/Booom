@@ -13,16 +13,10 @@ public partial class BootStrap : Control
     [Export]
     public PackedScene? window_manager_packed;
 
-    private AnimationPlayer? _animationPlayer;
-
     public override void _Ready()
     {
-        _animationPlayer = GetNode<AnimationPlayer>("AnimationPlayer");
-        DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.MaximizeDisabled, true);
-        DisplayServer.WindowSetFlag(DisplayServer.WindowFlags.MinimizeDisabled, true);
-        GetWindow().Mode = Window.ModeEnum.ExclusiveFullscreen;
         GdAccess.SaveSystem(GetTree())?.Call("quick_load");
-        _animationPlayer.AnimationFinished += _ => on_intro_finished();
+        on_intro_finished();
     }
 
     public void on_intro_finished()
@@ -31,7 +25,7 @@ public partial class BootStrap : Control
         RouteToWindowManager(!inGame);
     }
 
-    private void RouteToWindowManager(bool startWithMenu)
+    public void RouteToWindowManager(bool startWithMenu)
     {
         if (window_manager_packed != null)
         {
@@ -41,6 +35,7 @@ public partial class BootStrap : Control
                 properties["game_packed"] = game_packed;
             }
             properties["start_with_menu"] = startWithMenu;
+            properties["play_boot_intro"] = true;
 
             GdAccess.SceneManager(GetTree())?.Call("change_scene_to_packed", window_manager_packed, properties);
         }

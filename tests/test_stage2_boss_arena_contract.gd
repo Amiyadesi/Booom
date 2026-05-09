@@ -68,6 +68,7 @@ func _test_static_contract(failures: Array[String]) -> void:
 	var eye_platform_source := _read_text(EYE_PLATFORM_SCENE)
 	var coordinator_source := _read_text(PHASE3_COORDINATOR_SCRIPT)
 	var portal_source := _read_text(PORTAL_SCRIPT)
+	var game_source := _read_text("res://scripts/csharp/Game/Game.cs")
 	var boss_source := _read_text(BOSS_SCRIPT_PATH)
 	var boss_scene := _read_text(BOSS_SCENE_PATH)
 	var phase3_state_source := _read_text(BOSS_PHASE3_STATE_PATH)
@@ -98,6 +99,8 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(arena_script.contains("Bounds/Ceiling") and arena_script.contains("Bounds/LeftWall") and arena_script.contains("Bounds/RightWall"), failures, "Boss arena Phase3 opening should move all authored top/side walls, not only the ceiling.")
 	_expect(arena_script.contains("_play_boss_defeat_sequence") and arena_script.contains("post_defeat_portal_offset") and arena_script.contains("_place_return_portal"), failures, "Boss arena defeat should use in-place explosion plus an above-positioned return portal.")
 	_expect(not arena_script.contains("_play_boss_fall_sequence") and not arena_script.contains("finish_fall_cleanup") and not arena_script.contains("fall_end"), failures, "Boss arena should not keep the old falling Boss cleanup path.")
+	_expect(arena_script.contains("force_camera_pause") and arena_script.find("force_camera_pause") < arena_script.find("_play_boss_explosion"), failures, "Boss arena defeat should force any active camera pause off before the explosion/portal ending beat.")
+	_expect(arena_script.contains("set_deferred(\"monitoring\"") and arena_script.contains("set_deferred(\"monitorable\""), failures, "Boss arena exit door and return portal should defer Area2D monitoring changes from portal/body signals.")
 	_expect(coordinator_source.contains("begin_chase") and coordinator_source.contains("finish_chase"), failures, "Stage2Phase3ChaseCoordinator should expose begin/finish methods for the GDScript arena owner.")
 	_expect(coordinator_source.contains("PlayFlash()") and coordinator_source.find("PlayFlash()") < coordinator_source.find("TeleportToMarker(player"), failures, "Phase3 coordinator should play the flash before teleporting the player and boss into the horizontal route.")
 	_expect(coordinator_source.contains("PlayFlash()") and coordinator_source.contains("TweenProperty(flash, \"color\""), failures, "Phase3 coordinator should play a colorful fullscreen flash before the chase teleport.")
@@ -106,6 +109,7 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(coordinator_source.contains("set_camera_pause_cooldown_seconds") and coordinator_source.contains("camera_pause_cooldown_seconds = 3.0f"), failures, "Phase3 coordinator should force Q cooldown to 3 seconds during chase.")
 	_expect(coordinator_source.contains("AudioCue.EyePlatformTeleport") and coordinator_source.contains("AudioCue.Checkpoint"), failures, "Phase3 chase loops and post-defeat return portal should have short audio feedback.")
 	_expect(portal_source.contains("door_travel_requested") and portal_source.contains("emit_door_travel") and portal_source.contains("portal_activated"), failures, "PortalNode should support both normal door-signal travel and local Phase3 return handling.")
+	_expect(portal_source.contains("SetDeferred(Area2D.PropertyName.Monitoring") and portal_source.contains("SetDeferred(Area2D.PropertyName.Monitorable") and portal_source.contains("SetDeferred(CollisionShape2D.PropertyName.Disabled"), failures, "PortalNode.set_enabled should defer physics state changes when called from body/portal signals.")
 	_expect(eye_source.contains("_pointPool"), failures, "EyeObservedState should keep a shuffled point pool for non-repeating preset teleports.")
 	_expect(not eye_source.contains("laser_teleport_enabled") and eye_source.contains("FindNextLaserTeleportPoint"), failures, "EyeObservedState should treat every accepted laser hit as a sequential teleport request, without legacy stasis opt-out.")
 	_expect(not eye_platform_source.contains("laser_teleport_enabled = false"), failures, "EyeTeleportPlatform prefab should not preserve the old laser stasis opt-out.")
@@ -113,10 +117,13 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(eye_source.contains("ResolveNodePath") and eye_source.contains("StartsWith(\"/\")") and eye_source.contains("!IsInsideTree()"), failures, "EyeObservedState should not resolve absolute NodePaths while outside the active scene tree.")
 	_expect(laser_source.contains("_clip_ray_to_viewport"), failures, "LaserBeam2D should clip beams to the main viewport.")
 	_expect(laser_source.contains("_segment_intersection"), failures, "LaserBeam2D should stop opposing beams at an intersection.")
+	_expect(laser_source.contains("SetPhysicsActiveDeferred") and laser_source.contains("SetCollisionShapeDisabledDeferred"), failures, "LaserBeam2D should defer Area2D/CollisionShape2D physics toggles so dialogue locks can stop lasers inside body-entered signals.")
 	_expect(player_scene.contains("PlayerLaserBeam"), failures, "Player scene should contain an authored PlayerLaserBeam node.")
 	_expect(player_source.contains("laser_observation_cost_per_second"), failures, "Player laser should consume observation value while firing.")
 	_expect(boss_source.contains("set_phase3_horizontal_chase_enabled") and boss_source.contains("_phase3_horizontal_chase_enabled"), failures, "PolygonBoss Phase3 should support the horizontal chase movement mode without rewriting the whole boss.")
 	_expect(boss_source.contains("phase3_boss_stuck_at_camera_border.emit") and boss_source.contains("_phase3_stuck = true") and boss_source.contains("_break_camera_pause_lock_with_shockwave"), failures, "PolygonBoss Phase3 should visibly enter stuck state before breaking camera pause with shockwave.")
+	_expect(game_source.contains("is_camera_pause_active") and game_source.contains("is_camera_pause_flag = paused"), failures, "Game should expose and maintain an explicit camera pause flag for Phase3 Boss stuck detection.")
+	_expect(boss_source.contains("is_camera_pause_active") and boss_source.contains("game.call(\"is_camera_pause_active\")"), failures, "PolygonBoss should detect the real Game camera pause flag, not only the PhantomCamera process mode.")
 	_expect(boss_source.contains("clear_phase3_chase_minions"), failures, "PolygonBoss defeat should clear Phase3 minions.")
 	_expect(boss_source.contains("_apply_contact_sweep_damage"), failures, "PolygonBoss dash/contact damage should include a swept fallback for fast movement.")
 	_expect(boss_scene.contains("phase3_camera_anchor_offset = Vector2(-"), failures, "PolygonBoss Phase3 camera anchor should sit to the boss's left side.")
@@ -443,8 +450,10 @@ func _test_phase3_camera_pause_stuck_runtime(failures: Array[String]) -> void:
 		return
 	var boss := boss_packed.instantiate() as PolygonBoss
 	var camera := Node.new()
+	var fake_game := FakePausedGame.new()
 	root.add_child(boss)
 	root.add_child(camera)
+	root.add_child(fake_game)
 	await process_frame
 
 	var stuck_count := [0]
@@ -465,12 +474,12 @@ func _test_phase3_camera_pause_stuck_runtime(failures: Array[String]) -> void:
 	boss.phase3_stuck_grace_seconds = 0.0
 	boss.phase3_camera_lock_break_seconds = 0.05
 	boss.camera_pause_seal_seconds = 0.25
-	camera.process_mode = Node.PROCESS_MODE_DISABLED
+	fake_game.is_paused = true
 
 	boss.call("_update_phase_3_escape_motion", 0.02, 1.0)
 	await process_frame
-	_expect(bool(boss.get("_phase3_stuck")), failures, "PolygonBoss should enter Phase3 stuck state while camera pause pins it.")
-	_expect(stuck_count[0] == 1, failures, "PolygonBoss should emit the Phase3 stuck signal once when camera pause pins it.")
+	_expect(bool(boss.get("_phase3_stuck")), failures, "PolygonBoss should enter Phase3 stuck state from the Game camera pause flag even when its PhantomCamera node is still processing.")
+	_expect(stuck_count[0] == 1, failures, "PolygonBoss should emit the Phase3 stuck signal once when the real Game pause flag pins it.")
 
 	boss.call("_update_phase_3_escape_motion", 0.05, 1.0)
 	await process_frame
@@ -480,7 +489,19 @@ func _test_phase3_camera_pause_stuck_runtime(failures: Array[String]) -> void:
 
 	boss.queue_free()
 	camera.queue_free()
+	fake_game.queue_free()
 	await process_frame
+
+
+class FakePausedGame:
+	extends Node
+	var is_paused := false
+
+	func _init() -> void:
+		add_to_group("game")
+
+	func is_camera_pause_active() -> bool:
+		return is_paused
 
 
 func _test_phase3_external_route_runtime(failures: Array[String]) -> void:

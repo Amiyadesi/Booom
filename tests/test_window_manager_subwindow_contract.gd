@@ -5,6 +5,7 @@ const MANAGED_WINDOW_CONTROLLER_SCRIPT := "res://scripts/csharp/CoreOrgan/Window
 const CLICK_THROUGH_API_SCRIPT := "res://scripts/csharp/CoreOrgan/Window/GlobalClickThroughApi.cs"
 const MAIN_OVERLAY_CLICK_THROUGH_SCRIPT := "res://scripts/csharp/CoreOrgan/Window/MainOverlayClickThrough.cs"
 const WINDOW_MANAGER_SCENE := "res://scenes/Game/window_manager_shell.tscn"
+const BOOT_INTRO_SCENE := "res://scenes/Game/boot_intro.tscn"
 const MENU_SCRIPT := "res://scripts/csharp/Game/Menu/Menu.cs"
 const MENU_SCENE := "res://scenes/Game/Menu/menu.tscn"
 const BOOT_STRAP_SCRIPT := "res://scripts/csharp/Game/BootStrap.cs"
@@ -44,6 +45,7 @@ func _test_static_resources(failures: Array[String]) -> void:
 	_expect(ResourceLoader.exists(CLICK_THROUGH_API_SCRIPT), failures, "GlobalClickThroughApi script should exist.")
 	_expect(ResourceLoader.exists(MAIN_OVERLAY_CLICK_THROUGH_SCRIPT), failures, "MainOverlayClickThrough script should exist.")
 	_expect(ResourceLoader.exists(WINDOW_MANAGER_SCENE), failures, "WindowManager shell scene should exist.")
+	_expect(ResourceLoader.exists(BOOT_INTRO_SCENE), failures, "Boot intro scene should exist so the authored opening plays inside the managed game subwindow.")
 	_expect(ResourceLoader.exists(WINDOW_MANAGER_SCRIPT) and load(WINDOW_MANAGER_SCRIPT) != null, failures, "WindowManager script should load.")
 	_expect(ResourceLoader.exists(MANAGED_WINDOW_CONTROLLER_SCRIPT) and load(MANAGED_WINDOW_CONTROLLER_SCRIPT) != null, failures, "ManagedWindowController script should load.")
 	_expect(ResourceLoader.exists(WINDOW_MANAGER_SCENE) and load(WINDOW_MANAGER_SCENE) != null, failures, "WindowManager shell scene should load.")
@@ -65,7 +67,9 @@ func _test_menu_and_bootstrap_route_to_window_manager(failures: Array[String]) -
 	_expect(boot_source.contains("window_manager_packed"), failures, "BootStrap should export the WindowManager shell for resume.")
 	_expect(boot_source.contains("start_with_menu"), failures, "BootStrap should pass start_with_menu into WindowManager for menu and resume paths.")
 	_expect(boot_source.contains("change_scene_to_packed"), failures, "BootStrap should still route to the WindowManager shell.")
+	_expect(not boot_source.contains("AnimationPlayer") and not boot_source.contains("ExclusiveFullscreen"), failures, "BootStrap should not play the opening animation or fullscreen the root window; WindowManager owns subwindow playback.")
 	_expect(boot_scene.contains("window_manager_packed"), failures, "BootStrap scene should assign the WindowManager shell resource.")
+	_expect(not boot_scene.contains("AnimationPlayer") and not boot_scene.contains("WorldEnvironment") and not boot_scene.contains("Made by Amiya_desi"), failures, "BootStrap scene should be a lightweight router without visible root-window boot content.")
 
 
 func _test_clickthrough_contract(failures: Array[String]) -> void:
@@ -100,6 +104,7 @@ func _test_window_manager_contract(failures: Array[String]) -> void:
 	_expect(source.contains("canvas_item_default_texture_filter"), failures, "WindowManager should force managed subwindow viewports to Nearest texture filtering.")
 	_expect(source.contains("CloseRequested"), failures, "WindowManager should wire native window close requests.")
 	_expect(source.contains("instantiate_game_window"), failures, "WindowManager should have a focused game-window creation path.")
+	_expect(source.contains("boot_intro_packed") and source.contains("PlayBootIntroAsync") and source.contains("InstantiateGameInsideWindow"), failures, "WindowManager should play BootIntro inside GameWindow before instantiating Game.")
 	_expect(source.contains("CreateObservationWindow"), failures, "WindowManager should create native observation windows.")
 	_expect(source.contains("World2D = gameWindow.World2D"), failures, "Observation windows should share the game window World2D.")
 	_expect(source.contains("Camera2D"), failures, "Observation windows should use their own Camera2D.")
@@ -108,6 +113,7 @@ func _test_window_manager_contract(failures: Array[String]) -> void:
 	_expect(controller_source.contains("shake"), failures, "ManagedWindowController should expose a window shake helper.")
 	_expect(controller_source.contains("restore_base_rect"), failures, "ManagedWindowController should restore the authored base rect.")
 	_expect(scene_source.contains("WindowManager"), failures, "WindowManager shell scene should attach the WindowManager script.")
+	_expect(scene_source.contains("boot_intro.tscn"), failures, "WindowManager shell scene should assign the authored BootIntro scene.")
 
 
 func _test_scene_manager_target_window_transition_contract(failures: Array[String]) -> void:

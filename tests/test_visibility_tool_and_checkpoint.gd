@@ -70,23 +70,29 @@ func _test_checkpoint_area_contract(failures: Array[String]) -> void:
 	var source := _read_text(CHECKPOINT_PATH)
 	_expect(not source.contains("SaveSystem"), failures, "StageCheckpointArea should only update local checkpoint state, not write game saves.")
 	_expect(source.contains("checkpoint_id"), failures, "StageCheckpointArea should expose a checkpoint_id for per-stage trigger counts.")
+	_expect(source.contains("safe_spawn_path"), failures, "StageCheckpointArea should optionally save an authored safe spawn marker instead of the player's dangerous overlap position.")
 	_expect(not source.contains("one_shot"), failures, "StageCheckpointArea should refresh the checkpoint on every entry, not disable itself after first trigger.")
 	_expect(source.contains("record_checkpoint"), failures, "StageCheckpointArea should record trigger count through LevelModule.")
 
 	var checkpoint := Area2D.new()
 	checkpoint.set_script(load(CHECKPOINT_PATH))
+	var safe_spawn := Marker2D.new()
+	safe_spawn.name = "SafeSpawn"
+	checkpoint.add_child(safe_spawn)
 	var player := PlayerComponent.new()
 	PlayerModule.new()
 	var level := LevelModule.new()
 	level.current_level_id = 1
 
 	root.add_child(checkpoint)
+	safe_spawn.global_position = Vector2(640.0, 128.0)
+	checkpoint.set("safe_spawn_path", NodePath("SafeSpawn"))
 	player.global_position = Vector2(123.0, 456.0)
 	checkpoint.call("_on_body_entered", player)
 	player.global_position = Vector2(222.0, 333.0)
 	checkpoint.call("_on_body_entered", player)
 
-	_expect(PlayerModule.instance.position == player.global_position, failures, "StageCheckpointArea should refresh PlayerModule.position every time the player enters.")
+	_expect(PlayerModule.instance.position == safe_spawn.global_position, failures, "StageCheckpointArea should prefer the authored safe spawn marker over the player's overlap position.")
 	_expect(level.get_checkpoint_trigger_count(1, &"checkpoint") == 2, failures, "StageCheckpointArea should record every checkpoint entry in LevelModule.")
 	checkpoint.queue_free()
 	player.free()

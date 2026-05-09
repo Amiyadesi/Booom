@@ -36,7 +36,7 @@ public partial class Stage4 : BaseStage
         _phase3HintLabel = GetNodeOrNull<Label>($"{FinalBossArenaPath}/Phase3HintLabel");
         _victoryBeacon = GetNodeOrNull<Node>($"{FinalBossArenaPath}/VictoryBeacon");
         _victoryDoor = GetNodeOrNull<GameDoor>($"{FinalBossArenaPath}/VictoryDoor");
-        _phantomCamera2D = FindChild("PhantomCamera2D", true, false);
+        _phantomCamera2D = GetNodeOrNull<Node>("CameraZone/PhantomCamera2D") ?? FindChild("PhantomCamera2D", true, false);
 
         if (_finalBoss != null)
         {
@@ -63,10 +63,7 @@ public partial class Stage4 : BaseStage
     public override void enter(StringName spawnDoorId, bool restoreSavedPosition)
     {
         base.enter(spawnDoorId, restoreSavedPosition);
-        if (_phantomCamera2D != null && player != null)
-        {
-            _phantomCamera2D.Set("follow_target", player);
-        }
+        SetStage4CameraFollowTarget();
 
         AudioCues.CrossfadeBgm(MusicCue.Stage, 1.0f);
         CallDeferred(nameof(request_stage4_arrival_dialogue));
@@ -132,11 +129,7 @@ public partial class Stage4 : BaseStage
         {
             game.Call("force_camera_pause", false);
         }
-        if (_phantomCamera2D != null && player != null)
-        {
-            _phantomCamera2D.Set("follow_target", player);
-            _phantomCamera2D.Set("follow_mode", 2);
-        }
+        SetStage4CameraFollowTarget();
         var window = GetWindow();
         if (_previousWindowUnresizable.VariantType != Variant.Type.Nil)
         {
@@ -252,8 +245,8 @@ public partial class Stage4 : BaseStage
         }
 
         _victoryDoor.Visible = available;
-        _victoryDoor.Monitoring = available;
-        _victoryDoor.Monitorable = available;
+        _victoryDoor.SetDeferred(Area2D.PropertyName.Monitoring, available);
+        _victoryDoor.SetDeferred(Area2D.PropertyName.Monitorable, available);
         _victoryDoor.SetProcessInput(available);
         _victoryDoor.SetProcessUnhandledInput(available);
         SetCollisionShapesDisabled(_victoryDoor, !available);
@@ -401,10 +394,17 @@ public partial class Stage4 : BaseStage
             return;
         }
 
-        if (_phantomCamera2D != null)
+        SetStage4CameraFollowTarget();
+    }
+
+    private void SetStage4CameraFollowTarget()
+    {
+        if (_phantomCamera2D == null || player == null)
         {
-            _phantomCamera2D.Set("follow_target", player);
-            _phantomCamera2D.Set("follow_mode", 2);
+            return;
         }
+
+        _phantomCamera2D.Set("follow_target", player);
+        _phantomCamera2D.Set("follow_mode", 2);
     }
 }

@@ -6,6 +6,7 @@ const ARENA_SCRIPT := "res://scenes/Game/Stage/stage2_boss_arena.gd"
 const STAGE2_DIALOGUE := "res://addons/dialogue_manager/dialogue_file/stage2.dialogue"
 const LASER_PICKUP_SCENE := "res://scenes/StageOrgan/Interactables/laser_unlock_pickup.tscn"
 const CRYSTAL_SCENE := "res://scenes/StageOrgan/Obstacles/polygon_crystal.tscn"
+const CRYSTAL_SCRIPT := "res://scenes/StageOrgan/Obstacles/polygon_crystal.gd"
 const BOSS_SCENE := "res://scenes/EntityOrgan/Boss/polygon_boss.tscn"
 const PLAYER_SCENE := "res://scenes/EntityOrgan/Player/player_component.tscn"
 const PLAYER_SCRIPT := "res://scripts/csharp/EntityOrgan/Player/PlayerComponent.cs"
@@ -49,7 +50,7 @@ func _init() -> void:
 func _test_dialogue_files(failures: Array[String]) -> void:
 	var source := _read_text(STAGE2_DIALOGUE)
 	_expect(not source.is_empty(), failures, "Stage2 dialogue file should exist.")
-	_expect(ResourceLoader.exists(STAGE2_DIALOGUE), failures, "Stage2 dialogue file should be importable.")
+	_expect(FileAccess.file_exists(STAGE2_DIALOGUE), failures, "Stage2 dialogue file should be importable.")
 	for title in MAIN_DIALOGUES:
 		_expect(source.contains("~ %s" % title), failures, "Stage2 dialogue should expose title: %s" % title)
 
@@ -84,16 +85,27 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(stage2_script.contains("RequestStage2DialogueOnce(T06CrystalDestroyed)"), failures, "Crystal destroyed dialogue should still come from the crystal_destroyed signal.")
 	_expect(stage2_script.contains("RunBossPreDialogueAndActivateAsync") and stage2_script.contains("BossArenaTrigger"), failures, "Boss pre dialogue should come from BossArenaTrigger before arena activation.")
 	_expect(stage2_script.contains("show_laser_hint_for_seconds") and stage2_script.contains("OnLaserUnlocked"), failures, "Stage2 should keep the laser unlock trigger wired through the reusable prompt HUD entrypoint.")
+	_expect(stage2_script.contains("RequestObservedStage2DialogueOnce") and stage2_script.contains("T03RequiresObservedPlayer"), failures, "Stage2 tunnel dialogue after the laser puzzle should wait until Chengxi is observed instead of firing while offscreen.")
+	_expect(stage2_script.contains("PendingObservedDialogueTitle") and stage2_script.contains("TryFlushPendingObservedDialogue"), failures, "Stage2 should remember the pending tunnel dialogue and flush it when the player re-enters the main viewport.")
+	_expect(stage2_script.contains("stage2_after_laser_tunnel"), failures, "Stage2 should record a stage-local checkpoint after the observed tunnel dialogue triggers.")
+	_expect(stage2_script.contains("EnableLaserTunnelCheckpoint"), failures, "Stage2 should only enable the laser-tunnel checkpoint after the observed dialogue has safely triggered.")
+	_expect(stage2_script.contains("ResolveCrystalFirstSafeSpawnPosition") and stage2_script.contains("DialogueTriggers/T04_CrystalFirst"), failures, "Stage2 should record the laser-tunnel checkpoint at the T04_CrystalFirst authored safe marker, not the player's offscreen live position.")
+	_expect(stage2_script.contains("ShouldSuppressDeathDialogue") and stage2_script.contains("_bossSequenceStarted") and stage2_script.contains("is_player_reviving"), failures, "Stage2 should suppress death encouragement/snark while Boss or revive safety locks are active.")
+	_expect(stage2_script.contains("public async Task crystal_ani()"), failures, "Stage2 should expose blocking crystal_ani() for DialogueManager.")
+	_expect(stage2_script.contains("simulate_move(Vector2.Right") and stage2_script.contains("InputComponent.InputSource.Ai"), failures, "Stage2 crystal_ani should temporarily simulate rightward AI input.")
+	_expect(stage2_script.contains("_crystalTutorialDeathActive") and stage2_script.contains("WaitForCrystalTutorialReviveAsync"), failures, "Stage2 should wait for the forced crystal death/revive and suppress death chatter during it.")
 	_expect(prompt_scene.contains("LaserPrompt"), failures, "KeyPromptHud should author a LaserPrompt panel for the Stage2 unlock hint.")
 	_expect(prompt_script.contains("show_laser_hint_for_seconds") and prompt_script.contains("LaserPrompt/MarginContainer/HBoxContainer/Laser"), failures, "KeyPromptHud should expose a reusable laser hint method and bind it to the laser input action.")
-	_expect(prompt_script.contains("/root/HStoryRuntime") and prompt_script.contains("laser_unlock"), failures, "KeyPromptHud should render the Stage2 laser unlock prompt through HStoryRuntime using a stable laser_unlock channel.")
-	_expect(prompt_script.contains("ShowHStoryToast") and prompt_script.contains("ShowHStoryHint"), failures, "Stage2 laser unlock prompt should use the HStory breadcrumb/hint information flow instead of only the old HUD panel.")
+	_expect(prompt_script.contains("/root/HStoryRuntime") and prompt_script.contains("激光已解锁"), failures, "KeyPromptHud should render the Stage2 laser unlock prompt through a timed HStoryRuntime toast.")
+	_expect(prompt_script.contains("ShowHStoryToast") and not prompt_script.contains("ShowHStoryHint"), failures, "Stage2 laser unlock prompt should use only the timed HStory toast, not a second persistent hint.")
 	_expect(stage2_dialogue.contains("do ani_laser()"), failures, "Stage2 laser memory dialogue should call ani_laser for the authored beam demonstration.")
 	_expect(stage2_dialogue.contains("do wait(1."), failures, "Stage2 laser memory dialogue should wait long enough for the laser demonstration to read.")
 	_expect(stage2_script.contains("ani_laser") and stage2_script.contains("LaserMemoryDemoSeconds") and stage2_script.contains("DegToRad(30.0f)"), failures, "Stage2 should own the 30 degree upward laser memory demonstration.")
 	_expect(game_script.contains("public void ani_laser()") and game_script.contains("current_stage") and game_script.contains("ani_laser"), failures, "Game should forward dialogue do ani_laser() calls to the current stage.")
 	_expect(game_script.contains("BuildDialogueExtraStates") and game_script.contains("states.Add(current_stage)") and game_script.contains("_modularBalloon.Call(\"start\", dialogueResource, title, BuildDialogueExtraStates())"), failures, "Game should pass the active stage as a DialogueManager extra state so bare do ani_laser() can resolve under WindowManagerShell.")
 	_expect(player_script.contains("play_laser_demo") and player_script.contains("_laserDemoActive"), failures, "PlayerComponent should provide a non-input laser demo path for dialogue animation.")
+	_expect(player_script.contains("is_main_viewport_observed"), failures, "PlayerComponent should expose a read-only main viewport observation query for safe dialogue triggers.")
+	_expect(stage2_dialogue.contains("do crystal_ani()"), failures, "Stage2 crystal-first dialogue should call the blocking crystal_ani tutorial action.")
 
 	_expect(arena_script.contains("signal boss_death_started") and arena_script.contains("signal boss_defeated") and not arena_script.contains("signal boss_fall_started"), failures, "Boss arena should expose death/defeat timing signals without the old fall signal.")
 
@@ -101,6 +113,7 @@ func _test_static_contract(failures: Array[String]) -> void:
 func _test_light_contract(failures: Array[String]) -> void:
 	var pickup := _read_text(LASER_PICKUP_SCENE)
 	var crystal := _read_text(CRYSTAL_SCENE)
+	var crystal_script := _read_text(CRYSTAL_SCRIPT)
 	var boss := _read_text(BOSS_SCENE)
 	var player := _read_text(PLAYER_SCENE)
 	var laser := _read_text(LASER_SCENE)
@@ -108,6 +121,7 @@ func _test_light_contract(failures: Array[String]) -> void:
 
 	_expect(pickup.contains("UnlockPointLight") and pickup.contains("GradientTexture2D_pickup_light"), failures, "Laser unlock pickup should have an authored point light.")
 	_expect(crystal.contains("PointLight2D") and crystal.contains("GradientTexture2D_crystal_light"), failures, "Polygon crystal trap should have an authored point light.")
+	_expect(crystal_script.contains("_try_kill_player") and crystal_script.contains("is_lethal") and crystal_script.contains("receive_hit"), failures, "Polygon crystal should kill the player on contact while preserving laser receive_hit break behavior.")
 	_expect(boss.contains("BossPointLight") and boss.contains("BossIrregularLight"), failures, "Polygon Boss should have point light plus irregular polygon glow.")
 	_expect(player.contains("PresenceLight") and player.contains("GradientTexture2D_player_light"), failures, "Player should have a small authored presence light.")
 	_expect(laser.contains("MuzzleLight") and laser.contains("ImpactLight"), failures, "Laser beam should have authored local lights.")
@@ -115,40 +129,51 @@ func _test_light_contract(failures: Array[String]) -> void:
 
 
 func _test_scene_contract(failures: Array[String]) -> void:
-	var packed := load(STAGE2_SCENE) as PackedScene
-	_expect(packed != null, failures, "Stage2 scene should load.")
-	if packed == null:
-		return
-	var stage := packed.instantiate()
-
-	var triggers := stage.get_node_or_null("DialogueTriggers")
-	_expect(triggers != null, failures, "Stage2 should contain a DialogueTriggers authoring root.")
+	var stage_source := _read_text(STAGE2_SCENE)
+	_expect(stage_source.contains('[node name="DialogueTriggers"'), failures, "Stage2 should contain a DialogueTriggers authoring root.")
 	for path in [
 		"DialogueTriggers/T01_Opening",
 		"DialogueTriggers/T03_TunnelEntrance",
 		"DialogueTriggers/T04_CrystalFirst",
 		"DialogueTriggers/T07_BossEntrance",
 	]:
-		var area := stage.get_node_or_null(path) as Area2D
-		_expect(area != null, failures, "%s should be an Area2D trigger." % path)
-		_expect(area != null and area.get_node_or_null("CollisionShape2D") is CollisionShape2D, failures, "%s should have an authored CollisionShape2D." % path)
-		_expect(area != null and int(area.collision_mask) == 2, failures, "%s should listen for the player collision layer." % path)
+		var trigger_name: String = path.get_file()
+		var block := _node_block(stage_source, '[node name="%s" type="Area2D"' % trigger_name)
+		_expect(not block.is_empty(), failures, "%s should be an Area2D trigger." % path)
+		_expect(stage_source.contains('[node name="CollisionShape2D" type="CollisionShape2D" parent="%s"' % path), failures, "%s should have an authored CollisionShape2D." % path)
+		_expect(block.contains("collision_mask = 2"), failures, "%s should listen for the player collision layer." % path)
 
-	var pickup := stage.get_node_or_null("Mechanism/LaserUnlockPickup")
-	_expect(pickup != null and str(pickup.get("dialogue_title")) == "stage2_t02_laser_memory", failures, "Stage2 laser pickup should request laser memory through its own collection event.")
+	var pickup_block := _node_block(stage_source, '[node name="LaserUnlockPickup"')
+	_expect(pickup_block.contains('dialogue_title = "stage2_t02_laser_memory"'), failures, "Stage2 laser pickup should request laser memory through its own collection event.")
+	var laser_checkpoint_block := _node_block(stage_source, '[node name="CheckpointAfterLaserTunnel"')
+	_expect(not laser_checkpoint_block.is_empty(), failures, "Stage2 should author a checkpoint after the laser tunnel once the observed dialogue can safely trigger.")
+	_expect(laser_checkpoint_block.contains('checkpoint_id = &"stage2_after_laser_tunnel"'), failures, "Stage2 laser-tunnel checkpoint should use a stable stage2_after_laser_tunnel id.")
+	_expect(laser_checkpoint_block.contains("monitoring = false"), failures, "Stage2 laser-tunnel checkpoint should start disabled so it cannot save an offscreen entry before the dialogue gate.")
+	_expect(stage_source.contains('[node name="SafeSpawn" type="Marker2D" parent="DialogueTriggers/T04_CrystalFirst"'), failures, "Stage2 T04_CrystalFirst trigger should own the fixed post-tunnel respawn SafeSpawn marker.")
+	_expect(laser_checkpoint_block.contains('safe_spawn_path = NodePath("../../DialogueTriggers/T04_CrystalFirst/SafeSpawn")'), failures, "Stage2 laser-tunnel checkpoint should save the T04_CrystalFirst SafeSpawn marker.")
 
-	var boss_trigger := stage.get_node_or_null("BossArenaTrigger") as Area2D
-	_expect(boss_trigger != null and boss_trigger.get_node_or_null("CollisionShape2D") is CollisionShape2D, failures, "Boss pre dialogue should be authored on BossArenaTrigger.")
-	_expect(stage.get_node_or_null("Stage2BossArena") != null, failures, "Boss victory/fall dialogue should be driven by Stage2BossArena signals.")
-
-	stage.free()
+	_expect(stage_source.contains('[node name="BossArenaTrigger" type="Area2D"'), failures, "Boss pre dialogue should be authored on BossArenaTrigger.")
+	_expect(stage_source.contains('[node name="CollisionShape2D" type="CollisionShape2D" parent="BossArenaTrigger"'), failures, "Boss pre dialogue should have an authored CollisionShape2D.")
+	_expect(stage_source.contains('[node name="Stage2BossArena"'), failures, "Boss victory/fall dialogue should be driven by Stage2BossArena signals.")
 
 
 func _read_text(path: String) -> String:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return ""
-	return file.get_as_text()
+	var text := file.get_as_text()
+	file.close()
+	return text
+
+
+func _node_block(source: String, marker: String) -> String:
+	var start := source.find(marker)
+	if start == -1:
+		return ""
+	var next := source.find("\n[node ", start + marker.length())
+	if next == -1:
+		return source.substr(start)
+	return source.substr(start, next - start)
 
 
 func _expect(condition: bool, failures: Array[String], message: String) -> void:

@@ -48,8 +48,8 @@ public partial class Stage1 : BaseStage
     private Area2D? _afterSpikeArea;
     private Marker2D? _aniMarkPoint;
     private EyeObservedState? _stage1EyeState;
+    private EyeTeleportPoint? _weaponPointNearDoor;
     private EyeTeleportPoint? _weaponPointInside;
-    private EyeTeleportPoint? _weaponPointMiddle;
     private EyeTeleportPoint? _weaponPointOutside;
     private FragileObstacle2D? _fragileObstacle;
     private Node? _playerVisibility;
@@ -64,6 +64,9 @@ public partial class Stage1 : BaseStage
     private bool _afterSpikeDialogueActive;
     private bool _stage1EyeStoryActive;
     private bool _stage1EyeStoryArmed;
+    private bool _firstPausePlayerFrozen;
+    private bool _firstPausePreviousPaused;
+    private bool _firstPausePreviousCanPause;
     private int _stage1EyeTeleportCount;
 
     public override void _Ready()
@@ -78,8 +81,8 @@ public partial class Stage1 : BaseStage
         _afterSpikeArea = GetNodeOrNull<Area2D>("Mechanism/AfterSpikeArea");
         _aniMarkPoint = GetNodeOrNull<Marker2D>("AniMarkPoint");
         _stage1EyeState = GetNodeOrNull<EyeObservedState>("Mechanism/EyeTeleportPlatform/EyeObservedState");
+        _weaponPointNearDoor = GetNodeOrNull<EyeTeleportPoint>("Mechanism/EyeTeleportPoints/WeaponPointNearDoor");
         _weaponPointInside = GetNodeOrNull<EyeTeleportPoint>("Mechanism/EyeTeleportPoints/WeaponPointInside");
-        _weaponPointMiddle = GetNodeOrNull<EyeTeleportPoint>("Mechanism/EyeTeleportPoints/WeaponPointMiddle");
         _weaponPointOutside = GetNodeOrNull<EyeTeleportPoint>("Mechanism/EyeTeleportPoints/WeaponPointOutside");
         _fragileObstacle = GetNodeOrNull<FragileObstacle2D>("Mechanism/FragileObstacle2D");
 
@@ -205,9 +208,9 @@ public partial class Stage1 : BaseStage
         PlacePlayerAtIntroMark();
 
         ShowIntroKeyHints();
-        start_observation_burst();
-        await PlayIntroCameraSweepAsync();
+        await PlayMenuIntroSweepAsync();
         HideIntroKeyHints();
+        start_observation_burst();
         PreparePlayerIntroObservationAnimation();
         await PlayPlayerAnimationAndWaitAsync(new StringName("start"), IntroAnimationPriority, true, IntroStartAnimationMaxWaitSeconds);
         CompletePlayerIntroObservationAnimation();
@@ -449,6 +452,7 @@ public partial class Stage1 : BaseStage
         _firstPauseDialogueActive = true;
         _waitingFirstPausePartial = false;
         CallKeyPromptHud(HidePauseHintMethod);
+        FreezePlayerForFirstPauseDialogue();
         SetPlayerDialogueControlLocked(true);
         SetPlayerCanPause(false);
         if (dialogue_resource != null)
@@ -468,8 +472,33 @@ public partial class Stage1 : BaseStage
         _pauseTutorialArmed = false;
         _waitingFirstPausePartial = false;
         SetStageFlag(FirstPauseSeenFlag);
-        SetPlayerCanPause(true);
         SetPlayerDialogueControlLocked(false);
+        ReleaseFirstPauseDialogueFreeze();
+    }
+
+    private void FreezePlayerForFirstPauseDialogue()
+    {
+        if (player == null || _firstPausePlayerFrozen)
+        {
+            return;
+        }
+
+        _firstPausePlayerFrozen = true;
+        _firstPausePreviousPaused = player.is_paused;
+        _firstPausePreviousCanPause = player.can_pause;
+        player.freeze();
+    }
+
+    private void ReleaseFirstPauseDialogueFreeze()
+    {
+        if (player == null || !_firstPausePlayerFrozen)
+        {
+            return;
+        }
+
+        _firstPausePlayerFrozen = false;
+        player.set_paused(_firstPausePreviousPaused);
+        SetPlayerCanPause(_firstPausePreviousCanPause);
     }
 
     private void TryRequestAfterSpikeDialogue(int visibilityState)
@@ -665,9 +694,9 @@ public partial class Stage1 : BaseStage
         _stage1EyeStoryArmed = false;
         _stage1EyeState.teleport_when_unobserved = false;
         var points = new Array<EyeTeleportPoint>();
-        if (_weaponPointMiddle != null)
+        if (_weaponPointNearDoor != null)
         {
-            points.Add(_weaponPointMiddle);
+            points.Add(_weaponPointNearDoor);
         }
         if (_weaponPointInside != null)
         {

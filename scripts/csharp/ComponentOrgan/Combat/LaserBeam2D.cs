@@ -395,12 +395,8 @@ public partial class LaserBeam2D : Area2D, ISerializationListener
             _isClosing = false;
             _active = true;
             Visible = true;
-            Monitoring = true;
-            Monitorable = true;
-            if (_collisionShape != null)
-            {
-                _collisionShape.Disabled = false;
-            }
+            SetPhysicsActiveDeferred(true);
+            SetCollisionShapeDisabledDeferred(false);
             _hitCooldowns.Clear();
             _visual_length_ratio = 0.0f;
             _pulseTime = 0.0f;
@@ -423,12 +419,8 @@ public partial class LaserBeam2D : Area2D, ISerializationListener
         FreezeCurrentVisualSegmentForFlattenClose();
         _active = false;
         _isClosing = true;
-        Monitoring = false;
-        Monitorable = false;
-        if (_collisionShape != null)
-        {
-            _collisionShape.Disabled = true;
-        }
+        SetPhysicsActiveDeferred(false);
+        SetCollisionShapeDisabledDeferred(true);
         _hitCooldowns.Clear();
         StopContinuousFx();
         StartCloseTween();
@@ -708,9 +700,20 @@ public partial class LaserBeam2D : Area2D, ISerializationListener
         rectShape.Size = new Vector2(Mathf.Max(visualLength, 1.0f), collisionWidth);
         _collisionShape.Position = (localStart + localEnd) * 0.5f;
         _collisionShape.Rotation = visualLength > 0.001f ? visualVector.Angle() : _direction.Angle();
-        _collisionShape.Disabled = !_active || visualLength <= 0.001f;
+        SetCollisionShapeDisabledDeferred(!_active || visualLength <= 0.001f);
 
         UpdateChildFxTransform(localStart, localEnd);
+    }
+
+    private void SetPhysicsActiveDeferred(bool active)
+    {
+        SetDeferred(Area2D.PropertyName.Monitoring, active);
+        SetDeferred(Area2D.PropertyName.Monitorable, active);
+    }
+
+    private void SetCollisionShapeDisabledDeferred(bool disabled)
+    {
+        _collisionShape?.SetDeferred(CollisionShape2D.PropertyName.Disabled, disabled);
     }
 
     private void UpdateShaderParameters(float currentProgress)
@@ -952,6 +955,11 @@ public partial class LaserBeam2D : Area2D, ISerializationListener
 
     private void ApplyOverlappingHits()
     {
+        if (!CanApplyOverlappingHits())
+        {
+            return;
+        }
+
         foreach (var area in GetOverlappingAreas())
         {
             if (!area.HasMethod("receive_hit") || GetCooldown(area) > 0.0f)
@@ -963,6 +971,11 @@ public partial class LaserBeam2D : Area2D, ISerializationListener
                 _hitCooldowns[area] = hit_interval;
             }
         }
+    }
+
+    private bool CanApplyOverlappingHits()
+    {
+        return _active && !_isClosing && IsInsideTree() && Monitoring;
     }
 
     private float GetCooldown(GodotObject area)

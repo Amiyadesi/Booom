@@ -766,6 +766,15 @@ func clear_phase3_chase_minions() -> void:
 	if current_state != null and current_state.has_method("clear_minions_for_boss_death"):
 		current_state.call("clear_minions_for_boss_death")
 
+func clear_phase3_camera_pause_lock_state() -> void:
+	var was_stuck := _phase3_stuck
+	_phase3_stuck = false
+	_phase3_stuck_signal_sent = false
+	_phase3_stuck_timer = 0.0
+	_phase3_pause_break_cooldown = 0.0
+	if was_stuck:
+		phase3_boss_unstuck.emit()
+
 func _update_phase_3_escape_motion(delta: float, move_scale: float = 1.0) -> void:
 	if not _phase3_started:
 		_begin_phase3_escape()
@@ -812,22 +821,38 @@ func _get_phase3_camera_pause_lock_x() -> float:
 	return arena_rect.end.x - phase3_camera_pause_lock_margin
 
 func _is_camera_process_paused() -> bool:
+	var game := _get_game_node()
+	if game != null:
+		if game.has_method("is_camera_pause_active") and game.call("is_camera_pause_active") == true:
+			return true
+		if _object_has_property(game, "is_camera_pause_flag") and game.get("is_camera_pause_flag") == true:
+			return true
 	if _camera != null and _camera.process_mode == Node.PROCESS_MODE_DISABLED:
 		return true
 	var game_camera := _get_game_camera_node()
 	return game_camera != null and game_camera.process_mode == Node.PROCESS_MODE_DISABLED
 
-func _get_game_camera_node() -> Node:
+func _get_game_node() -> Node:
 	var tree := get_tree()
 	if tree == null:
 		return null
-	var game := tree.get_first_node_in_group("game")
+	return tree.get_first_node_in_group("game")
+
+func _get_game_camera_node() -> Node:
+	var game := _get_game_node()
 	if game == null:
+		return null
+	if game.has_method("get_game_camera_node"):
+		return game.call("get_game_camera_node") as Node
+	if not _object_has_property(game, "game_camera"):
 		return null
 	var maybe_camera: Variant = game.get("game_camera")
 	return maybe_camera as Node
 
 func _force_camera_processing_enabled() -> void:
+	var game := _get_game_node()
+	if game != null and game.has_method("force_camera_pause"):
+		game.call("force_camera_pause", false)
 	if _camera != null:
 		_camera.process_mode = Node.PROCESS_MODE_INHERIT
 	var game_camera := _get_game_camera_node()

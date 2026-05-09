@@ -50,6 +50,8 @@ public partial class Game : Node2D
     private Node? _phase3RespawnProvider;
     private double _cameraPauseCooldownSeconds = 0.0;
     private double _cameraPauseCooldownTimer = 0.0;
+    private bool _stageTransitionInputLocked;
+    private bool _cameraPauseAudioActive;
 
     public override void _Ready()
     {
@@ -69,8 +71,7 @@ public partial class Game : Node2D
         _windowVignetteMaterial = _windowVignette?.Material as ShaderMaterial;
         set_window_vignette_strength(0.3);
         _shouldPlayGameEntryDialogue = !start_with_menu;
-        var tween = CreateTween();
-        tween.TweenProperty(_ctr.Material, "shader_parameter/alpha", 0.0, 0.3);
+        SetTransitionCoverAlpha(1.0);
         if (is_running_in_managed_window())
         {
             _windowBoundsManager.capture_base_window();
@@ -112,6 +113,8 @@ public partial class Game : Node2D
 
     public override void _ExitTree()
     {
+        SetCameraPauseAudioActive(false);
+        AudioCues.StopLoop(AudioCues.PlayerLaserLoopKey);
         UnbindPhantomCameraScreenSizeWindow();
     }
 
@@ -164,20 +167,25 @@ public partial class Game : Node2D
         }
 
         is_stage_changing = true;
+        SetStageTransitionInputLocked(true);
         var nextStageScene = GD.Load<PackedScene>(string.Format(StagePath, nextStageId));
         if (nextStageScene == null)
         {
             GD.PushError($"Game: stage {nextStageId} not found");
             is_stage_changing = false;
+            SetStageTransitionInputLocked(false);
             return;
         }
 
         var monitorPreview = start_with_menu && !_menuStartRequested && nextStageId == 1;
         var oldStage = current_stage;
+        var initialStageLoad = oldStage == null;
         if (oldStage != null)
         {
             _phase3RespawnProvider = null;
             set_camera_pause_cooldown_seconds(0.0);
+            force_camera_pause(false);
+            AudioCues.StopLoop(AudioCues.PlayerLaserLoopKey);
             var exitTween = StartTransition(stage_exiteded_transition, false);
             if (exitTween != null)
             {
@@ -200,18 +208,19 @@ public partial class Game : Node2D
             current_stage.camera = _gameCamera;
             ConnectIfNeeded(current_stage, "door_travel_requested", Callable.From<int, StringName>(_on_stage_door_travel_requested));
             ConnectIfNeeded(current_stage, "dialogue_requested", Callable.From<Resource, string>(_on_stage_dialogue_requested));
-            if (monitorPreview)
+            var canEnterMonitorPreview = monitorPreview && current_stage.HasMethod("enter_monitor_preview");
+            if (canEnterMonitorPreview)
             {
                 current_stage.Set("monitor_preview_requested", true);
             }
             current_stage.Call("enter", spawnDoorId, restoreSavedPosition);
-            if (monitorPreview && current_stage.HasMethod("enter_monitor_preview"))
-            {
-                current_stage.Call("enter_monitor_preview");
-            }
             if (!monitorPreview)
             {
                 await current_stage.SnapCameraToPlayerAsync();
+            }
+            if (initialStageLoad && monitorPreview)
+            {
+                await RevealInitialStageAfterCameraReadyAsync();
             }
         }
 
@@ -224,9 +233,14 @@ public partial class Game : Node2D
             {
                 await ToSignal(enterTween, Tween.SignalName.Finished);
             }
+            else if (initialStageLoad)
+            {
+                SetTransitionCoverAlpha(0.0);
+            }
         }
 
         is_stage_changing = false;
+        SetStageTransitionInputLocked(false);
         if (!monitorPreview)
         {
             _play_game_entry_dialogue_once();
@@ -251,6 +265,7 @@ public partial class Game : Node2D
             _monitorMenuLayer.Visible = false;
         }
 
+        _windowBoundsManager?.recenter_base_window(BaseGameWindowSize);
         _windowBoundsManager?.recenter_base_window_immediate(BaseGameWindowSize);
         GdAccess.StatsModule?.Set("is_in_game_flag", true);
         _mark_active_session_unclean();
@@ -380,6 +395,8 @@ public partial class Game : Node2D
 
     private void _on_stage_door_travel_requested(int nextStageId, StringName targetDoorId)
     {
+        force_camera_pause(false);
+        AudioCues.StopLoop(AudioCues.PlayerLaserLoopKey);
         _ = change_stage(nextStageId, targetDoorId);
     }
 
@@ -450,12 +467,14 @@ public partial class Game : Node2D
             return;
         }
 
+        var suppressGlobalReviveDialogue = ShouldSuppressGlobalReviveDialogue();
         is_player_reviving = true;
+        StopAllGameplayLoopsForDeath();
         _player.Set("can_pause", false);
         var playerModule = GdAccess.PlayerModule;
         var deathCount = (playerModule?.Get("death_count").AsInt32() ?? 0) + 1;
         playerModule?.Set("death_count", deathCount);
-        var shouldPlayFirstReviveDialogue = deathCount == 1;
+        var shouldPlayFirstReviveDialogue = deathCount == 1 && !suppressGlobalReviveDialogue;
         var deathAndReviveState = _player.play_death_and_revive(ResolvePlayerRespawnPosition());
         if (deathAndReviveState != null && deathAndReviveState.HasSignal("completed"))
         {
@@ -469,6 +488,19 @@ public partial class Game : Node2D
         }
 
         is_player_reviving = false;
+    }
+
+    private void StopAllGameplayLoopsForDeath()
+    {
+        force_camera_pause(false);
+        AudioCues.StopLoop(AudioCues.PlayerLaserLoopKey);
+    }
+
+    private bool ShouldSuppressGlobalReviveDialogue()
+    {
+        return current_stage != null
+            && current_stage.HasMethod("should_suppress_death_dialogue")
+            && current_stage.Call("should_suppress_death_dialogue").AsBool();
     }
 
     private void _on_pause_pressed()
@@ -497,25 +529,58 @@ public partial class Game : Node2D
 
     public void force_camera_pause(bool paused)
     {
-        if (_gameCamera == null || _ctr?.Material == null)
+        is_camera_pause_flag = paused;
+
+        if (_gameCamera == null)
+        {
+            is_camera_pause_flag = false;
+            SetCameraPauseAudioActive(false);
+            return;
+        }
+
+        if (paused)
+        {
+            _gameCamera.ProcessMode = ProcessModeEnum.Disabled;
+        }
+        else
+        {
+            _gameCamera.ProcessMode = ProcessModeEnum.Inherit;
+        }
+        SetCameraPauseAudioActive(paused);
+
+        if (_ctr?.Material == null)
         {
             return;
         }
 
         var tween = CreateTween();
-        if (paused)
+        tween.TweenProperty(_ctr.Material, "shader_parameter/alpha", paused ? 1.0 : 0.0, 0.3);
+    }
+
+    private void SetCameraPauseAudioActive(bool active)
+    {
+        if (_cameraPauseAudioActive == active)
         {
-            _gameCamera.ProcessMode = ProcessModeEnum.Disabled;
+            return;
+        }
+
+        _cameraPauseAudioActive = active;
+        if (active)
+        {
             AudioCues.StartLoop(AudioCue.PlayerCameraPauseLoop, AudioCues.PlayerCameraPauseLoopKey, "", CameraPauseAudioFadeSeconds);
-            tween.TweenProperty(_ctr.Material, "shader_parameter/alpha", 1.0, 0.3);
         }
         else
         {
-            _gameCamera.ProcessMode = ProcessModeEnum.Inherit;
             AudioCues.StopLoop(AudioCues.PlayerCameraPauseLoopKey, CameraPauseAudioFadeSeconds);
-            tween.TweenProperty(_ctr.Material, "shader_parameter/alpha", 0.0, 0.3);
         }
     }
+
+    public bool is_camera_pause_active()
+    {
+        return is_camera_pause_flag || _gameCamera?.ProcessMode == ProcessModeEnum.Disabled;
+    }
+
+    public Node? get_game_camera_node() => _gameCamera;
 
     public void set_window_vignette_strength(double strength)
     {
@@ -539,6 +604,23 @@ public partial class Game : Node2D
     {
         force_camera_pause(false);
         _player?.seal_camera_pause((float)seconds);
+    }
+
+    private void SetStageTransitionInputLocked(bool locked)
+    {
+        if (_stageTransitionInputLocked == locked)
+        {
+            return;
+        }
+
+        _stageTransitionInputLocked = locked;
+        if (_player == null)
+        {
+            return;
+        }
+
+        _player.set_dialogue_control_locked(locked);
+        _player.Set("can_pause", !locked);
     }
 
     public void set_camera_pause_cooldown_seconds(double seconds)
@@ -579,6 +661,30 @@ public partial class Game : Node2D
         }
 
         return GdAccess.GetPlayerSavedPosition();
+    }
+
+    private async Task RevealInitialStageAfterCameraReadyAsync()
+    {
+        var tree = GetTree();
+        if (tree != null)
+        {
+            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        }
+
+        if (_ctr?.Material == null)
+        {
+            return;
+        }
+
+        var tween = CreateTween();
+        tween.TweenMethod(Callable.From<double>(SetTransitionCoverAlpha), 1.0, 0.0, 0.3);
+        await ToSignal(tween, Tween.SignalName.Finished);
+        SetTransitionCoverAlpha(0.0);
+    }
+
+    private void SetTransitionCoverAlpha(double alpha)
+    {
+        _ctr?.Material?.Set("shader_parameter/alpha", alpha);
     }
 
     public void return_to_main_menu_from_ending()

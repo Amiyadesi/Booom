@@ -12,7 +12,7 @@
 [ext_resource type="Shader" uid="uid://dky42rk1o6cup" path="res://reousrces/shader/ctr_and_vhs.gdshader" id="10_21r26"]
 [ext_resource type="PackedScene" uid="uid://dytj5nsptdlmh" path="res://scenes/Game/Menu/menu.tscn" id="11_menu"]
 [ext_resource type="PackedScene" path="res://scenes/UiOrgan/InputHints/key_prompt_hud.tscn" id="12_key_hud"]
-[ext_resource type="Shader" path="res://assets/shader/window_vignette.gdshader" id="13_vignette"]
+[ext_resource type="Shader" uid="uid://bw3hprupwwcnf" path="res://assets/shader/window_vignette.gdshader" id="13_vignette"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_4i46p"]
 shader = ExtResource("10_21r26")
@@ -50,6 +50,7 @@ stage_entered_transition = ExtResource("2_1asa3")
 stage_exiteded_transition = ExtResource("3_yqgss")
 
 [node name="PlayerComponent" parent="." unique_id=289685672 instance=ExtResource("2_gwu2e")]
+z_index = 100
 
 [node name="WindowBoundsManager" type="Node" parent="." unique_id=1588757748]
 script = ExtResource("9_window")

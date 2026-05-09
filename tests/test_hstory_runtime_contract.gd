@@ -125,7 +125,9 @@ func _test_demo_scene_contract(failures: Array[String]) -> void:
 	var cs_scene_source := _read_text(CS_BALLOON_SCENE)
 	_expect(gd_scene_source.contains("hstory_balloon_frame.tscn"), failures, "HStory GDScript balloon should instance the shared balloon frame.")
 	_expect(cs_scene_source.contains("hstory_balloon_frame.tscn"), failures, "HStory C# balloon should instance the shared balloon frame.")
-	_expect(_read_text(BALLOON_FRAME_SCENE).contains("dialogue_label.tscn"), failures, "Shared HStory balloon frame should use DialogueLabel for rich text effects.")
+	var frame_scene_source := _read_text(BALLOON_FRAME_SCENE)
+	_expect(frame_scene_source.contains("dialogue_label.tscn"), failures, "Shared HStory balloon frame should use DialogueLabel for rich text effects.")
+	_expect(frame_scene_source.contains("hstory_typewriter_audio.gd") and frame_scene_source.contains("dialogue_typewriter.wav"), failures, "Shared HStory balloon frame should play the same real typewriter audio from DialogueLabel.spoke.")
 	_expect(_read_text(POPUP_PANEL_SCENE).contains("dialogue_label.tscn"), failures, "HStory popup template should use DialogueLabel for rich text effects.")
 	_expect(_read_text(BREADCRUMB_ITEM_SCENE).contains("dialogue_label.tscn"), failures, "HStory breadcrumb template should use DialogueLabel for rich text effects.")
 

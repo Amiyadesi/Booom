@@ -634,7 +634,8 @@ script = ExtResource("1_player")
 offscreen_survival_seconds = 10.0
 observation_recover_seconds = 5.0
 max_error_color_rate = 0.03
-laser_observation_cost_per_second = 0.25
+hit_invulnerable_seconds = 0.4
+laser_observation_cost_per_second = 0.2
 
 [node name="Body" type="Node2D" parent="." unique_id=1075307601]
 unique_name_in_owner = true

@@ -630,8 +630,8 @@ autoplay = &"loop"
 position = Vector2(865, 399)
 point_id = &"stage1"
 
-[node name="WeaponPointMiddle" parent="Mechanism/EyeTeleportPoints" unique_id=143043113 instance=ExtResource("21_eye_point")]
-position = Vector2(481, 428)
+[node name="WeaponPointNearDoor" parent="Mechanism/EyeTeleportPoints" unique_id=143043113 instance=ExtResource("21_eye_point")]
+position = Vector2(642, 428)
 point_id = &"stage1"
 
 [node name="WeaponPointOutside" parent="Mechanism/EyeTeleportPoints" unique_id=1859291028 instance=ExtResource("21_eye_point")]
@@ -644,7 +644,7 @@ teleport_point_id = &"stage1"
 carried_node_paths = [NodePath("../ItemPickup")]
 
 [node name="Door" parent="Mechanism" unique_id=2110682673 instance=ExtResource("6_ry3jk")]
-position = Vector2(1935, 580)
+position = Vector2(1880, 570)
 door_id = &"stage1_end"
 target_stage_id = 2
 target_door_id = &"stage2_enter"

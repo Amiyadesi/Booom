@@ -12,6 +12,10 @@ public partial class WindowCalculator : Node
     [Export] public Dictionary button_edge_deltas = new();
     [Export(PropertyHint.Range, "0.1,10,0.1,suffix:s")] public double timeout_between_presses = 3.0;
     [Export(PropertyHint.Range, "0,30,0.1,suffix:s")] public double restore_after_seconds = 5.0;
+    [Export(PropertyHint.Range, "0,30,0.1,suffix:s")] public double preview_restore_after_seconds = 5.0;
+    [Export] public StringName success_effect_id = new("stage3_calculator_window_growth");
+    [Export] public Dictionary success_edges = new();
+    [Export] public bool commit_requires_alignment = true;
 
     private readonly Array<StringName> _pressedButtons = new();
     private Dictionary _currentEdges = NewEdges();
@@ -19,6 +23,7 @@ public partial class WindowCalculator : Node
     private double _pendingTimer;
     private bool _isCalculating;
     private bool _isApplied;
+    private bool _isCommitted;
 
     public override void _Process(double delta)
     {
@@ -93,14 +98,16 @@ public partial class WindowCalculator : Node
 
         _isCalculating = false;
         _isApplied = true;
+        _isCommitted = false;
         SetProcess(false);
         EndActiveTemporary(manager);
         _temporaryToken = manager.begin_temporary_edges(_currentEdges, (int)GetInstanceId());
         EmitSignal(SignalName.calculation_applied, _currentEdges);
 
-        if (restore_after_seconds > 0.0)
+        var previewSeconds = PreviewRestoreSeconds();
+        if (previewSeconds > 0.0)
         {
-            var timer = GetTree()?.CreateTimer(restore_after_seconds);
+            var timer = GetTree()?.CreateTimer(previewSeconds);
             if (timer != null)
             {
                 timer.Timeout += expire_current_effect;
@@ -110,7 +117,29 @@ public partial class WindowCalculator : Node
 
     public void expire_current_effect()
     {
+        if (_isCommitted)
+        {
+            return;
+        }
+
         restore_current_edges();
+    }
+
+    public bool commit_current_edges_permanent()
+    {
+        var manager = ResolveManager();
+        if (manager == null || !_isApplied)
+        {
+            return false;
+        }
+
+        var committedEdges = ResolveSuccessEdges();
+        EndActiveTemporary(manager);
+        manager.apply_permanent_edges(committedEdges, success_effect_id);
+        _isCommitted = true;
+        _isCalculating = false;
+        SetProcess(false);
+        return true;
     }
 
     public void restore_current_edges()
@@ -126,6 +155,7 @@ public partial class WindowCalculator : Node
         _pendingTimer = 0.0;
         _isCalculating = false;
         _isApplied = false;
+        _isCommitted = false;
         SetProcess(false);
         EmitSignal(SignalName.calculation_reset);
     }
@@ -190,6 +220,17 @@ public partial class WindowCalculator : Node
         _temporaryToken = 0;
     }
 
+    private double PreviewRestoreSeconds()
+    {
+        return preview_restore_after_seconds > 0.0 ? preview_restore_after_seconds : restore_after_seconds;
+    }
+
+    private Dictionary ResolveSuccessEdges()
+    {
+        var normalizedSuccessEdges = NormalizeEdges(success_edges);
+        return HasNonzeroEdges(normalizedSuccessEdges) ? normalizedSuccessEdges : NormalizeEdges(_currentEdges);
+    }
+
     private WindowBoundsManager? ResolveManager()
     {
         return GetTree()?.GetFirstNodeInGroup(WindowBoundsManager.GROUP_NAME) as WindowBoundsManager;
@@ -243,5 +284,13 @@ public partial class WindowCalculator : Node
     private static int EdgeValue(Dictionary edges, string key)
     {
         return edges.TryGetValue(key, out var value) ? value.AsInt32() : 0;
+    }
+
+    private static bool HasNonzeroEdges(Dictionary edges)
+    {
+        return EdgeValue(edges, "left") != 0
+            || EdgeValue(edges, "top") != 0
+            || EdgeValue(edges, "right") != 0
+            || EdgeValue(edges, "bottom") != 0;
     }
 }

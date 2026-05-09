@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://d0kpf181s7cfy" path="res://addons/richtext2/text_effects/anims/rte_back.gd" id="2_y8xv8"]
 [ext_resource type="Script" uid="uid://b3bdsrfsghyle" path="res://addons/dialogue_manager/text_effects/dmfx_beat.gd" id="3_15abh"]
 [ext_resource type="PackedScene" path="res://addons/hstory_runtime/balloons/hstory_response_button.tscn" id="3_response_button"]
+[ext_resource type="Script" path="res://addons/hstory_runtime/balloons/hstory_typewriter_audio.gd" id="3_typewriter_audio"]
 [ext_resource type="Script" uid="uid://cshtnd3isvgm7" path="res://addons/dialogue_manager/text_effects/dmfx_breathe.gd" id="4_arkpl"]
 [ext_resource type="Script" uid="uid://byva4jmdfgv5i" path="res://addons/richtext2/text_effects/anims/rte_console.gd" id="5_a10a1"]
 [ext_resource type="Script" uid="uid://dhbxvg36y8pfd" path="res://addons/richtext2/text_effects/effects/rte_curspull.gd" id="6_w3itb"]
@@ -36,6 +37,7 @@
 [ext_resource type="Script" uid="uid://c6bj8ca2mj2ti" path="res://addons/dialogue_manager/text_effects/dmfx_wfc.gd" id="32_w7ttl"]
 [ext_resource type="Script" uid="uid://beh7kaa580cli" path="res://addons/richtext2/text_effects/effects/rte_woo.gd" id="33_7241u"]
 [ext_resource type="Script" uid="uid://b1n8ljkxq1ns" path="res://addons/richtext2/text_effects/effects/rte_wave.gd" id="34_beq18"]
+[ext_resource type="AudioStream" path="res://assets/sfx/ui/dialogue_typewriter.wav" id="35_typewriter_wav"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_inner"]
 bg_color = Color(0.03, 0.038, 0.052, 0.88)
@@ -350,3 +352,8 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 text = "继续"
+
+[node name="TypewriterAudio" type="Node" parent="." node_paths=PackedStringArray("dialogue_label_path")]
+script = ExtResource("3_typewriter_audio")
+dialogue_label_path = NodePath("../Balloon/Margin/VBox/DialogueLabel")
+typing_sound = ExtResource("35_typewriter_wav")

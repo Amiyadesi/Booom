@@ -18,6 +18,7 @@ All generated files in this manifest are dedicated to the project as CC0-style/p
 - `assets/sfx/stage/window_align_success.wav` - synthetic success chime.
 - `assets/sfx/stage/checkpoint.wav` - synthetic soft checkpoint chime.
 - `assets/sfx/stage/phase3_flash.wav` - synthetic electronic flash.
+- `assets/sfx/ui/dialogue_typewriter.wav` - synthetic short dialogue typewriter blip.
 - `assets/sfx/ambient/lab_ambient_loop.wav` - synthetic laboratory hum loop.
 - `assets/sfx/ambient/squeeze_pressure.wav` - synthetic low-pressure drone.
 - `assets/music/menu_bgm.ogg` - synthetic ambient sci-fi menu loop.

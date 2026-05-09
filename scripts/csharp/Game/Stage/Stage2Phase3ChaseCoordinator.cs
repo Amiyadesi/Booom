@@ -118,11 +118,12 @@ public partial class Stage2Phase3ChaseCoordinator : Node2D
 
         if (portal is Area2D area)
         {
-            area.Monitoring = enabled;
-            area.Monitorable = enabled;
+            area.SetDeferred(Area2D.PropertyName.Monitoring, enabled);
+            area.SetDeferred(Area2D.PropertyName.Monitorable, enabled);
         }
 
         portal.ProcessMode = enabled ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
+        SetCollisionEnabledRecursive(portal, enabled);
     }
 
     public Vector2 get_horizontal_chase_start_position()
@@ -367,6 +368,26 @@ public partial class Stage2Phase3ChaseCoordinator : Node2D
         }
 
         return false;
+    }
+
+    private static void SetCollisionEnabledRecursive(Node node, bool enabled)
+    {
+        if (node is CollisionShape2D shape)
+        {
+            shape.SetDeferred(CollisionShape2D.PropertyName.Disabled, !enabled);
+        }
+        else if (node is CollisionPolygon2D polygon)
+        {
+            polygon.SetDeferred(CollisionPolygon2D.PropertyName.Disabled, !enabled);
+        }
+
+        foreach (var child in node.GetChildren())
+        {
+            if (child is Node childNode)
+            {
+                SetCollisionEnabledRecursive(childNode, enabled);
+            }
+        }
     }
 
     private T? ResolveNodePath<T>(NodePath path) where T : Node

@@ -5,8 +5,10 @@ func _init() -> void:
 	var failures: Array[String] = []
 	await _test_visual_block_visibility(failures)
 	await _test_stage3_gate_runtime(failures)
+	await _test_window_manager_alignment_zone(failures)
 	await _test_window_align_target(failures)
 	await _test_window_calculator_edges(failures)
+	await _test_player_blind_observation_source(failures)
 	await process_frame
 
 	if failures.is_empty():
@@ -87,7 +89,31 @@ func _test_window_align_target(failures: Array[String]) -> void:
 	target.set_test_window_rect(Rect2i(Vector2i(180, 96), Vector2i(1274, 728)))
 	_expect(not target.is_aligned(), failures, "WindowAlignTarget should leave aligned state when the window drifts beyond tolerance.")
 
+	var manager := WindowManager.new()
+	root.add_child(manager)
+	await process_frame
+	var overlay_rect := Rect2i(Vector2i(260, 190), Vector2i(920, 540))
+	manager.call("show_alignment_zone", &"target_runtime_zone", overlay_rect)
+	target.set("alignment_zone_id", &"target_runtime_zone")
+	target.set_test_window_rect(Rect2i(Vector2i(263, 188), Vector2i(918, 542)))
+	_expect(target.is_aligned(), failures, "WindowAlignTarget should read target rects from WindowManager root-window alignment zones.")
+	manager.queue_free()
 	target.queue_free()
+
+
+func _test_window_manager_alignment_zone(failures: Array[String]) -> void:
+	var manager := WindowManager.new()
+	root.add_child(manager)
+	await process_frame
+
+	var rect := Rect2i(Vector2i(48, 64), Vector2i(320, 180))
+	var zone: Variant = manager.call("show_alignment_zone", &"runtime_test_zone", rect)
+	_expect(zone != null, failures, "WindowManager.show_alignment_zone should return the root-window overlay Control.")
+	_expect(manager.call("get_alignment_zone_rect", &"runtime_test_zone") == rect, failures, "WindowManager should remember alignment zone rects by id.")
+	manager.call("hide_alignment_zone", &"runtime_test_zone")
+	_expect(manager.call("get_alignment_zone_rect", &"runtime_test_zone") == Rect2i(), failures, "WindowManager.hide_alignment_zone should clear the target rect.")
+
+	manager.queue_free()
 
 
 func _test_window_calculator_edges(failures: Array[String]) -> void:
@@ -113,12 +139,52 @@ func _test_window_calculator_edges(failures: Array[String]) -> void:
 	calculator.expire_current_effect()
 	_expect(manager.get_target_rect() == base_rect, failures, "Calculator timeout/expiry should restore the temporary window edge effect.")
 
+	calculator.press_button(&"C")
+	calculator.press_button(&"D")
+	_expect(calculator.submit_combination(), failures, "WindowCalculator should accept C+D before committing permanently.")
+	_expect(calculator.call("commit_current_edges_permanent"), failures, "WindowCalculator should expose a permanent commit after alignment succeeds.")
+	var committed_rect := manager.get_target_rect()
+	_expect(committed_rect != base_rect and committed_rect.size.y == base_rect.size.y + 240, failures, "Calculator permanent commit should keep the successful window increase.")
+	calculator.expire_current_effect()
+	_expect(manager.get_target_rect() == committed_rect, failures, "Calculator expiry should not undo a committed permanent effect.")
+
 	calculator.press_button(&"A")
 	_expect(not calculator.submit_combination(), failures, "Wrong calculator combination should fail.")
-	_expect(manager.get_target_rect() == base_rect, failures, "Wrong combination should not end an already restored effect twice.")
+	_expect(manager.get_target_rect() == committed_rect, failures, "Wrong combination should not undo an already committed permanent effect.")
 
 	manager.queue_free()
 	calculator.queue_free()
+
+
+func _test_player_blind_observation_source(failures: Array[String]) -> void:
+	var player_packed := load("res://scenes/EntityOrgan/Player/player_component.tscn") as PackedScene
+	_expect(player_packed != null, failures, "Player scene should load for blind observation runtime test.")
+	if player_packed == null:
+		return
+
+	var player := player_packed.instantiate()
+	root.add_child(player)
+	await process_frame
+	player.set("observation_zero_kills_player", false)
+	player.set("offscreen_survival_seconds", 4.0)
+	player.set("observation_recover_seconds", 4.0)
+	player.call("reset_observation")
+	player.call("spend_observation", 0.2)
+	player.call("set_observed", true)
+	player.call("tick_observation", 0.5)
+	var observed_value := float(player.call("get_observation_value"))
+
+	player.call("set_blind_observation_source", 77, true)
+	player.call("tick_observation", 0.5)
+	var blind_value := float(player.call("get_observation_value"))
+	_expect(blind_value < observed_value, failures, "Blind observation source should make the player drain observation while still in the main viewport.")
+
+	player.call("set_blind_observation_source", 77, false)
+	player.call("tick_observation", 0.5)
+	var recovered_value := float(player.call("get_observation_value"))
+	_expect(recovered_value > blind_value, failures, "Clearing blind observation source should let the player recover while observed again.")
+
+	player.queue_free()
 
 
 func _expect(condition: bool, failures: Array[String], message: String) -> void:

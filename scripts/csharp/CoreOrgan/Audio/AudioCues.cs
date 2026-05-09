@@ -31,6 +31,7 @@ public enum AudioCue
     BossLaser,
     BossDeath1,
     BossDeath2,
+    DialogueTypewriter,
 }
 
 public enum MusicCue
@@ -80,6 +81,7 @@ public static class AudioCues
         [AudioCue.BossLaser] = "uid://b6ap0ruphb47q",
         [AudioCue.BossDeath1] = "uid://0ti2a3psendy",
         [AudioCue.BossDeath2] = "uid://b0e3h7wovmcc",
+        [AudioCue.DialogueTypewriter] = "res://assets/sfx/ui/dialogue_typewriter.wav",
     };
 
     private static readonly Dictionary<MusicCue, string> MusicPaths = new()
@@ -101,7 +103,19 @@ public static class AudioCues
 
     private static readonly Dictionary<AudioCue, AudioStream> StreamCache = new();
     private static readonly Dictionary<MusicCue, AudioStream> MusicStreamCache = new();
-    private static readonly Dictionary<string, AudioStreamPlayer> LoopPlayers = new();
+    private static readonly Dictionary<string, LoopPlayback> LoopPlayers = new();
+
+    private sealed class LoopPlayback
+    {
+        public LoopPlayback(AudioStreamPlayer player)
+        {
+            Player = player;
+        }
+
+        public AudioStreamPlayer Player { get; }
+        public Tween? FadeTween { get; set; }
+        public int Generation { get; set; }
+    }
 
     public static AudioStreamPlayer? Play(AudioCue cue, string overrideBus = "")
     {
@@ -147,17 +161,21 @@ public static class AudioCues
 
     public static AudioStreamPlayer? StartLoop(AudioCue cue, string key, string overrideBus = "", float fadeInSeconds = 0.0f)
     {
-        if (LoopPlayers.TryGetValue(key, out var existing) && GodotObject.IsInstanceValid(existing) && existing.Playing)
+        if (LoopPlayers.TryGetValue(key, out var existing) && GodotObject.IsInstanceValid(existing.Player))
         {
-            return existing;
+            CancelLoopFade(existing);
+            var existingPlayer = existing.Player;
+            if (!existingPlayer.Playing)
+            {
+                existingPlayer.Play();
+            }
+
+            FadeLoopVolume(existing, fadeInSeconds);
+            return existingPlayer;
         }
-        if (LoopPlayers.TryGetValue(key, out existing))
+        if (LoopPlayers.ContainsKey(key))
         {
             LoopPlayers.Remove(key);
-            if (GodotObject.IsInstanceValid(existing))
-            {
-                existing.Stop();
-            }
         }
 
         var stream = Load(cue);
@@ -167,19 +185,15 @@ public static class AudioCues
         }
 
         var player = NathanHoad.SoundManager.PlaySound(stream, overrideBus);
-        if (fadeInSeconds > 0.0f)
-        {
-            player.VolumeDb = SilenceVolumeDb;
-            var tween = player.CreateTween();
-            tween.TweenProperty(player, "volume_db", 0.0f, fadeInSeconds);
-        }
+        var playback = new LoopPlayback(player);
+        FadeLoopVolume(playback, fadeInSeconds);
 
-        LoopPlayers[key] = player;
+        LoopPlayers[key] = playback;
         player.Finished += () =>
         {
             if (LoopPlayers.TryGetValue(key, out var current)
-                && GodotObject.IsInstanceValid(current)
-                && current == player)
+                && GodotObject.IsInstanceValid(current.Player)
+                && current.Player == player)
             {
                 player.Play();
             }
@@ -189,37 +203,99 @@ public static class AudioCues
 
     public static bool IsLoopPlaying(string key)
     {
-        return LoopPlayers.TryGetValue(key, out var player)
-            && GodotObject.IsInstanceValid(player)
-            && player.Playing;
+        return LoopPlayers.TryGetValue(key, out var playback)
+            && GodotObject.IsInstanceValid(playback.Player)
+            && playback.Player.Playing;
     }
 
     public static void StopLoop(string key, float fadeOutSeconds = 0.0f)
     {
-        if (!LoopPlayers.TryGetValue(key, out var player))
+        if (!LoopPlayers.TryGetValue(key, out var playback))
         {
             return;
         }
 
-        LoopPlayers.Remove(key);
-        if (GodotObject.IsInstanceValid(player))
+        var player = playback.Player;
+        if (!GodotObject.IsInstanceValid(player))
         {
-            if (fadeOutSeconds > 0.0f && player.Playing)
-            {
-                var tween = player.CreateTween();
-                tween.TweenProperty(player, "volume_db", SilenceVolumeDb, fadeOutSeconds);
-                tween.Finished += () =>
-                {
-                    if (GodotObject.IsInstanceValid(player))
-                    {
-                        player.Stop();
-                    }
-                };
-                return;
-            }
-
-            player.Stop();
+            LoopPlayers.Remove(key);
+            return;
         }
+
+        CancelLoopFade(playback);
+        if (fadeOutSeconds > 0.0f && player.Playing)
+        {
+            var stopGeneration = ++playback.Generation;
+            var tween = player.CreateTween();
+            playback.FadeTween = tween;
+            tween.TweenProperty(player, "volume_db", SilenceVolumeDb, fadeOutSeconds);
+            tween.Finished += () =>
+            {
+                if (!LoopPlayers.TryGetValue(key, out var current)
+                    || current != playback
+                    || current.Generation != stopGeneration)
+                {
+                    return;
+                }
+
+                current.FadeTween = null;
+                if (GodotObject.IsInstanceValid(player))
+                {
+                    player.Stop();
+                }
+                LoopPlayers.Remove(key);
+            };
+            return;
+        }
+
+        player.Stop();
+        LoopPlayers.Remove(key);
+    }
+
+    public static void StopAllLoops(float fadeOutSeconds = 0.0f)
+    {
+        foreach (var key in new List<string>(LoopPlayers.Keys))
+        {
+            StopLoop(key, fadeOutSeconds);
+        }
+    }
+
+    private static void FadeLoopVolume(LoopPlayback playback, float fadeInSeconds)
+    {
+        CancelLoopFade(playback);
+        if (!GodotObject.IsInstanceValid(playback.Player))
+        {
+            return;
+        }
+
+        if (fadeInSeconds <= 0.0f)
+        {
+            playback.Player.VolumeDb = 0.0f;
+            return;
+        }
+
+        playback.Player.VolumeDb = SilenceVolumeDb;
+        var tween = playback.Player.CreateTween();
+        playback.FadeTween = tween;
+        var fadeGeneration = ++playback.Generation;
+        tween.TweenProperty(playback.Player, "volume_db", 0.0f, fadeInSeconds);
+        tween.Finished += () =>
+        {
+            if (playback.Generation == fadeGeneration)
+            {
+                playback.FadeTween = null;
+            }
+        };
+    }
+
+    private static void CancelLoopFade(LoopPlayback playback)
+    {
+        playback.Generation++;
+        if (playback.FadeTween != null && GodotObject.IsInstanceValid(playback.FadeTween))
+        {
+            playback.FadeTween.Kill();
+        }
+        playback.FadeTween = null;
     }
 
     public static AudioStreamPlayer? PlayBgm(MusicCue cue, string overrideBus = "") => CrossfadeBgm(cue, 0.0f, overrideBus);

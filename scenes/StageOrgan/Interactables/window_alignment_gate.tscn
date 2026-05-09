@@ -1,0 +1,34 @@
+[gd_scene load_steps=5 format=4]
+
+[ext_resource type="Script" path="res://scripts/csharp/StageOrgan/Interactables/WindowAlignmentGate.cs" id="1_gate_logic"]
+[ext_resource type="Script" uid="uid://dqi54cbwmwa8s" path="res://scripts/csharp/StageOrgan/Interactables/WindowAlignTarget.cs" id="2_align_target"]
+[ext_resource type="PackedScene" path="res://scenes/StageOrgan/Interactables/stage3_mechanism_gate.tscn" id="3_gate_body"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_trigger"]
+size = Vector2(220, 160)
+
+[node name="WindowAlignmentGate" type="Node2D"]
+script = ExtResource("1_gate_logic")
+
+[node name="WindowAlignTarget" type="Node2D" parent="."]
+position = Vector2(-240, -170)
+script = ExtResource("2_align_target")
+position_tolerance = 28
+size_tolerance = 28
+alignment_zone_id = &"stage3_window_align"
+window_id = &"game"
+latch_when_aligned = true
+
+[node name="Glow" type="Polygon2D" parent="WindowAlignTarget"]
+color = Color(0.35, 1, 0.78, 0.22)
+polygon = PackedVector2Array(-70, -44, 70, -44, 92, 0, 70, 44, -70, 44, -92, 0)
+
+[node name="GateBody" parent="." instance=ExtResource("3_gate_body")]
+
+[node name="PlayerHintTrigger" type="Area2D" parent="."]
+visible = false
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlayerHintTrigger"]
+shape = SubResource("RectangleShape2D_trigger")

@@ -23,8 +23,8 @@ public partial class PortalNode : Area2D
     {
         _enabled = enabled;
         Visible = enabled;
-        Monitoring = enabled;
-        Monitorable = enabled;
+        SetDeferred(Area2D.PropertyName.Monitoring, enabled);
+        SetDeferred(Area2D.PropertyName.Monitorable, enabled);
         ProcessMode = enabled ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
         SetCollisionEnabledRecursive(this, enabled);
     }
@@ -81,11 +81,11 @@ public partial class PortalNode : Area2D
     {
         if (node is CollisionShape2D shape)
         {
-            shape.Disabled = !enabled;
+            shape.SetDeferred(CollisionShape2D.PropertyName.Disabled, !enabled);
         }
         else if (node is CollisionPolygon2D polygon)
         {
-            polygon.Disabled = !enabled;
+            polygon.SetDeferred(CollisionPolygon2D.PropertyName.Disabled, !enabled);
         }
 
         foreach (var child in node.GetChildren())

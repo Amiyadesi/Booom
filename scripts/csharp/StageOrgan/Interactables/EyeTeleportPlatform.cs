@@ -4,7 +4,7 @@ using Godot;
 using Godot.Collections;
 
 [GlobalClass]
-public partial class EyeTeleportPlatform : StaticBody2D
+public partial class EyeTeleportPlatform : AnimatableBody2D
 {
     private StringName _teleportPointId = new("");
 
@@ -31,6 +31,7 @@ public partial class EyeTeleportPlatform : StaticBody2D
 
     public override void _Ready()
     {
+        SyncToPhysics = false;
         _observedState = GetNodeOrNull<EyeObservedState>("%EyeObservedState");
         _visual = GetNodeOrNull<Polygon2D>("Visual");
         _glow = GetNodeOrNull<Sprite2D>("Glow");

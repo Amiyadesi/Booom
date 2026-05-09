@@ -167,6 +167,37 @@ func _on_boss_defeated() -> void:
 		return
 	_defeat_sequence_started = true
 	_play_boss_defeat_sequence()
+
+
+func apply_defeated_state() -> void:
+	is_active = false
+	_phase3_active = false
+	_defeat_sequence_started = true
+	process_mode = PROCESS_MODE_INHERIT
+	modulate.a = 1.0
+	boss_hud.hide()
+	_set_boss_bg_visible(false, true)
+	_clear_phase3_chase_minions()
+	if phase3_chase_platform_spawner != null and phase3_chase_platform_spawner.has_method("deactivate"):
+		phase3_chase_platform_spawner.call("deactivate")
+	if phase3_chase_coordinator != null and phase3_chase_coordinator.has_method("finish_chase"):
+		phase3_chase_coordinator.call("finish_chase", _player, _camera)
+	if open_walls_on_phase3 and not _walls_opened:
+		_walls_opened = true
+		_open_arena_walls_immediate()
+	if boss != null and is_instance_valid(boss):
+		if boss.has_method("set_activated"):
+			boss.call("set_activated", false)
+		boss.visible = false
+		boss.process_mode = PROCESS_MODE_DISABLED
+		_set_collision_enabled_recursive(boss, false)
+	_set_portal_enabled(false)
+	_set_exit_door_enabled(true)
+	var game := get_tree().get_first_node_in_group("game")
+	if game != null and game.has_method("force_camera_pause"):
+		game.call("force_camera_pause", false)
+	if game != null and game.has_method("set_camera_pause_cooldown_seconds"):
+		game.call("set_camera_pause_cooldown_seconds", 0.0)
 #endregion
 
 
@@ -204,6 +235,24 @@ func _open_arena_walls() -> void:
 			tween.parallel().tween_property(visual, "modulate:a", 0.25, wall_open_seconds)
 
 
+func _open_arena_walls_immediate() -> void:
+	var wall_offsets := {
+		"Bounds/Ceiling": Vector2(0.0, -wall_open_distance * 3.0),
+		"Bounds/LeftWall": Vector2(-wall_open_distance, 0.0),
+		"Bounds/RightWall": Vector2(wall_open_distance, 0.0),
+	}
+	for path in wall_offsets.keys():
+		var wall := get_node_or_null(path) as Node2D
+		if wall == null:
+			continue
+		if disable_wall_collision_when_open:
+			_set_collision_enabled_recursive(wall, false)
+		wall.position += wall_offsets[path]
+		var visual := wall.get_node_or_null("Visual") as CanvasItem
+		if visual != null:
+			visual.modulate.a = 0.25
+
+
 func _set_collision_enabled_recursive(root: Node, enabled: bool) -> void:
 	for child in root.get_children():
 		if child is CollisionShape2D:
@@ -218,16 +267,15 @@ func _set_collision_enabled_recursive(root: Node, enabled: bool) -> void:
 func _on_camera_pause_seal_requested(duration: float) -> void:
 	# Boss 冲击波后，会临时封印玩家“暂停相机”的能力。
 	# 如果此时相机已经被暂停，这里也会把相机处理恢复，避免 Boss 永久卡住。
-	if _camera != null:
-		_camera.process_mode = Node.PROCESS_MODE_INHERIT
-
 	if _player != null and _player.has_method("seal_camera_pause"):
 		_player.call("seal_camera_pause", duration)
 
 	# 如果 Game 节点也实现了 seal_camera_pause，就顺便通知它恢复 UI 暗角等。
 	var game := get_tree().get_first_node_in_group("game")
-	if game != null:
+	if game != null and game.has_method("seal_camera_pause"):
 		game.call("seal_camera_pause", duration)
+	elif _camera != null:
+		_camera.process_mode = Node.PROCESS_MODE_INHERIT
 
 	camera_pause_sealed.emit(duration)
 
@@ -286,8 +334,17 @@ func get_phase3_respawn_position(player_node: Node = null) -> Vector2:
 
 func _play_boss_defeat_sequence() -> void:
 	_phase3_active = false
+	var game := get_tree().get_first_node_in_group("game")
+	if game != null and game.has_method("force_camera_pause"):
+		game.call("force_camera_pause", false)
+	elif _camera != null:
+		_camera.process_mode = Node.PROCESS_MODE_INHERIT
+	if boss != null and is_instance_valid(boss) and boss.has_method("clear_phase3_camera_pause_lock_state"):
+		boss.call("clear_phase3_camera_pause_lock_state")
+
 	if phase3_chase_platform_spawner != null and phase3_chase_platform_spawner.has_method("deactivate"):
 		phase3_chase_platform_spawner.call("deactivate")
+	_clear_phase3_chase_minions()
 
 	var defeat_position := global_position + Vector2(640.0, 180.0)
 	if boss != null and is_instance_valid(boss):
@@ -306,7 +363,6 @@ func _play_boss_defeat_sequence() -> void:
 	elif _player != null:
 		_set_camera_follow_target(_player)
 
-	var game := get_tree().get_first_node_in_group("game")
 	if game != null and game.has_method("set_camera_pause_cooldown_seconds"):
 		game.call("set_camera_pause_cooldown_seconds", 0.0)
 
@@ -318,6 +374,11 @@ func _play_boss_defeat_sequence() -> void:
 		_set_exit_door_enabled(true)
 		_set_portal_enabled(true)
 	boss_defeated.emit()
+
+
+func _clear_phase3_chase_minions() -> void:
+	if boss != null and is_instance_valid(boss) and boss.has_method("clear_phase3_chase_minions"):
+		boss.call("clear_phase3_chase_minions")
 
 
 func _place_return_portal(origin: Vector2) -> void:
@@ -371,27 +432,27 @@ func _set_exit_door_enabled(enabled: bool) -> void:
 	if exit_door == null:
 		return
 	exit_door.visible = enabled
-	exit_door.monitoring = enabled
-	exit_door.monitorable = enabled
+	exit_door.set_deferred("monitoring", enabled)
+	exit_door.set_deferred("monitorable", enabled)
 	exit_door.process_mode = PROCESS_MODE_INHERIT if enabled else PROCESS_MODE_DISABLED
 	var shape := exit_door.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if shape != null:
-		shape.disabled = not enabled
+		shape.set_deferred("disabled", not enabled)
 
 
 func _set_portal_enabled(enabled: bool) -> void:
 	if phase3_return_portal == null:
 		return
 	phase3_return_portal.visible = enabled
-	phase3_return_portal.monitoring = enabled
-	phase3_return_portal.monitorable = enabled
 	phase3_return_portal.process_mode = PROCESS_MODE_INHERIT if enabled else PROCESS_MODE_DISABLED
 	if phase3_return_portal.has_method("set_enabled"):
 		phase3_return_portal.call("set_enabled", enabled)
 		return
+	phase3_return_portal.set_deferred("monitoring", enabled)
+	phase3_return_portal.set_deferred("monitorable", enabled)
 	var shape := phase3_return_portal.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if shape != null:
-		shape.disabled = not enabled
+		shape.set_deferred("disabled", not enabled)
 
 
 func _set_camera_follow_target(target: Node) -> void:

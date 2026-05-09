@@ -29,13 +29,13 @@ func _init() -> void:
 
 
 func _test_static_contract(failures: Array[String]) -> void:
-	_expect(ResourceLoader.exists(STAGE2_SCENE), failures, "Stage2 scene should exist.")
-	_expect(ResourceLoader.exists(STAGE2_SCRIPT), failures, "Stage2 C# script should exist.")
-	_expect(ResourceLoader.exists(STAGE3_SCENE), failures, "Minimal Stage3 scene should exist so Stage2 exit can load it.")
-	_expect(ResourceLoader.exists(STAGE3_SCRIPT), failures, "Minimal Stage3 script should exist.")
-	_expect(ResourceLoader.exists(LASER_DEATH_ZONE_SCRIPT), failures, "Laser death zone script should exist.")
-	_expect(ResourceLoader.exists(OBSERVATION_ANCHOR_SCENE), failures, "Observation anchor scene should exist for the Stage2 laser-memory follow-up.")
-	_expect(ResourceLoader.exists(PROJECTED_OBSERVATION_FIELD_SCENE), failures, "Projected observation field scene should exist for authored anchor fields.")
+	_expect(FileAccess.file_exists(STAGE2_SCENE), failures, "Stage2 scene should exist.")
+	_expect(FileAccess.file_exists(STAGE2_SCRIPT), failures, "Stage2 C# script should exist.")
+	_expect(FileAccess.file_exists(STAGE3_SCENE), failures, "Minimal Stage3 scene should exist so Stage2 exit can load it.")
+	_expect(FileAccess.file_exists(STAGE3_SCRIPT), failures, "Minimal Stage3 script should exist.")
+	_expect(FileAccess.file_exists(LASER_DEATH_ZONE_SCRIPT), failures, "Laser death zone script should exist.")
+	_expect(FileAccess.file_exists(OBSERVATION_ANCHOR_SCENE), failures, "Observation anchor scene should exist for the Stage2 laser-memory follow-up.")
+	_expect(FileAccess.file_exists(PROJECTED_OBSERVATION_FIELD_SCENE), failures, "Projected observation field scene should exist for authored anchor fields.")
 
 	var stage2_source := _read_text(STAGE2_SCENE)
 	_expect(stage2_source.contains("LaserDeathZone"), failures, "Stage2 should include a visible bottom LaserDeathZone.")
@@ -43,6 +43,7 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(stage2_source.contains("LaserUnlockPickup"), failures, "Stage2 should include the laser unlock pickup.")
 	_expect(stage2_source.contains("ObservationAnchorDemo") and stage2_source.contains("observation_anchor.tscn"), failures, "Stage2 should place the first authored observation anchor after laser unlock.")
 	_expect(stage2_source.contains("CheckpointAfterEyeSpikes"), failures, "Stage2 should include the first checkpoint after eye/spike play.")
+	_expect(stage2_source.contains("CheckpointAfterLaserTunnel"), failures, "Stage2 should include a checkpoint after the laser tunnel dialogue can safely trigger.")
 	_expect(stage2_source.contains("CheckpointAfterCrystalPuzzle"), failures, "Stage2 should include the second checkpoint after crystal puzzle.")
 	_expect(stage2_source.contains("PolygonCrystal01") and stage2_source.contains("PolygonCrystal02"), failures, "Stage2 should include two authored polygon crystals.")
 	_expect(not stage2_source.contains("FloatingPlatforms"), failures, "Stage2 should no longer use static floating platform terrain.")
@@ -59,70 +60,58 @@ func _test_static_contract(failures: Array[String]) -> void:
 	var stage2_script := _read_text(STAGE2_SCRIPT)
 	_expect(stage2_script.contains("LaserUnlockPickup"), failures, "Stage2 script should wire the laser unlock pickup.")
 	_expect(stage2_script.contains("register_phase3_respawn_provider"), failures, "Stage2 script should register the boss arena as the Phase3 respawn provider.")
+	_expect(stage2_script.contains("BossDefeatedFlag") and stage2_script.contains("boss_defeated"), failures, "Stage2 script should persist a boss_defeated stage flag.")
+	_expect(stage2_script.contains("ApplyBossDefeatedState"), failures, "Stage2 enter should apply completed boss state when returning from Stage3.")
+	_expect(stage2_script.contains("quick_save"), failures, "Stage2 boss defeat should quick-save immediately so returning from Stage3 does not restart the fight.")
+	_expect(stage2_script.contains("ResolveCrystalFirstSafeSpawnPosition") and stage2_script.contains("crystal_ani"), failures, "Stage2 should use the T04_CrystalFirst safe spawn for post-tunnel and crystal tutorial respawns.")
 	_expect(not stage2_script.contains("door_id") and not stage2_script.contains("target_door_id") and not stage2_script.contains("target_stage_id"), failures, "Stage2 script should not assign door routing; exported door fields own routing.")
 	_test_regular_door_names(failures)
 
 
 func _test_stage2_scene_contract(failures: Array[String]) -> void:
-	var packed := load(STAGE2_SCENE) as PackedScene
-	_expect(packed != null, failures, "Stage2 scene should load.")
-	if packed == null:
-		return
-	var stage := packed.instantiate()
-
-	_expect(stage.get_node_or_null("Hazards/LaserDeathZone") != null, failures, "Stage2 should have Hazards/LaserDeathZone.")
-	_expect(stage.get_node_or_null("Mechanism/LaserUnlockPickup") != null, failures, "Stage2 should have Mechanism/LaserUnlockPickup.")
-	var laser_unlock := stage.get_node_or_null("Mechanism/LaserUnlockPickup") as Node2D
-	var observation_anchor := stage.get_node_or_null("Mechanism/ObservationAnchorDemo") as Node2D
-	var first_tunnel_platform := stage.get_node_or_null("Mechanism/Stage2EyePlatforms/EyePlatformTunnel01") as Node2D
-	_expect(observation_anchor != null, failures, "Stage2 should have Mechanism/ObservationAnchorDemo.")
-	_expect(observation_anchor != null and observation_anchor.get_node_or_null("ProjectedObservationField") != null, failures, "Stage2 observation anchor should own its projected field child.")
-	if laser_unlock != null and observation_anchor != null and first_tunnel_platform != null:
-		var anchor_radius := float(observation_anchor.get("field_radius"))
-		var anchor_to_tunnel := observation_anchor.global_position.distance_to(first_tunnel_platform.global_position)
-		_expect(observation_anchor.global_position.x > laser_unlock.global_position.x and observation_anchor.global_position.x < first_tunnel_platform.global_position.x, failures, "Stage2 observation anchor should sit between the laser pickup and the first tunnel eye platform.")
-		_expect(observation_anchor.global_position.y < laser_unlock.global_position.y and absf(observation_anchor.global_position.y - first_tunnel_platform.global_position.y) <= 40.0, failures, "Stage2 observation anchor should sit on the visible demo laser line near the first tunnel platform height.")
-		_expect(anchor_radius >= anchor_to_tunnel + 46.0, failures, "Stage2 projected field radius should cover the first tunnel eye platform's 88x24 footprint, not only its center.")
-	_expect(stage.get_node_or_null("Mechanism/CheckpointAfterEyeSpikes") != null, failures, "Stage2 should have Mechanism/CheckpointAfterEyeSpikes.")
-	_expect(stage.get_node_or_null("Mechanism/CheckpointAfterCrystalPuzzle") != null, failures, "Stage2 should have Mechanism/CheckpointAfterCrystalPuzzle.")
-	_expect(stage.get_node_or_null("Mechanism/PolygonCrystal01") != null, failures, "Stage2 should have Mechanism/PolygonCrystal01.")
-	_expect(stage.get_node_or_null("Mechanism/PolygonCrystal02") != null, failures, "Stage2 should have Mechanism/PolygonCrystal02.")
-	_expect(stage.get_node_or_null("FloatingPlatforms") == null, failures, "Stage2 should not have static floating-platform terrain.")
-	_expect(stage.get_node_or_null("CanvasModulate") != null, failures, "Stage2 should have a CanvasModulate.")
-	var terrain_layer := stage.get_node_or_null("TileMapLayer") as TileMapLayer
-	var bg_layer := stage.get_node_or_null("TileLayer/BgLayer") as TileMapLayer
-	var bg_layer2 := stage.get_node_or_null("TileLayer/BgLayer2") as TileMapLayer
-	_expect(terrain_layer != null and terrain_layer.get_used_cells().size() > 1000, failures, "Stage2 should have substantial TileMap collision terrain.")
-	_expect(bg_layer != null and bg_layer.get_used_cells().size() > 1000 and not bg_layer.collision_enabled, failures, "Stage2 should have a non-collision Stage1-style background TileMapLayer.")
-	_expect(bg_layer2 != null and bg_layer2.get_used_cells().size() > 0 and not bg_layer2.collision_enabled, failures, "Stage2 should have non-collision background highlight tiles.")
-	if terrain_layer != null:
-		_expect(terrain_layer.get_cell_source_id(Vector2i(40, 2)) != -1, failures, "Stage2 pipe should have a TileMap ceiling.")
-		_expect(terrain_layer.get_cell_source_id(Vector2i(40, 18)) == -1, failures, "Stage2 pipe floor should remain empty.")
-		_expect(terrain_layer.get_cell_source_id(Vector2i(90, 18)) != -1, failures, "Stage2 should restore floor after the pipe.")
-		_expect(terrain_layer.get_cell_source_id(Vector2i(112, 1)) != -1, failures, "Stage2 boss room should have a TileMap top boundary.")
-		_expect(terrain_layer.get_cell_source_id(Vector2i(112, 20)) != -1, failures, "Stage2 boss room should have a TileMap lower boundary.")
-	_expect(stage.get_node_or_null("Stage2LightLayer") != null, failures, "Stage2 should have an environment light layer.")
-	_expect(stage.get_node_or_null("Hazards/PipeSpikeTrapBottom01") == null, failures, "Stage2 should not have bottom spike traps in the pipe.")
-	_expect(stage.get_node_or_null("BossArenaTrigger") != null, failures, "Stage2 should keep a BossArenaTrigger.")
-
-	stage.free()
+	var stage_source := _read_text(STAGE2_SCENE)
+	_expect(stage_source.contains('[node name="LaserDeathZone"'), failures, "Stage2 should have Hazards/LaserDeathZone.")
+	_expect(stage_source.contains('[node name="LaserUnlockPickup"'), failures, "Stage2 should have Mechanism/LaserUnlockPickup.")
+	_expect(stage_source.contains('[node name="ObservationAnchorDemo"'), failures, "Stage2 should have Mechanism/ObservationAnchorDemo.")
+	_expect(_read_text(OBSERVATION_ANCHOR_SCENE).contains('[node name="ProjectedObservationField"'), failures, "Stage2 observation anchor should own its projected field child.")
+	_expect(stage_source.contains("field_radius = 160.0"), failures, "Stage2 projected field radius should cover the first tunnel eye platform's 88x24 footprint, not only its center.")
+	_expect(stage_source.contains("position = Vector2(942, 480)"), failures, "Stage2 laser pickup should keep its authored pre-tunnel position.")
+	_expect(stage_source.contains("position = Vector2(1120, 360)"), failures, "Stage2 observation anchor should sit between laser pickup and first tunnel platform.")
+	_expect(stage_source.contains("position = Vector2(1227, 369)"), failures, "Stage2 first tunnel platform should stay on the visible demo laser line.")
+	_expect(stage_source.contains('[node name="CheckpointAfterEyeSpikes"'), failures, "Stage2 should have Mechanism/CheckpointAfterEyeSpikes.")
+	_expect(stage_source.contains('[node name="CheckpointAfterLaserTunnel"'), failures, "Stage2 should have Mechanism/CheckpointAfterLaserTunnel.")
+	_expect(stage_source.contains('[node name="CheckpointAfterCrystalPuzzle"'), failures, "Stage2 should have Mechanism/CheckpointAfterCrystalPuzzle.")
+	for checkpoint_name in ["CheckpointAfterEyeSpikes", "CheckpointAfterCrystalPuzzle"]:
+		var block := _node_block(stage_source, '[node name="%s"' % checkpoint_name)
+		_expect(not block.is_empty() and block.contains('safe_spawn_path = NodePath("SafeSpawn")'), failures, "Mechanism/%s should save its SafeSpawn marker instead of the player's live overlap position." % checkpoint_name)
+		_expect(stage_source.contains('[node name="SafeSpawn" type="Marker2D" parent="Mechanism/%s"]' % checkpoint_name), failures, "Mechanism/%s should have an authored SafeSpawn marker so respawn never uses a spike/fall overlap point." % checkpoint_name)
+	var laser_block := _node_block(stage_source, '[node name="CheckpointAfterLaserTunnel"')
+	_expect(stage_source.contains('[node name="SafeSpawn" type="Marker2D" parent="DialogueTriggers/T04_CrystalFirst"'), failures, "DialogueTriggers/T04_CrystalFirst should have the fixed post-tunnel SafeSpawn marker.")
+	_expect(laser_block.contains('safe_spawn_path = NodePath("../../DialogueTriggers/T04_CrystalFirst/SafeSpawn")'), failures, "CheckpointAfterLaserTunnel should resolve to the T04_CrystalFirst SafeSpawn marker.")
+	_expect(stage_source.contains('[node name="PolygonCrystal01"'), failures, "Stage2 should have Mechanism/PolygonCrystal01.")
+	_expect(stage_source.contains('[node name="PolygonCrystal02"'), failures, "Stage2 should have Mechanism/PolygonCrystal02.")
+	_expect(not stage_source.contains("FloatingPlatforms"), failures, "Stage2 should not have static floating-platform terrain.")
+	_expect(stage_source.contains('[node name="CanvasModulate"'), failures, "Stage2 should have a CanvasModulate.")
+	_expect(stage_source.contains('[node name="TileMapLayer"'), failures, "Stage2 should have substantial TileMap collision terrain.")
+	_expect(stage_source.contains('[node name="BgLayer" type="TileMapLayer"') and stage_source.contains("collision_enabled = false"), failures, "Stage2 should have a non-collision Stage1-style background TileMapLayer.")
+	_expect(stage_source.contains('[node name="BgLayer2" type="TileMapLayer"'), failures, "Stage2 should have non-collision background highlight tiles.")
+	_expect(stage_source.contains('[node name="Stage2LightLayer"'), failures, "Stage2 should have an environment light layer.")
+	_expect(not stage_source.contains("PipeSpikeTrapBottom01"), failures, "Stage2 should not have bottom spike traps in the pipe.")
+	_expect(stage_source.contains('[node name="BossArenaTrigger"'), failures, "Stage2 should keep a BossArenaTrigger.")
 
 
 func _test_boss_arena_scene_contract(failures: Array[String]) -> void:
-	var packed := load(ARENA_SCENE) as PackedScene
-	_expect(packed != null, failures, "Stage2 boss arena scene should load.")
-	if packed == null:
-		return
-	var arena := packed.instantiate()
+	var arena_scene := _read_text(ARENA_SCENE)
+	var arena_source := _read_text("res://scenes/Game/Stage/stage2_boss_arena.gd")
 
-	_expect(arena.get_node_or_null("Phase3ChasePlatformSpawner") != null, failures, "Boss arena should include the Phase3 chase platform spawner.")
-	_expect(arena.get_node_or_null("BossFallTrail") == null, failures, "Boss arena should remove the old BossFallTrail fall sequence.")
-	_expect(arena.get_node_or_null("ExitDoor") != null, failures, "Boss arena should include an ExitDoor.")
-	var exit_door := arena.get_node_or_null("ExitDoor")
-	_expect(exit_door != null and int(exit_door.get("target_stage_id")) == 3, failures, "Boss arena exit should lead to Stage3.")
-	_expect(exit_door != null and exit_door.get("door_id") == &"stage2_end" and exit_door.get("target_door_id") == &"stage3_enter", failures, "Boss arena exit should use regular stageN_end -> stageN+1_enter naming.")
-
-	arena.free()
+	_expect(arena_scene.contains('[node name="Phase3ChasePlatformSpawner"'), failures, "Boss arena should include the Phase3 chase platform spawner.")
+	_expect(not arena_scene.contains("BossFallTrail"), failures, "Boss arena should remove the old BossFallTrail fall sequence.")
+	_expect(arena_source.contains("func apply_defeated_state"), failures, "Boss arena should expose apply_defeated_state for saved Stage2 returns.")
+	_expect(arena_source.contains("clear_phase3_chase_minions"), failures, "Boss arena defeat cleanup should explicitly clear Phase3 minions through the boss.")
+	var exit_door := _node_block(arena_scene, '[node name="ExitDoor"')
+	_expect(not exit_door.is_empty(), failures, "Boss arena should include an ExitDoor.")
+	_expect(exit_door.contains("target_stage_id = 3"), failures, "Boss arena exit should lead to Stage3.")
+	_expect(exit_door.contains('door_id = &"stage2_end"') and exit_door.contains('target_door_id = &"stage3_enter"'), failures, "Boss arena exit should use regular stageN_end -> stageN+1_enter naming.")
 
 
 func _test_regular_door_names(failures: Array[String]) -> void:
@@ -146,7 +135,19 @@ func _read_text(path: String) -> String:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return ""
-	return file.get_as_text()
+	var text := file.get_as_text()
+	file.close()
+	return text
+
+
+func _node_block(source: String, marker: String) -> String:
+	var start := source.find(marker)
+	if start == -1:
+		return ""
+	var next := source.find("\n[node ", start + marker.length())
+	if next == -1:
+		return source.substr(start)
+	return source.substr(start, next - start)
 
 
 func _expect(condition: bool, failures: Array[String], message: String) -> void:

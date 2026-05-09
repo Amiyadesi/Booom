@@ -107,12 +107,14 @@ func _test_stage4_script_and_dialogue_contract(failures: Array[String]) -> void:
 	_expect(source.contains("StageLevelId = 4"), failures, "Stage4 should store one-shot flags under LevelModule stage 4.")
 	_expect(source.contains("FinalBoss") and source.contains("phase_changed") and source.contains("defeated"), failures, "Stage4 should connect FinalBoss phase and defeat signals.")
 	_expect(source.contains("trigger_phase3_camera_detach") and source.contains("restore_phase3_camera_detach"), failures, "Stage4 should own Phase3 camera detach/restore.")
+	_expect(source.contains("SetStage4CameraFollowTarget") and source.contains("CameraZone/PhantomCamera2D"), failures, "Stage4 should bind the authored Stage4 PhantomCamera to the player on enter/restore.")
 	_expect(source.contains("unlock_window_expand") and source.contains("is_window_expand_unlocked"), failures, "Stage4 opening should unlock the player's F window-expand ability before starting FinalBoss.")
 	_expect(source.contains("PlayerModule.custom") or source.contains("window_expand_unlocked"), failures, "Stage4 should use the existing PlayerComponent/PlayerModule window_expand_unlocked persistence path.")
 	_expect(source.contains("StartFinalBoss") and source.find("unlock_window_expand") < source.find("StartFinalBoss"), failures, "Stage4 should unlock F before starting the FinalBoss encounter.")
 	_expect(source.contains("OnDialogueFinished") and source.contains("T02WindowExpandUnlock"), failures, "Stage4 should wait for the unlock dialogue before starting Boss when the dialogue is shown.")
 	_expect(source.contains("is_phase2_pressure_active()") and source.contains("counter_phase2_pressure()"), failures, "Stage4 F counter should only spend when FinalBoss has an active Phase2 pressure beat.")
 	_expect(source.contains("VictoryDoor") and source.contains("SetVictoryExitDoorAvailable"), failures, "Stage4 should reveal a normal exit door to Stage5 after FinalBoss defeat.")
+	_expect(source.contains("SetDeferred(Area2D.PropertyName.Monitoring") and source.contains("SetDeferred(Area2D.PropertyName.Monitorable"), failures, "Stage4 VictoryDoor availability should defer Area2D monitoring changes for signal-safe scene transitions.")
 	_expect(not source.contains("Phase3ChaseHintText") and not source.contains("VictoryExitHintText") and not source.contains("_phase3HintLabel.Text"), failures, "Stage4 should not rewrite authored flow into explicit dynamic tooltips; Phase3 teaching belongs to boss behavior/dialogue.")
 	for title in STAGE4_TITLES:
 		_expect(source.contains(title), failures, "Stage4.cs should reference dialogue title: %s" % title)
@@ -151,12 +153,37 @@ func _test_stage4_scene_contract(failures: Array[String]) -> void:
 		_expect(stage.get_node_or_null(removed_path) == null, failures, "Stage4 should remove greybox/debug boss arena node: %s" % removed_path)
 	_expect(_find_visible_phase_label(stage) == null, failures, "Stage4 should not show permanent Phase1/Phase2/Phase3 debug labels at scene start.")
 
+	var camera := stage.get_node_or_null("CameraZone/PhantomCamera2D") as Node2D
+	var camera_shape := stage.get_node_or_null("CameraZone/Area2D/CollisionShape2D") as CollisionShape2D
+	_expect(camera != null, failures, "Stage4 should author a CameraZone/PhantomCamera2D for the final room.")
+	_expect(camera_shape != null and camera_shape.shape is RectangleShape2D, failures, "Stage4 camera zone should provide a rectangular limit area.")
+	if camera != null:
+		_expect(bool(camera.get("top_level")), failures, "Stage4 PhantomCamera should be top_level like the other stages.")
+		_expect(int(camera.get("follow_mode")) == 2, failures, "Stage4 PhantomCamera should start in follow-target mode.")
+		_expect(camera.get("limit_target") == NodePath("../Area2D/CollisionShape2D"), failures, "Stage4 PhantomCamera should limit against its authored CameraZone area.")
+		_expect(camera.get("zoom") == Vector2(2, 2), failures, "Stage4 PhantomCamera should use the same authored zoom scale as the other route cameras.")
+	if camera_shape != null and camera_shape.shape is RectangleShape2D:
+		var camera_rect := _collision_shape_world_rect(camera_shape)
+		for framed_path in [
+			"Mechanism/ReturnDoor",
+			"Mechanism/FinalBossArena/BossStartTrigger",
+			"Mechanism/FinalBossArena/FinalBoss",
+			"Mechanism/FinalBossArena/SpawnPoints/SpawnPoint1",
+			"Mechanism/FinalBossArena/SpawnPoints/SpawnPoint2",
+			"Mechanism/FinalBossArena/SpawnPoints/SpawnPoint3",
+			"Mechanism/FinalBossArena/SpawnPoints/SpawnPoint4",
+			"Mechanism/FinalBossArena/VictoryDoor",
+		]:
+			var framed_node := stage.get_node_or_null(framed_path) as Node2D
+			_expect(framed_node != null and camera_rect.has_point(framed_node.global_position), failures, "Stage4 camera limit should frame %s." % framed_path)
+
 	var return_door := stage.get_node_or_null("Mechanism/ReturnDoor")
 	_expect(return_door != null, failures, "Stage4 should keep a return door to Stage3.")
 	if return_door != null:
 		_expect(return_door.get("door_id") == &"stage4_enter", failures, "Stage4 return/entry door id should be stage4_enter.")
 		_expect(int(return_door.get("target_stage_id")) == 3, failures, "Stage4 entry door should return to Stage3.")
 		_expect(return_door.get("target_door_id") == &"stage3_end", failures, "Stage4 return door should target Stage3 end.")
+		_expect(return_door.get("show_door_art") == false, failures, "Stage4 return/spawn anchor door should hide the large elevator art.")
 
 	var final_boss := stage.get_node_or_null("Mechanism/FinalBossArena/FinalBoss") as Node2D
 	_expect(final_boss != null, failures, "Stage4 should instance FinalBoss inside the arena.")
@@ -181,6 +208,7 @@ func _test_stage4_scene_contract(failures: Array[String]) -> void:
 		_expect(victory_door.get("target_door_id") == &"stage5_enter", failures, "Stage4 VictoryDoor should target Stage5 entry door.")
 		_expect(not bool(victory_door.get("visible")), failures, "Stage4 VictoryDoor should start hidden until FinalBoss is defeated.")
 		_expect(not bool(victory_door.get("monitoring")), failures, "Stage4 VictoryDoor should start non-monitoring until FinalBoss is defeated.")
+		_expect(victory_door.get("show_door_art") == true, failures, "Stage4 VictoryDoor should keep visible elevator art when revealed.")
 
 	stage.free()
 
@@ -249,6 +277,7 @@ func _test_stage4_to_stage5_ending_contract(failures: Array[String]) -> void:
 		_expect(entry_door.get("door_id") == &"stage5_enter", failures, "Stage5 entry door id should be stage5_enter.")
 		_expect(int(entry_door.get("target_stage_id")) == 4, failures, "Stage5 entry door should allow returning to Stage4 if interacted with.")
 		_expect(entry_door.get("target_door_id") == &"stage4_exit", failures, "Stage5 entry door should target Stage4 victory exit when returning.")
+		_expect(entry_door.get("show_door_art") == false, failures, "Stage5 entry/spawn anchor door should hide the large elevator art.")
 	_expect(stage.get_node_or_null("Mechanism/ChengxiRestPoint") is Marker2D, failures, "Stage5 should include a Chengxi rest marker for the ending beat.")
 	_expect(stage.get_node_or_null("Mechanism/EndingTrigger") is Area2D, failures, "Stage5 should include an authored ending trigger.")
 	_expect(stage.get_node_or_null("EndingCanvas/Panel/Center/TheEndLabel") is Label, failures, "Stage5 should include a THE END label.")
@@ -392,6 +421,14 @@ func _find_visible_phase_label(root_node: Node) -> Label:
 		if found != null:
 			return found
 	return null
+
+
+func _collision_shape_world_rect(shape: CollisionShape2D) -> Rect2:
+	if shape == null or not (shape.shape is RectangleShape2D):
+		return Rect2()
+	var rectangle := shape.shape as RectangleShape2D
+	var half_size := rectangle.size * 0.5
+	return Rect2(shape.global_position - half_size, rectangle.size)
 
 
 func _expect(condition: bool, failures: Array[String], message: String) -> void:

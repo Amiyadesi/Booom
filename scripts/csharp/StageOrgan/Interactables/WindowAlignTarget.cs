@@ -12,7 +12,12 @@ public partial class WindowAlignTarget : Node2D
     [Export(PropertyHint.Range, "0,128,1,suffix:px")] public int size_tolerance = 24;
     [Export] public NodePath glow_path = new("");
     [Export] public StringName window_id = new("");
+    [Export] public StringName alignment_zone_id = new("");
     [Export] public bool monitor_in_process = true;
+    [Export] public bool show_alignment_zone_on_ready = true;
+    [Export] public bool hide_alignment_zone_on_exit = true;
+    [Export] public bool use_actual_window_for_alignment_zone = true;
+    [Export] public bool latch_when_aligned = false;
 
     private CanvasItem? _glow;
     private bool _isAligned;
@@ -22,8 +27,20 @@ public partial class WindowAlignTarget : Node2D
     public override void _Ready()
     {
         _glow = ResolveNodePath<CanvasItem>(glow_path);
+        if (!alignment_zone_id.IsEmpty && show_alignment_zone_on_ready)
+        {
+            ResolveWindowManager()?.show_alignment_zone(alignment_zone_id, target_rect);
+        }
         SetProcess(monitor_in_process);
         update_alignment();
+    }
+
+    public override void _ExitTree()
+    {
+        if (!alignment_zone_id.IsEmpty && hide_alignment_zone_on_exit)
+        {
+            ResolveWindowManager()?.hide_alignment_zone(alignment_zone_id);
+        }
     }
 
     public override void _Process(double delta)
@@ -33,7 +50,19 @@ public partial class WindowAlignTarget : Node2D
 
     public bool is_aligned() => _isAligned;
 
-    public Rect2I get_target_rect() => target_rect;
+    public Rect2I get_target_rect()
+    {
+        if (!alignment_zone_id.IsEmpty)
+        {
+            var zoneRect = ResolveWindowManager()?.get_alignment_zone_rect(alignment_zone_id) ?? new Rect2I();
+            if (zoneRect.Size != Vector2I.Zero)
+            {
+                return zoneRect;
+            }
+        }
+
+        return target_rect;
+    }
 
     public Rect2I get_current_window_rect()
     {
@@ -42,10 +71,18 @@ public partial class WindowAlignTarget : Node2D
             return _testWindowRect;
         }
 
-        var manager = ResolveWindowBoundsManager();
-        if (manager != null)
+        if (!alignment_zone_id.IsEmpty && use_actual_window_for_alignment_zone)
         {
-            return manager.get_target_rect();
+            var managedWindow = ResolveWindow();
+            return managedWindow != null
+                ? new Rect2I(managedWindow.Position, managedWindow.Size)
+                : new Rect2I(Vector2I.Zero, Vector2I.Zero);
+        }
+
+        var boundsManager = ResolveWindowBoundsManager();
+        if (boundsManager != null)
+        {
+            return boundsManager.get_target_rect();
         }
 
         var window = ResolveWindow();
@@ -69,12 +106,12 @@ public partial class WindowAlignTarget : Node2D
 
     public bool evaluate_alignment_for_test(Rect2I rect)
     {
-        return RectWithinTolerance(rect, target_rect, position_tolerance, size_tolerance);
+        return RectWithinTolerance(rect, get_target_rect(), position_tolerance, size_tolerance);
     }
 
     public bool update_alignment()
     {
-        var nextAligned = evaluate_alignment_for_test(get_current_window_rect());
+        var nextAligned = latch_when_aligned && _isAligned ? true : evaluate_alignment_for_test(get_current_window_rect());
         if (_glow != null)
         {
             _glow.Visible = nextAligned;
@@ -100,10 +137,11 @@ public partial class WindowAlignTarget : Node2D
 
     public bool snap_window_to_target()
     {
+        var resolvedTargetRect = get_target_rect();
         var manager = ResolveWindowBoundsManager();
-        if (manager != null)
+        if (manager != null && alignment_zone_id.IsEmpty)
         {
-            manager.capture_base_window(target_rect.Position, target_rect.Size);
+            manager.capture_base_window(resolvedTargetRect.Position, resolvedTargetRect.Size);
             update_alignment();
             return true;
         }
@@ -114,8 +152,8 @@ public partial class WindowAlignTarget : Node2D
             return false;
         }
 
-        window.Position = target_rect.Position;
-        window.Size = target_rect.Size;
+        window.Position = resolvedTargetRect.Position;
+        window.Size = resolvedTargetRect.Size;
         update_alignment();
         return true;
     }
@@ -132,7 +170,22 @@ public partial class WindowAlignTarget : Node2D
             }
         }
 
+        if (!alignment_zone_id.IsEmpty)
+        {
+            var manager = ResolveWindowManager();
+            var managedWindow = manager?.get_window_by_id(WindowManager.GAME_WINDOW_ID);
+            if (managedWindow != null)
+            {
+                return managedWindow;
+            }
+        }
+
         return GetWindow();
+    }
+
+    private WindowManager? ResolveWindowManager()
+    {
+        return GetTree()?.GetFirstNodeInGroup(WindowManager.GROUP_NAME) as WindowManager;
     }
 
     private WindowBoundsManager? ResolveWindowBoundsManager()
