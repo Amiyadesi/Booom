@@ -1,3 +1,4 @@
+using System;
 using Godot;
 
 [GlobalClass]
@@ -10,7 +11,6 @@ public partial class Stage4 : BaseStage
     private const string T04WindowTug = "stage4_t04_window_tug";
     private const string T05CameraDetach = "stage4_t05_camera_detach";
     private const string T06BossDefeated = "stage4_t06_boss_defeated";
-    private const string WindowExpandUnlockedFlag = "window_expand_unlocked";
     private const string Phase2WindowTug = "phase2_window_tug";
     private const string Phase3CameraDetach = "phase3_camera_detach";
     private const string FinalBossArenaPath = "Mechanism/FinalBossArena";
@@ -21,6 +21,7 @@ public partial class Stage4 : BaseStage
     private Label? _phase3HintLabel;
     private Node? _victoryBeacon;
     private GameDoor? _victoryDoor;
+    private ProgressBar? _bossHealthBar;
     private Node? _phantomCamera2D;
     private bool _bossAwake;
     private bool _phase3Detached;
@@ -36,12 +37,14 @@ public partial class Stage4 : BaseStage
         _phase3HintLabel = GetNodeOrNull<Label>($"{FinalBossArenaPath}/Phase3HintLabel");
         _victoryBeacon = GetNodeOrNull<Node>($"{FinalBossArenaPath}/VictoryBeacon");
         _victoryDoor = GetNodeOrNull<GameDoor>($"{FinalBossArenaPath}/VictoryDoor");
+        _bossHealthBar = GetNodeOrNull<ProgressBar>("StageUI/BossHealthBar");
         _phantomCamera2D = GetNodeOrNull<Node>("CameraZone/PhantomCamera2D") ?? FindChild("PhantomCamera2D", true, false);
 
         if (_finalBoss != null)
         {
             _finalBoss.ProcessMode = ProcessModeEnum.Disabled;
             _finalBoss.Connect("phase_changed", Callable.From<string>(OnFinalBossPhaseChanged));
+            _finalBoss.Connect("health_changed", Callable.From<int, int>(OnFinalBossHealthChanged));
             _finalBoss.Connect("defeated", Callable.From(OnFinalBossDefeated));
         }
         if (_bossStartTrigger != null)
@@ -55,6 +58,10 @@ public partial class Stage4 : BaseStage
         if (_victoryBeacon is CanvasItem victoryCanvas)
         {
             victoryCanvas.Visible = false;
+        }
+        if (_bossHealthBar != null)
+        {
+            _bossHealthBar.Visible = false;
         }
         SetVictoryExitDoorAvailable(false);
         Connect(SignalName.dialogue_finished, Callable.From<string>(OnDialogueFinished));
@@ -208,9 +215,25 @@ public partial class Stage4 : BaseStage
         if (_finalBoss != null)
         {
             _finalBoss.ProcessMode = ProcessModeEnum.Inherit;
+            OnFinalBossHealthChanged(_finalBoss.current_health, _finalBoss.max_health);
+        }
+        if (_bossHealthBar != null)
+        {
+            _bossHealthBar.Visible = true;
         }
         AudioCues.CrossfadeBgm(MusicCue.FinalBoss, 0.8f);
         RequestStage4DialogueOnce(T03BossAwake);
+    }
+
+    private void OnFinalBossHealthChanged(int current, int max)
+    {
+        if (_bossHealthBar == null)
+        {
+            return;
+        }
+
+        _bossHealthBar.MaxValue = Math.Max(max, 1);
+        _bossHealthBar.Value = Mathf.Clamp(current, 0, max);
     }
 
     private void OnFinalBossPhaseChanged(string phase)
@@ -232,6 +255,10 @@ public partial class Stage4 : BaseStage
         if (_victoryBeacon is CanvasItem victoryCanvas)
         {
             victoryCanvas.Visible = true;
+        }
+        if (_bossHealthBar != null)
+        {
+            _bossHealthBar.Visible = false;
         }
         SetVictoryExitDoorAvailable(true);
         RequestStage4DialogueOnce(T06BossDefeated);
@@ -318,25 +345,7 @@ public partial class Stage4 : BaseStage
 
     private bool IsWindowExpandUnlockedForBossStart()
     {
-        if (player?.is_window_expand_unlocked() == true)
-        {
-            return true;
-        }
-
-        var playerModule = GdAccess.PlayerModule;
-        if (playerModule == null)
-        {
-            return false;
-        }
-
-        var customVariant = playerModule.Get("custom");
-        if (customVariant.VariantType != Variant.Type.Dictionary)
-        {
-            return false;
-        }
-
-        var custom = customVariant.AsGodotDictionary();
-        return custom.TryGetValue(WindowExpandUnlockedFlag, out var value) && value.AsBool();
+        return player?.is_window_expand_unlocked() == true;
     }
 
     private void PulseStageWindowVignette(double strength, double attackSeconds, double releaseSeconds)

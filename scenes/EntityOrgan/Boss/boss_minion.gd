@@ -47,6 +47,7 @@ var _wobble_seed := 0.0
 var _body_color := Color(0.85, 0.18, 1.0, 0.82)
 var _core_color := Color(0.18, 0.08, 0.32, 0.94)
 var _laser_color := Color.CYAN
+var _active_laser_direction := Vector2.RIGHT
 
 @onready var visual: Polygon2D = $Visual
 @onready var core_visual: Polygon2D = $Core
@@ -170,6 +171,7 @@ func _tick_laser(delta: float) -> void:
 	if _laser == null:
 		return
 	if _laser.is_active():
+		_laser.set_source(global_position, _active_laser_direction)
 		return
 	_shoot_timer -= delta
 	if _shoot_timer <= 0.0:
@@ -200,7 +202,8 @@ func _fire_laser() -> void:
 		_shoot_timer = shoot_interval
 		return
 	_update_laser_visual()
-	_laser.set_source(global_position, direction.normalized())
+	_active_laser_direction = direction.normalized()
+	_laser.set_source(global_position, _active_laser_direction)
 	_laser.set_active(true)
 	var tween := create_tween()
 	tween.tween_interval(laser_hold_seconds)

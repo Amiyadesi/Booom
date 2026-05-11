@@ -1,8 +1,10 @@
-[gd_scene load_steps=3 format=3 uid="uid://dgrdkgn7pwoiv"]
+[gd_scene load_steps=4 format=3 uid="uid://dgrdkgn7pwoiv"]
 
 [ext_resource type="Script" path="res://scripts/csharp/CoreOrgan/Window/WindowManager.cs" id="1_window_manager"]
 [ext_resource type="PackedScene" path="res://scenes/Game/boot_intro.tscn" id="2_boot_intro"]
+[ext_resource type="PackedScene" path="res://scenes/CoreOrgan/Window/window_alignment_zone.tscn" id="3_alignment_zone"]
 
 [node name="WindowManagerShell" type="Node"]
 script = ExtResource("1_window_manager")
 boot_intro_packed = ExtResource("2_boot_intro")
+alignment_zone_scene = ExtResource("3_alignment_zone")

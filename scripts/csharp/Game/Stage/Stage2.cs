@@ -6,7 +6,6 @@ public partial class Stage2 : BaseStage
 {
     private const int StageLevelId = 2;
     private const string T01Opening = "stage2_t01_opening";
-    private const string T02LaserMemory = "stage2_t02_laser_memory";
     private const string T03TunnelEntrance = "stage2_t03_tunnel_entrance";
     private const string T04CrystalFirst = "stage2_t04_crystal_first";
     private const string T05CrystalMemory = "stage2_t05_crystal_memory";
@@ -220,6 +219,7 @@ public partial class Stage2 : BaseStage
         }
 
         PendingObservedDialogueTitle = "";
+        ForceCameraPauseOffForObservedDialogue();
         var requested = RequestStage2DialogueOnce(title);
         if (requested)
         {
@@ -237,9 +237,19 @@ public partial class Stage2 : BaseStage
 
         var title = PendingObservedDialogueTitle;
         PendingObservedDialogueTitle = "";
+        ForceCameraPauseOffForObservedDialogue();
         if (RequestStage2DialogueOnce(title))
         {
             RecordObservedDialogueCheckpoint(title);
+        }
+    }
+
+    private void ForceCameraPauseOffForObservedDialogue()
+    {
+        var game = GetTree()?.GetFirstNodeInGroup("game");
+        if (game != null && game.HasMethod("force_camera_pause"))
+        {
+            game.Call("force_camera_pause", false);
         }
     }
 
@@ -407,15 +417,13 @@ public partial class Stage2 : BaseStage
             return;
         }
 
-        await player.play_laser_demo(GetLaserMemoryDemoDirection(player.heading), LaserMemoryDemoSeconds);
+        await player.play_laser_demo(GetLaserMemoryDemoDirection(), LaserMemoryDemoSeconds);
     }
 
-    private static Vector2 GetLaserMemoryDemoDirection(Vector2 playerHeading)
+    private static Vector2 GetLaserMemoryDemoDirection()
     {
-        var facesLeft = playerHeading.X < -0.05f;
-        var baseDirection = facesLeft ? Vector2.Left : Vector2.Right;
         var angle = Mathf.DegToRad(30.0f);
-        return baseDirection.Rotated(facesLeft ? angle : -angle).Normalized();
+        return Vector2.Right.Rotated(-angle).Normalized();
     }
 
     private void ShowLaserHintNearPlayer(PlayerComponent playerNode)

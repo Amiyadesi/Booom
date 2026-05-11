@@ -12,7 +12,8 @@ func _init() -> void:
 	var failures: Array[String] = []
 	_test_static_contract(failures)
 	await _test_player_laser_unlock_persistence(failures)
-	await _test_pickup_unlocks_player_laser(failures)
+	await _test_pickup_unlocks_player_laser_on_touch_and_requests_dialogue(failures)
+	await _test_player_laser_aims_with_mouse_after_unlock(failures)
 	await _test_pickup_hides_when_laser_is_already_unlocked(failures)
 	await process_frame
 
@@ -39,6 +40,7 @@ func _test_static_contract(failures: Array[String]) -> void:
 	var pickup_source := _read_text(PICKUP_SCRIPT)
 	_expect(pickup_source.contains("AudioCue.LaserUnlock"), failures, "Laser unlock pickup should play the laser unlock cue.")
 	_expect(pickup_source.contains("unlock_laser"), failures, "Laser unlock pickup should call unlock_laser on the player.")
+	_expect(pickup_source.contains("_collect();") and not pickup_source.contains("@event.IsActionPressed(\"interact\")"), failures, "Laser unlock pickup should collect immediately on touch instead of requiring the interact key.")
 	_expect(pickup_source.contains("IsLaserAlreadyUnlocked"), failures, "Laser unlock pickup should remove itself when laser_unlocked was already saved.")
 	_expect(not ResourceLoader.exists("res://scenes/StageOrgan/Interactables/laser_unlock_pickup.gd"), failures, "Laser unlock pickup should use the C# script directly, not the old GDScript global class.")
 
@@ -63,7 +65,7 @@ func _test_player_laser_unlock_persistence(failures: Array[String]) -> void:
 	player.queue_free()
 
 
-func _test_pickup_unlocks_player_laser(failures: Array[String]) -> void:
+func _test_pickup_unlocks_player_laser_on_touch_and_requests_dialogue(failures: Array[String]) -> void:
 	_reset_laser_unlock_flag()
 	var player := await _instantiate_player(failures)
 	var pickup_packed := load(PICKUP_SCENE) as PackedScene
@@ -71,18 +73,55 @@ func _test_pickup_unlocks_player_laser(failures: Array[String]) -> void:
 	if player == null or pickup_packed == null:
 		return
 
+	var dialogue_host := DialogueHost.new()
+	var fake_game := FakeGame.new()
 	var pickup := pickup_packed.instantiate()
-	root.add_child(pickup)
+	pickup.set("dialogue_title", "stage2_t02_laser_memory")
+	root.add_child(fake_game)
+	root.add_child(dialogue_host)
+	dialogue_host.add_child(pickup)
+	var requested_titles: Array[String] = []
+	dialogue_host.dialogue_requested.connect(func(_resource: Variant, title: String) -> void:
+		requested_titles.append(title)
+	)
 	await process_frame
 
 	pickup.call("_on_body_entered", player)
-	pickup.call("_collect")
-	_expect(bool(player.call("is_laser_unlocked")), failures, "Collecting the laser unlock pickup should unlock the player's laser.")
-	_expect(bool(PlayerModule.instance.custom.get("laser_unlocked", false)), failures, "Collecting the pickup should persist the laser unlock flag.")
-	_expect(pickup.is_queued_for_deletion(), failures, "Laser unlock pickup should remove itself after collection.")
+	await process_frame
+	_expect(bool(player.call("is_laser_unlocked")), failures, "Touching the laser unlock pickup should unlock the player's laser without pressing interact.")
+	_expect(bool(PlayerModule.instance.custom.get("laser_unlocked", false)), failures, "Touching the pickup should persist the laser unlock flag.")
+	_expect(fake_game.force_camera_pause_false_count == 1, failures, "Touching the pickup should force camera pause off before the laser memory dialogue locks input.")
+	_expect(requested_titles.has("stage2_t02_laser_memory"), failures, "Touching the pickup should request its authored laser memory dialogue immediately.")
+	_expect(not is_instance_valid(pickup) or pickup.is_queued_for_deletion(), failures, "Laser unlock pickup should remove itself after touch collection.")
 
 	player.queue_free()
-	pickup.queue_free()
+	dialogue_host.queue_free()
+	fake_game.queue_free()
+
+
+func _test_player_laser_aims_with_mouse_after_unlock(failures: Array[String]) -> void:
+	_reset_laser_unlock_flag()
+	var player := await _instantiate_player(failures)
+	if player == null:
+		return
+	player.global_position = Vector2(320, 240)
+	player.set("heading", Vector2.LEFT)
+	player.call("unlock_laser")
+	Input.warp_mouse(Vector2.ZERO)
+	Input.action_press("laser")
+	await process_frame
+
+	var laser := player.get_node_or_null("%PlayerLaserBeam")
+	_expect(laser != null and bool(laser.call("is_active")), failures, "Holding laser after unlock should activate the authored player laser.")
+	if laser != null:
+		var start: Vector2 = laser.call("get_segment_start")
+		var end: Vector2 = laser.call("get_segment_end")
+		_expect(end.x < start.x, failures, "Player laser should keep aiming at the mouse during normal input, even when the mouse is left of the player.")
+	var data: Dictionary = player.call("get_component_data")
+	_expect(data.get("heading", Vector2.ZERO) == Vector2.LEFT, failures, "Normal player laser input should not force the player to face right; only authored laser demos do that.")
+
+	Input.action_release("laser")
+	player.queue_free()
 
 
 func _test_pickup_hides_when_laser_is_already_unlocked(failures: Array[String]) -> void:
@@ -129,3 +168,21 @@ func _read_text(path: String) -> String:
 func _expect(condition: bool, failures: Array[String], message: String) -> void:
 	if not condition:
 		failures.append(message)
+
+
+class DialogueHost:
+	extends Node
+	signal dialogue_requested(resource: Variant, title: String)
+	var dialogue_resource: Resource = null
+
+
+class FakeGame:
+	extends Node
+	var force_camera_pause_false_count := 0
+
+	func _init() -> void:
+		add_to_group("game")
+
+	func force_camera_pause(paused: bool) -> void:
+		if not paused:
+			force_camera_pause_false_count += 1

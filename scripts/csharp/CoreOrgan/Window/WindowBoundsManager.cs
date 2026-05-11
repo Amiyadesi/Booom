@@ -123,6 +123,9 @@ public partial class WindowBoundsManager : Node
     public void set_level_id(int nextLevelId)
     {
         level_id = nextLevelId;
+        _temporaryEdges.Clear();
+        _timedEdges.Clear();
+        SetProcess(false);
         _effectAnchorCaptured = false;
         _load_saved_permanent_edges();
         if (_has_any_edge_effects())

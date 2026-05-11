@@ -43,6 +43,8 @@ public partial class EyeObservedState : Node2D
     private bool _isArmed;
     private bool _pendingTeleport;
     private bool _teleportedThisUnobserved;
+    private bool _laserTeleportRequiresObservationCycle;
+    private bool _laserTeleportSawUnobservedAfterLanding;
     private readonly HashSet<long> _projectedObservationSources = new();
     private readonly HashSet<long> _blindObservationSources = new();
     private readonly RandomNumberGenerator _rng = new();
@@ -194,6 +196,10 @@ public partial class EyeObservedState : Node2D
     public void _on_visibility_state_changed(int state, int previousState)
     {
         _viewportObserved = state != VisibilityNone;
+        if (!_viewportObserved && _laserTeleportRequiresObservationCycle)
+        {
+            _laserTeleportSawUnobservedAfterLanding = true;
+        }
         if (_viewportObserved)
         {
             _isArmed = true;
@@ -217,7 +223,12 @@ public partial class EyeObservedState : Node2D
             if (_isObserved)
             {
                 _pendingTeleport = false;
-                _teleportedThisUnobserved = false;
+                if (!_laserTeleportRequiresObservationCycle || _laserTeleportSawUnobservedAfterLanding)
+                {
+                    _teleportedThisUnobserved = false;
+                    _laserTeleportRequiresObservationCycle = false;
+                    _laserTeleportSawUnobservedAfterLanding = false;
+                }
             }
             else
             {
@@ -258,6 +269,10 @@ public partial class EyeObservedState : Node2D
         {
             return;
         }
+        if (_laserTeleportRequiresObservationCycle)
+        {
+            return;
+        }
 
         var point = _find_teleport_point_from_pool();
         if (point == null)
@@ -277,6 +292,10 @@ public partial class EyeObservedState : Node2D
         _teleportedThisUnobserved = true;
         _pendingTeleport = false;
         _teleportInFlight = false;
+        if (!RearmAfterVisibleOrdinaryTeleport(point))
+        {
+            RefreshVisibilityAfterTeleport();
+        }
         EmitSignal(SignalName.teleported, point);
     }
 
@@ -376,10 +395,12 @@ public partial class EyeObservedState : Node2D
         await PlayTargetTeleportAnimation(true);
 
         _teleportedThisUnobserved = true;
+        _laserTeleportRequiresObservationCycle = true;
+        _laserTeleportSawUnobservedAfterLanding = false;
         _pendingTeleport = false;
         _teleportInFlight = false;
         SetLaserHitVisual(false);
-        RefreshVisibilityAfterLaserTeleport();
+        RefreshVisibilityAfterTeleport();
         EmitSignal(SignalName.teleported, point);
     }
 
@@ -646,10 +667,6 @@ public partial class EyeObservedState : Node2D
             }
         }
 
-        if (_visibility?.HasMethod("force_refresh") == true)
-        {
-            _visibility.CallDeferred("force_refresh");
-        }
     }
 
     private async Task PlayTargetTeleportAnimation(bool isAppearing)
@@ -687,14 +704,35 @@ public partial class EyeObservedState : Node2D
         _update_visuals();
     }
 
-    private void RefreshVisibilityAfterLaserTeleport()
+    private void RefreshVisibilityAfterTeleport()
     {
         if (_visibility?.HasMethod("force_refresh") == true)
         {
-            _visibility.CallDeferred("force_refresh");
+            _visibility.Call("force_refresh");
         }
 
         _update_visuals();
+    }
+
+    private bool RearmAfterVisibleOrdinaryTeleport(EyeTeleportPoint point)
+    {
+        if (_is_point_fully_outside_main_viewport(point))
+        {
+            return false;
+        }
+
+        _viewportObserved = true;
+        _isArmed = true;
+        _teleportedThisUnobserved = false;
+        _laserTeleportRequiresObservationCycle = false;
+        _laserTeleportSawUnobservedAfterLanding = false;
+        if (!_isObserved)
+        {
+            _isObserved = true;
+            EmitSignal(SignalName.observed_state_changed, _isObserved);
+        }
+        _update_visuals();
+        return true;
     }
 
     private static Color ResolveLaserColor(Area2D laser)

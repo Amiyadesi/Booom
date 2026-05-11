@@ -16,6 +16,8 @@ projectile_scene = ExtResource("4_projectile")
 [node name="MainViewportVisibility" type="Node2D" parent="." unique_id=1683585574]
 unique_name_in_owner = true
 script = ExtResource("3_visibility")
+rect = Rect2(-96, -96, 192, 192)
+shape_mode = 2
 
 [node name="Body" type="Node2D" parent="." unique_id=159914160]
 
@@ -44,6 +46,7 @@ glow_far_width_multiplier = 0.13
 collision_layer = 16
 collision_mask = 4
 script = ExtResource("2_hurtbox")
+receiver_path = NodePath("..")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox" unique_id=936481040]
 shape = SubResource("CircleShape2D_hurtbox")

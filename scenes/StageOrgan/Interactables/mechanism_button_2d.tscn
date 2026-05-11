@@ -1,18 +1,48 @@
-[gd_scene format=3 uid="uid://c7xb6rkqpeuvt"]
+[gd_scene load_steps=2 format=3 uid="uid://c7xb6rkqpeuvt"]
 
 [ext_resource type="Script" uid="uid://cod1ya6x86v78" path="res://scripts/csharp/StageOrgan/Interactables/MechanismButton2D.cs" id="1_button"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_button"]
-size = Vector2(48, 14)
+size = Vector2(64, 18)
 
 [node name="MechanismButton2D" type="Area2D"]
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_button")
 
-[node name="PadVisual" type="Polygon2D" parent="."]
-color = Color(0.96, 0.7, 0.28, 0.88)
-polygon = PackedVector2Array(-24, -7, 24, -7, 30, 0, 24, 7, -24, 7, -30, 0)
+[node name="Visual" type="Node2D" parent="."]
+
+[node name="CableGlow" type="Line2D" parent="Visual"]
+z_index = -2
+points = PackedVector2Array(-96, 10, -34, 4, 34, 4, 96, 10)
+width = 5.0
+default_color = Color(0.95, 0.7, 0.25, 0.38)
+
+[node name="Base" type="Polygon2D" parent="Visual"]
+z_index = -1
+color = Color(0.035, 0.052, 0.06, 0.96)
+polygon = PackedVector2Array(-44, -10, 44, -10, 56, 0, 44, 13, -44, 13, -56, 0)
+
+[node name="Plate" type="Polygon2D" parent="Visual"]
+color = Color(0.13, 0.19, 0.17, 0.96)
+polygon = PackedVector2Array(-32, -12, 32, -12, 42, -2, 32, 9, -32, 9, -42, -2)
+
+[node name="StatusLight" type="Polygon2D" parent="Visual"]
+z_index = 2
+color = Color(0.95, 0.7, 0.25, 0.86)
+polygon = PackedVector2Array(-14, -7, 14, -7, 20, 0, 14, 7, -14, 7, -20, 0)
+
+[node name="HazardChevronLeft" type="Polygon2D" parent="Visual"]
+z_index = 1
+position = Vector2(-54, 0)
+color = Color(0.95, 0.72, 0.16, 0.82)
+polygon = PackedVector2Array(-10, -8, 4, -8, 14, 0, 4, 8, -10, 8, 0, 0)
+
+[node name="HazardChevronRight" type="Polygon2D" parent="Visual"]
+z_index = 1
+position = Vector2(54, 0)
+color = Color(0.95, 0.72, 0.16, 0.82)
+polygon = PackedVector2Array(10, -8, -4, -8, -14, 0, -4, 8, 10, 8, 0, 0)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("RectangleShape2D_button")

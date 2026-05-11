@@ -21,39 +21,44 @@ public partial class Stage3 : BaseStage
     private const string DialogueTriggersPath = "Mechanism/DialogueTriggers";
     private const string Puzzle3WindowAlignPath = "Mechanism/Puzzle3_WindowAlign";
     private const string Puzzle4WindowCalculatorPath = "Mechanism/Puzzle4_WindowCalculator";
+    private const string CompressionRespawnPointPath = $"{FinalCompressionPath}/CompressionRespawnPoint";
     private static readonly StringName CalculatorAlignmentZoneId = new("stage3_calculator_align");
     private const float DeathSnarkChance = 0.4f;
 
     [ExportGroup("Final Compression")]
-    [Export(PropertyHint.Range, "0.1,12.0,0.1,suffix:s")] public double final_compression_duration_seconds = 2.4;
-    [Export(PropertyHint.Range, "1,64,1")] public int final_compression_steps = 16;
-    [Export] public int final_compression_left = -220;
-    [Export] public int final_compression_top = -100;
-    [Export] public int final_compression_right = -220;
-    [Export] public int final_compression_bottom = -90;
+    [Export(PropertyHint.Range, "0.1,30.0,0.1,suffix:s")] public double final_compression_duration_seconds = 24.0;
+    [Export(PropertyHint.Range, "1,128,1")] public int final_compression_steps = 48;
+    [Export] public int final_compression_left = -480;
+    [Export] public int final_compression_top = -390;
+    [Export] public int final_compression_right = -480;
+    [Export] public int final_compression_bottom = -390;
 
     private bool _dialogueTriggersConnected;
     private bool _mechanismSignalsConnected;
     private bool _playerDeathConnected;
     private bool _deathDialogueCheckRunning;
-    private bool _finalCompressionActive;
+    private bool _compressionRespawnOverrideActive;
     private int _finalCompressionWindowToken;
     private int _finalCompressionVersion;
     private readonly RandomNumberGenerator _rng = new();
+    private bool IsFinalCompressionActive => _finalCompressionWindowToken != 0;
 
     public override void _Ready()
     {
         _rng.Randomize();
         ConnectDialogueTriggers();
         ConnectMechanismSignals();
-        Connect(SignalName.dialogue_finished, Callable.From<string>(OnDialogueFinished));
     }
 
     public override void enter(StringName spawnDoorId, bool restoreSavedPosition)
     {
         base.enter(spawnDoorId, restoreSavedPosition);
         SetNodeEnabled($"{FinalCompressionPath}/PressureHazards", false);
-        SetNodeEnabled($"{FinalCompressionPath}/SidePath", false);
+        SetNodeEnabled($"{FinalCompressionPath}/PressureIndicators", false);
+        SetButtonLatched($"{FinalCompressionPath}/CompressionStartTrigger", false);
+        SetButtonLatched($"{FinalCompressionPath}/CompressionReleaseSwitch", false);
+        SetCalculatorButtonsLatched(false);
+        RegisterCompressionRespawnProvider();
         ConnectPlayerDeathSignal();
         CallDeferred(nameof(request_stage3_arrival_dialogue));
     }
@@ -61,7 +66,14 @@ public partial class Stage3 : BaseStage
     public override void exit()
     {
         EndFinalCompressionTemporaryWindowEffect();
+        ClearCompressionRespawnProvider();
         base.exit();
+    }
+
+    public override void _ExitTree()
+    {
+        EndFinalCompressionTemporaryWindowEffect();
+        ClearCompressionRespawnProvider();
     }
 
     public void request_stage3_arrival_dialogue()
@@ -119,10 +131,6 @@ public partial class Stage3 : BaseStage
         RequestStage3DialogueOnce(title);
     }
 
-    private void OnDialogueFinished(string title)
-    {
-    }
-
     private void ConnectMechanismTrigger(string nodePath, Action action)
     {
         var button = GetNodeOrNull<MechanismButton2D>(nodePath);
@@ -162,7 +170,11 @@ public partial class Stage3 : BaseStage
             }
 
             var capturedButtonId = new StringName(buttonId);
-            button.TriggeredEvent += (_, _) => calculator.press_button(capturedButtonId);
+            button.TriggeredEvent += (mechanismButton, _) =>
+            {
+                mechanismButton.set_latched(true);
+                calculator.press_button(capturedButtonId);
+            };
         }
 
         calculator.Connect(new StringName("calculation_applied"), Callable.From<Dictionary>(OnCalculatorApplied));
@@ -172,25 +184,28 @@ public partial class Stage3 : BaseStage
 
     private void OnFinalCompressionStarted()
     {
-        if (_finalCompressionActive)
+        if (IsFinalCompressionActive)
         {
             return;
         }
 
-        _finalCompressionActive = true;
         _finalCompressionWindowToken = (int)GetInstanceId();
+        _compressionRespawnOverrideActive = true;
         _ = RunFinalCompressionAsync(++_finalCompressionVersion);
 
+        ForceGameCameraPause(true);
         AudioCues.StartLoop(AudioCue.SqueezePressureLoop, FinalCompressionLoopKey, "", 0.12f);
         AudioCues.Play(AudioCue.WindowResize);
         PulseStageWindowVignette(0.54, 0.18, 0.28);
         SetNodeEnabled($"{FinalCompressionPath}/PressureHazards", true);
-        SetNodeEnabled($"{FinalCompressionPath}/SidePath", true);
+        SetNodeEnabled($"{FinalCompressionPath}/PressureIndicators", true);
+        SetButtonLatched($"{FinalCompressionPath}/CompressionStartTrigger", true);
+        SetButtonLatched($"{FinalCompressionPath}/CompressionReleaseSwitch", false);
     }
 
     private void OnFinalCompressionReleased()
     {
-        EndFinalCompressionTemporaryWindowEffect();
+        EndFinalCompressionTemporaryWindowEffect(markReleased: true);
     }
 
     private void OnPuzzle3Aligned()
@@ -211,24 +226,34 @@ public partial class Stage3 : BaseStage
         HideAlignmentZone(CalculatorAlignmentZoneId);
         SetNodeEnabled($"{Puzzle4WindowCalculatorPath}/CalculatorGate", false);
         SetNodeEnabled($"{Puzzle4WindowCalculatorPath}/CalculatorCompleteGlow", true);
+        SetCalculatorButtonsLatched(true);
         AudioCues.Play(AudioCue.WindowAlignSuccess);
         PulseStageWindowVignette(0.36, 0.10, 0.22);
     }
 
     private void OnCalculatorApplied(Dictionary edges)
     {
-        var manager = ResolveWindowBoundsManager();
-        if (manager != null)
-        {
-            ShowAlignmentZone(CalculatorAlignmentZoneId, manager.get_target_rect());
-        }
+        ShowAlignmentZone(CalculatorAlignmentZoneId, ResolveCalculatorAlignmentRect());
         AudioCues.Play(AudioCue.WindowResize);
         PulseStageWindowVignette(0.46, 0.14, 0.26);
+    }
+
+    private Rect2I ResolveCalculatorAlignmentRect()
+    {
+        var target = GetNodeOrNull<WindowAlignTarget>($"{Puzzle4WindowCalculatorPath}/WindowAlignTarget2");
+        if (target != null)
+        {
+            return target.target_rect;
+        }
+
+        return ResolveWindowBoundsManager()?.get_target_rect() ?? new Rect2I();
     }
 
     private void OnCalculatorFailed()
     {
         HideAlignmentZone(CalculatorAlignmentZoneId);
+        FlashCalculatorButtonsError();
+        SetCalculatorButtonsLatched(false);
         AudioCues.Play(AudioCue.BossPreAttack);
         PulseStageWindowVignette(0.58, 0.16, 0.22);
     }
@@ -236,6 +261,7 @@ public partial class Stage3 : BaseStage
     private void OnCalculatorReset()
     {
         HideAlignmentZone(CalculatorAlignmentZoneId);
+        SetCalculatorButtonsLatched(false);
     }
 
     private void ConnectPlayerDeathSignal()
@@ -260,7 +286,9 @@ public partial class Stage3 : BaseStage
             return;
         }
 
-        EndFinalCompressionTemporaryWindowEffect();
+        RestoreCalculatorPreviewIfPending();
+        var shouldKeepCompressionRespawn = IsFinalCompressionActive;
+        EndFinalCompressionTemporaryWindowEffect(keepRespawnOverride: shouldKeepCompressionRespawn);
         _deathDialogueCheckRunning = true;
         var stageDeathCount = IncrementStageFlagCounter(StageDeathCountFlag);
         while (player != null && player.Get("is_dead").AsBool())
@@ -269,6 +297,7 @@ public partial class Stage3 : BaseStage
         }
 
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        _compressionRespawnOverrideActive = false;
         TryRequestDeathDialogue(stageDeathCount);
         _deathDialogueCheckRunning = false;
     }
@@ -354,9 +383,13 @@ public partial class Stage3 : BaseStage
         return GetTree()?.GetFirstNodeInGroup(WindowBoundsManager.GROUP_NAME) as WindowBoundsManager;
     }
 
-    private void EndFinalCompressionTemporaryWindowEffect()
+    private void EndFinalCompressionTemporaryWindowEffect(bool markReleased = false, bool keepRespawnOverride = false)
     {
-        _finalCompressionActive = false;
+        var wasActive = IsFinalCompressionActive;
+        if (!keepRespawnOverride)
+        {
+            _compressionRespawnOverrideActive = false;
+        }
         _finalCompressionVersion++;
         var manager = ResolveWindowBoundsManager();
         if (manager != null && _finalCompressionWindowToken != 0)
@@ -365,9 +398,12 @@ public partial class Stage3 : BaseStage
         }
 
         _finalCompressionWindowToken = 0;
+        ForceGameCameraPause(false);
         AudioCues.StopLoop(FinalCompressionLoopKey, 0.12f);
         SetNodeEnabled($"{FinalCompressionPath}/PressureHazards", false);
-        SetNodeEnabled($"{FinalCompressionPath}/SidePath", false);
+        SetNodeEnabled($"{FinalCompressionPath}/PressureIndicators", false);
+        SetButtonLatched($"{FinalCompressionPath}/CompressionStartTrigger", false);
+        SetButtonLatched($"{FinalCompressionPath}/CompressionReleaseSwitch", markReleased && wasActive);
     }
 
     private async Task RunFinalCompressionAsync(int version)
@@ -383,7 +419,7 @@ public partial class Stage3 : BaseStage
         var finalEdges = FinalCompressionSqueezeEdges();
         for (var step = 1; step <= steps; step++)
         {
-            if (!_finalCompressionActive || version != _finalCompressionVersion)
+            if (!IsFinalCompressionActive || version != _finalCompressionVersion)
             {
                 return;
             }
@@ -407,6 +443,15 @@ public partial class Stage3 : BaseStage
         if (game != null && game.HasMethod("PulseWindowVignette"))
         {
             game.Call("PulseWindowVignette", strength, attackSeconds, releaseSeconds);
+        }
+    }
+
+    private void ForceGameCameraPause(bool paused)
+    {
+        var game = GetTree()?.GetFirstNodeInGroup("game");
+        if (game != null && game.HasMethod("force_camera_pause"))
+        {
+            game.Call("force_camera_pause", paused);
         }
     }
 
@@ -445,6 +490,64 @@ public partial class Stage3 : BaseStage
     private void HideAlignmentZone(StringName zoneId)
     {
         ResolveWindowManager()?.hide_alignment_zone(zoneId);
+    }
+
+    public Vector2 get_phase3_respawn_position(Node2D body)
+    {
+        if (!IsFinalCompressionActive && !_compressionRespawnOverrideActive)
+        {
+            return Vector2.Zero;
+        }
+
+        return GetNodeOrNull<Node2D>(CompressionRespawnPointPath)?.GlobalPosition ?? Vector2.Zero;
+    }
+
+    private void RegisterCompressionRespawnProvider()
+    {
+        var game = GetTree()?.GetFirstNodeInGroup("game");
+        if (game != null && game.HasMethod("register_phase3_respawn_provider"))
+        {
+            game.Call("register_phase3_respawn_provider", this);
+        }
+    }
+
+    private void ClearCompressionRespawnProvider()
+    {
+        var game = GetTree()?.GetFirstNodeInGroup("game");
+        if (game != null && game.HasMethod("clear_phase3_respawn_provider"))
+        {
+            game.Call("clear_phase3_respawn_provider", this);
+        }
+    }
+
+    private void RestoreCalculatorPreviewIfPending()
+    {
+        var calculator = GetNodeOrNull<WindowCalculator>($"{Puzzle4WindowCalculatorPath}/WindowCalculator");
+        if (calculator != null && calculator.has_uncommitted_preview())
+        {
+            calculator.restore_current_edges();
+        }
+    }
+
+    private void SetButtonLatched(string nodePath, bool latched)
+    {
+        GetNodeOrNull<MechanismButton2D>(nodePath)?.set_latched(latched);
+    }
+
+    private void SetCalculatorButtonsLatched(bool latched)
+    {
+        foreach (var buttonId in new[] { "A", "B", "C", "D", "E" })
+        {
+            SetButtonLatched($"{Puzzle4WindowCalculatorPath}/Buttons/Button{buttonId}", latched);
+        }
+    }
+
+    private void FlashCalculatorButtonsError()
+    {
+        foreach (var buttonId in new[] { "A", "B", "C", "D", "E" })
+        {
+            GetNodeOrNull<MechanismButton2D>($"{Puzzle4WindowCalculatorPath}/Buttons/Button{buttonId}")?.flash_error();
+        }
     }
 
     private void SetNodeEnabled(string nodePath, bool enabled)

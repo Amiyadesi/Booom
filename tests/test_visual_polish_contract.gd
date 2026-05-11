@@ -9,6 +9,13 @@ const GAME_SOURCE := "res://scripts/csharp/Game/Game.cs"
 const GAME_SCENE := "res://scenes/Game/Game.tscn"
 const EYE_PLATFORM_SOURCE := "res://scripts/csharp/StageOrgan/Interactables/EyeTeleportPlatform.cs"
 const EYE_PLATFORM_SCENE := "res://scenes/StageOrgan/Interactables/eye_teleport_platform.tscn"
+const VISUAL_SPIKE_SOURCE := "res://scenes/StageOrgan/Obstacles/visual_spike.gd"
+const VISUAL_SPIKE_SCENE := "res://scenes/StageOrgan/Obstacles/visual_spike.tscn"
+const STAGE1_SOURCE := "res://scripts/csharp/Game/Stage/Stage1.cs"
+const STAGE1_SCENE := "res://scenes/Game/Stage/stage1.tscn"
+const STAGE2_SCENE := "res://scenes/Game/Stage/stage2.tscn"
+const STAGE3_SCENE := "res://scenes/Game/Stage/stage3.tscn"
+const STAGE4_SCENE := "res://scenes/Game/Stage/stage4.tscn"
 
 
 func _init() -> void:
@@ -17,6 +24,9 @@ func _init() -> void:
 	_test_player_dissolve_and_projection_contract(failures)
 	_test_vignette_contract(failures)
 	_test_eye_platform_light_contract(failures)
+	_test_player_presence_light_contract(failures)
+	_test_stage_lighting_and_foreground_contract(failures)
+	await _test_visual_spike_ghost_runtime(failures)
 
 	if failures.is_empty():
 		print("VISUAL_POLISH_CONTRACT_OK")
@@ -51,11 +61,15 @@ func _test_player_dissolve_and_projection_contract(failures: Array[String]) -> v
 	_expect(source.contains("UpdateObservationDissolve"), failures, "PlayerComponent should drive low-observation dissolve feedback.")
 	_expect(source.contains("DissolveOverlay"), failures, "PlayerComponent should use an overlay so base sprite feedback remains intact.")
 	_expect(source.contains("UpdateOffscreenProjectionStyle"), failures, "PlayerComponent should recolor offscreen projection chrome from observation value.")
+	_expect(source.contains("offscreen_projection_size = new(360.0f, 184.0f)"), failures, "Offscreen projection monitor should be doubled to 360x184 at runtime.")
 
 	var scene := _read_text(PLAYER_SCENE)
 	_expect(scene.contains("[node name=\"DissolveOverlay\""), failures, "Player scene should include a dissolve overlay sprite.")
 	_expect(scene.contains("[node name=\"TrackingLabel\""), failures, "Offscreen projection should include a TRACKING label.")
 	_expect(scene.contains("[node name=\"ProjectionBorder\""), failures, "Offscreen projection should include a border chrome node.")
+	_expect(scene.contains("offset_left = 900.0") and scene.contains("offset_right = 1260.0"), failures, "Offscreen projection scene preview should preserve top-right anchoring while doubling width.")
+	_expect(scene.contains("offset_top = 18.0") and scene.contains("offset_bottom = 202.0"), failures, "Offscreen projection scene preview should preserve top anchoring while doubling height.")
+	_expect(scene.contains("size = Vector2i(360, 184)"), failures, "Offscreen projection viewport should render at the doubled monitor size.")
 
 
 func _test_vignette_contract(failures: Array[String]) -> void:
@@ -79,6 +93,69 @@ func _test_eye_platform_light_contract(failures: Array[String]) -> void:
 
 	var scene := _read_text(EYE_PLATFORM_SCENE)
 	_expect(scene.contains("[node name=\"PlatformLight\""), failures, "EyeTeleportPlatform scene should include a PlatformLight child.")
+
+
+func _test_player_presence_light_contract(failures: Array[String]) -> void:
+	var source := _read_text(PLAYER_SOURCE)
+	_expect(source.contains("UpdatePresenceLight") and source.contains("PresenceLight"), failures, "PlayerComponent should drive the authored PresenceLight from observation value.")
+	_expect(source.contains("flash_white"), failures, "PlayerComponent should expose a local white flash for weapon-pickup beats.")
+
+	var scene := _read_text(PLAYER_SCENE)
+	_expect(scene.contains("[node name=\"PresenceLight\"") and scene.contains("color = Color(0.7529412, 0.9411765, 1, 1)"), failures, "Player PresenceLight should be a pale cyan-white lab glow.")
+
+
+func _test_stage_lighting_and_foreground_contract(failures: Array[String]) -> void:
+	var stage1 := _read_text(STAGE1_SCENE)
+	var stage2 := _read_text(STAGE2_SCENE)
+	var stage3 := _read_text(STAGE3_SCENE)
+	var stage4 := _read_text(STAGE4_SCENE)
+	var stage1_source := _read_text(STAGE1_SOURCE)
+	var stage_reference_modulate := "Color(0.47108227, 0.52057844, 0.6643224, 1)"
+
+	for pair in [[stage1, "Stage1"], [stage2, "Stage2"], [stage3, "Stage3"], [stage4, "Stage4"]]:
+		var source: String = pair[0]
+		var label: String = pair[1]
+		_expect(source.contains("[node name=\"CanvasModulate\"") and source.contains(stage_reference_modulate), failures, "%s should keep the readable Stage1 CanvasModulate amplitude." % label)
+
+	_expect(stage1.contains("ForegroundLayer") and stage2.contains("ForegroundLayer") and stage3.contains("ForegroundLayer"), failures, "Stage1-3 should include foreground silhouettes/rails for depth.")
+	_expect(stage1.contains("0.16)") and stage1.contains("0.18)") and stage1.contains("0.14)"), failures, "Stage1 foreground should be present but light enough to preserve readability.")
+	_expect(stage1.contains("Stage1LabDecor") and stage1.contains("OpeningBackWallPanel") and stage1.contains("OpeningVent") and stage1.contains("WeaponAccessBox"), failures, "Stage1 should use recognizable lab wall panels, vents, and control boxes instead of barely visible lines.")
+	_expect(stage1.contains("OpeningObservationStrip") and stage1.contains("SpikeCorridorWarningStrip") and stage1.contains("WeaponDoorServiceStrip") and stage1.contains("TubeCore") and stage1.contains("EndCapLeft") and stage1.contains("FixtureLight") and stage1.contains("LD_HousingBevel") and stage1.contains("LD_BeamWash"), failures, "Stage1 strip lights should be layered fixtures with housing, end caps, glass core, beam wash, and local light.")
+	_expect(stage1.contains("LD_OpeningObservationFrame") and stage1.contains("LD_WeaponDoorConduitBundle") and stage1.contains("LD_SpikeHazardStripe"), failures, "Stage1 decor should read as authored lab space: observation frame, weapon conduits, and hazard striping.")
+	_expect(stage2.contains("Stage2LabDecor") and stage2.contains("EntryBackWallPanel") and stage2.contains("TunnelServicePipe") and stage2.contains("CrystalWarningPlate") and stage2.contains("BossAccessControlBox"), failures, "Stage2 should include readable lab panels, pipework, warning plates, and control boxes.")
+	_expect(stage3.contains("Stage3LabDecor") and stage3.contains("EntryWallPanel") and stage3.contains("Color(0.035, 0.052, 0.06, 0.58)") and stage3.contains("AlignmentWallGrid") and stage3.contains("CalculatorRackPanel") and stage3.contains("CompressionWarningPlate"), failures, "Stage3 decor should stay readable with authored wall panels/racks while preserving the low-density alpha range.")
+	_expect(stage2.contains("EntryCeilingStrip") and stage2.contains("CrystalContainmentStrip") and stage2.contains("TubeCore") and stage2.contains("EndCapRight") and stage2.contains("FixtureLight") and stage2.contains("LD_HousingBevel") and stage2.contains("LD_BeamWash"), failures, "Stage2 should use layered tube-light fixtures, not naked debug lines.")
+	_expect(stage2.contains("LD_EntryObservationFrame") and stage2.contains("LD_TunnelPipeClamp") and stage2.contains("LD_CrystalContainmentRibs") and stage2.contains("LD_BossBulkheadFrame"), failures, "Stage2 decor should add a small amount of recognizable lab structure around each gameplay beat.")
+	_expect(stage3.contains("CompressionWarningStrip") and stage3.contains("SegmentDividerA") and stage3.contains("FixtureLight"), failures, "Stage3 warning light should be a segmented tube fixture with local light.")
+	_expect(stage4.contains("BossWarningBus") and stage4.contains("DimSegment") and stage4.contains("FixtureLight") and stage4.contains("LD_HousingBevel") and stage4.contains("LD_BeamWash"), failures, "Stage4 boss warning bus should be a layered segmented fixture with local light.")
+	_expect(stage4.contains("modulate = Color(0.72, 0.82, 0.95, 0.24)") and stage4.contains("Stage4LabDecor") and stage4.contains("BossRoomBackPanel") and stage4.contains("UpperServicePanel") and stage4.contains("BossCoreContainmentFrame") and stage4.contains("BossAccessPanel") and stage4.contains("LowerHazardCable") and stage4.contains("LD_BossCoreHotRing") and stage4.contains("LD_BossRightPowerCableGlow"), failures, "Stage4 should keep a calm background but show readable boss-room containment, access-panel, and powered cable structure.")
+	_expect(not stage4.contains("LeftWallServicePanel") and not stage4.contains("RightWallServicePanel") and not stage4.contains("BackPanelLowerSeam") and not stage4.contains("CenterServiceRibA") and not stage4.contains("CenterServiceRibB"), failures, "Stage4LabDecor should stay low density and not restore repeated side panels, lower seams, or service ribs.")
+	_expect(stage1_source.contains("ObservationBurstSceneUid") and stage1_source.contains("BeginSpikeCorridorFearBeat") and stage1_source.contains("PlayWeaponPickupBeatAsync"), failures, "Stage1 should implement opening, spike-corridor, and weapon-pickup visual beats.")
+
+
+func _test_visual_spike_ghost_runtime(failures: Array[String]) -> void:
+	var source := _read_text(VISUAL_SPIKE_SOURCE)
+	_expect(source.contains("GHOST_ALPHA") and source.contains("sprite.visible = true"), failures, "VisualSpike should keep a translucent ghost instead of disappearing at NONE.")
+
+	var packed := load(VISUAL_SPIKE_SCENE) as PackedScene
+	_expect(packed != null, failures, "VisualSpike scene should load.")
+	if packed == null:
+		return
+
+	var spike := packed.instantiate()
+	root.add_child(spike)
+	await process_frame
+	spike.call("_apply_main_viewport_visibility", 0)
+	await process_frame
+	var sprite := spike.get_node_or_null("Sprite2D") as CanvasItem
+	var shape := spike.get_node_or_null("Hitbox/CollisionShape2D") as CollisionShape2D
+	_expect(sprite != null and sprite.visible and sprite.modulate.a <= 0.31, failures, "VisualSpike NONE should remain visible as a 30% ghost.")
+	_expect(shape != null and shape.disabled, failures, "VisualSpike NONE should still disable collision.")
+	spike.call("_apply_main_viewport_visibility", 1)
+	await process_frame
+	_expect(sprite != null and sprite.visible and sprite.modulate.a > 0.95, failures, "VisualSpike PARTIAL/FULL should restore full visual opacity.")
+	_expect(shape != null and not shape.disabled, failures, "VisualSpike PARTIAL/FULL should enable collision.")
+	spike.queue_free()
 
 
 func _read_text(path: String) -> String:

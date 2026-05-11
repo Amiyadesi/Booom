@@ -38,20 +38,40 @@ public partial class MechanismButton2D : Area2D
     [Export] public bool player_only = true;
     [Export] public StringName required_group = new("");
     [Export] public bool enabled = true;
+    [Export] public NodePath visual_root_path = new("Visual");
+    [Export] public NodePath plate_path = new("Visual/Plate");
+    [Export] public NodePath status_light_path = new("Visual/StatusLight");
+    [Export] public NodePath cable_glow_path = new("Visual/CableGlow");
+    [Export] public Vector2 pressed_offset = new(0.0f, 5.0f);
+    [Export(PropertyHint.Range, "0.0,1.0,0.01,suffix:s")] public double press_duration = 0.08;
+    [Export] public bool latched_on_trigger = false;
+    [Export] public Color normal_color = new(0.95f, 0.70f, 0.25f, 0.86f);
+    [Export] public Color pressed_color = new(0.35f, 1.00f, 0.78f, 0.92f);
+    [Export] public Color latched_color = new(0.18f, 0.95f, 1.00f, 0.95f);
+    [Export] public Color error_color = new(1.00f, 0.18f, 0.12f, 0.95f);
 
     public int trigger_count = 0;
 
     private bool _hasTriggered;
     private bool _isPressed;
     private bool _isActive;
+    private bool _isLatched;
     private ulong _activationExpiresAtMsec;
     private readonly Dictionary<ulong, Node> _pressingBodies = new();
+    private Vector2 _plateRestPosition;
+    private Tween? _plateTween;
+    private Tween? _errorTween;
 
     public override void _Ready()
     {
         SetProcess(false);
         BodyEntered += _on_body_entered;
         BodyExited += _on_body_exited;
+        if (ResolveNodePath<Node2D>(plate_path) is { } plate)
+        {
+            _plateRestPosition = plate.Position;
+        }
+        ApplyVisualState();
     }
 
     public override void _Process(double delta)
@@ -74,13 +94,37 @@ public partial class MechanismButton2D : Area2D
         _hasTriggered = false;
         _isPressed = false;
         _isActive = false;
+        _isLatched = false;
         _activationExpiresAtMsec = 0;
         _pressingBodies.Clear();
         SetProcess(false);
+        ApplyVisualState();
     }
 
     public bool is_pressed() => _isPressed;
     public bool is_active() => _isActive;
+    public bool is_latched() => _isLatched;
+
+    public void set_latched(bool latched)
+    {
+        _isLatched = latched;
+        ApplyVisualState();
+    }
+
+    public void flash_error()
+    {
+        _errorTween?.Kill();
+        _errorTween = null;
+        ApplyStatusColor(error_color);
+        if (!IsInsideTree())
+        {
+            return;
+        }
+
+        _errorTween = CreateTween();
+        _errorTween.TweenInterval(0.16);
+        _errorTween.TweenCallback(Callable.From(ApplyVisualState));
+    }
 
     public void _on_body_entered(Node2D body)
     {
@@ -119,6 +163,7 @@ public partial class MechanismButton2D : Area2D
     protected virtual void _set_pressed(bool value)
     {
         _isPressed = value;
+        ApplyVisualState();
         if (_isPressed)
         {
             PressedEvent?.Invoke(this);
@@ -144,6 +189,10 @@ public partial class MechanismButton2D : Area2D
 
         _hasTriggered = true;
         trigger_count += 1;
+        if (latched_on_trigger)
+        {
+            set_latched(true);
+        }
         TriggeredEvent?.Invoke(this, trigger_count);
         EmitSignal(SignalName.triggered, this, trigger_count);
         _update_activation_from_trigger();
@@ -221,5 +270,74 @@ public partial class MechanismButton2D : Area2D
         }
 
         return true;
+    }
+
+    private void ApplyVisualState()
+    {
+        MovePlate(_isPressed || _isLatched);
+        ApplyStatusColor(_isLatched ? latched_color : (_isPressed ? pressed_color : normal_color));
+        if (ResolveNodePath<CanvasItem>(visual_root_path) is { } visualRoot)
+        {
+            visualRoot.Modulate = enabled ? Colors.White : new Color(1, 1, 1, 0.42f);
+        }
+    }
+
+    private void MovePlate(bool pressed)
+    {
+        var plate = ResolveNodePath<Node2D>(plate_path);
+        if (plate == null)
+        {
+            return;
+        }
+
+        var target = _plateRestPosition + (pressed ? pressed_offset : Vector2.Zero);
+        _plateTween?.Kill();
+        _plateTween = null;
+        if (!IsInsideTree() || press_duration <= 0.0)
+        {
+            plate.Position = target;
+            return;
+        }
+
+        plate.Position = target;
+    }
+
+    private void ApplyStatusColor(Color color)
+    {
+        if (ResolveNodePath<CanvasItem>(status_light_path) is { } statusLight)
+        {
+            SetCanvasColor(statusLight, color);
+        }
+
+        if (ResolveNodePath<CanvasItem>(cable_glow_path) is { } cableGlow)
+        {
+            SetCanvasColor(cableGlow, new Color(color.R, color.G, color.B, Mathf.Min(color.A, 0.62f)));
+        }
+    }
+
+    private static void SetCanvasColor(CanvasItem item, Color color)
+    {
+        switch (item)
+        {
+            case Polygon2D polygon:
+                polygon.Color = color;
+                break;
+            case Line2D line:
+                line.DefaultColor = color;
+                break;
+            default:
+                item.Modulate = color;
+                break;
+        }
+    }
+
+    private T? ResolveNodePath<T>(NodePath path) where T : Node
+    {
+        if (path.IsEmpty)
+        {
+            return null;
+        }
+
+        return GetNodeOrNull<T>(path);
     }
 }

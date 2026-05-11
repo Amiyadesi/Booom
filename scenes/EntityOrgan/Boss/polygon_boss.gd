@@ -580,7 +580,7 @@ func _get_current_viewport_world_rect() -> Rect2:
 	var viewport := get_viewport()
 	if viewport == null:
 		return arena_rect
-	var viewport_rect := viewport.get_visible_rect()
+	var viewport_rect := _get_safe_viewport_rect(viewport)
 	var inverse_canvas := viewport.canvas_transform.affine_inverse()
 	var corners := [
 		viewport_rect.position,
@@ -781,7 +781,11 @@ func _update_phase_3_escape_motion(delta: float, move_scale: float = 1.0) -> voi
 	_phase3_elapsed += delta
 
 	var camera_paused := _is_camera_process_paused()
-	if camera_paused and _phase3_elapsed >= phase3_stuck_grace_seconds and _phase3_pause_break_cooldown <= 0.0:
+	var can_stick_to_paused_camera := camera_paused \
+		and _phase3_elapsed >= phase3_stuck_grace_seconds \
+		and _phase3_pause_break_cooldown <= 0.0 \
+		and _is_phase3_at_camera_pause_lock_border()
+	if can_stick_to_paused_camera:
 		_phase3_stuck = true
 		if not _phase3_stuck_signal_sent:
 			_phase3_stuck_signal_sent = true
@@ -815,10 +819,13 @@ func _update_phase_3_escape_motion(delta: float, move_scale: float = 1.0) -> voi
 func _get_phase3_camera_pause_lock_x() -> float:
 	var viewport := get_viewport()
 	if viewport != null:
-		var rect := viewport.get_visible_rect()
+		var rect := _get_safe_viewport_rect(viewport)
 		var viewport_point := Vector2(rect.end.x - phase3_camera_pause_lock_margin, rect.size.y * 0.5)
 		return (viewport.canvas_transform.affine_inverse() * viewport_point).x
 	return arena_rect.end.x - phase3_camera_pause_lock_margin
+
+func _is_phase3_at_camera_pause_lock_border() -> bool:
+	return global_position.x >= _get_phase3_camera_pause_lock_x()
 
 func _is_camera_process_paused() -> bool:
 	var game := _get_game_node()
@@ -1218,7 +1225,7 @@ func _clip_ray_to_viewport(source_global: Vector2, direction_global: Vector2) ->
 	var direction_viewport := canvas_transform.basis_xform(direction_global).normalized()
 	if direction_viewport.is_zero_approx():
 		return source_global
-	var viewport_rect := viewport.get_visible_rect()
+	var viewport_rect := _get_safe_viewport_rect(viewport)
 	var max_distance := INF
 	if direction_viewport.x > 0.0:
 		max_distance = minf(max_distance, (viewport_rect.end.x - source_viewport.x) / direction_viewport.x)
@@ -1237,8 +1244,22 @@ func _is_position_outside_viewport(world_position: Vector2, margin: float = 0.0)
 	if viewport == null:
 		return false
 	var viewport_position: Vector2 = viewport.canvas_transform * world_position
-	var rect := viewport.get_visible_rect().grow(margin)
+	var rect := _get_safe_viewport_rect(viewport).grow(margin)
 	return not rect.has_point(viewport_position)
+
+func _get_safe_viewport_rect(viewport: Viewport) -> Rect2:
+	var rect := viewport.get_visible_rect()
+	if (rect.size.x <= 0.0 or rect.size.y <= 0.0) and viewport is Window:
+		var window := viewport as Window
+		if window.size.x > 0 and window.size.y > 0:
+			rect = Rect2(Vector2.ZERO, Vector2(window.size))
+	if (rect.size.x <= 64.0 and rect.size.y <= 64.0) and DisplayServer.get_name() == "headless":
+		var project_size := Vector2(
+			float(ProjectSettings.get_setting("display/window/size/viewport_width", 1280)),
+			float(ProjectSettings.get_setting("display/window/size/viewport_height", 720)))
+		if project_size.x > 0.0 and project_size.y > 0.0:
+			rect = Rect2(Vector2.ZERO, project_size)
+	return rect
 #endregion
 
 #region 场景引用兜底

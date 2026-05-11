@@ -18,6 +18,7 @@ import "res://addons/dialogue_manager/dialogue_file/global.dialogue" as global
 	澄息: 只要你不停止观测我...就行
 => END
 
+
 ~ look_wall
 澄息: 前面有一个好大的门诶，我好像出不去...
 澄息: ...不行，至少先试试

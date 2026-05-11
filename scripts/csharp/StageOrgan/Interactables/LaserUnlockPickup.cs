@@ -69,14 +69,6 @@ public partial class LaserUnlockPickup : Area2D
         }
     }
 
-    public override void _UnhandledInput(InputEvent @event)
-    {
-        if (!_collected && _playerInRange != null && @event.IsActionPressed("interact"))
-        {
-            _collect();
-        }
-    }
-
     public void _on_body_entered(Node2D body)
     {
         if (_collected || !IsPlayer(body))
@@ -85,7 +77,8 @@ public partial class LaserUnlockPickup : Area2D
         }
 
         _playerInRange = body;
-        _prompt?.Show();
+        _prompt?.Hide();
+        _collect();
     }
 
     public void _on_body_exited(Node2D body)
@@ -108,8 +101,8 @@ public partial class LaserUnlockPickup : Area2D
 
         _collected = true;
         _prompt?.Hide();
-        Monitoring = false;
-        Monitorable = false;
+        SetDeferred(Area2D.PropertyName.Monitoring, false);
+        SetDeferred(Area2D.PropertyName.Monitorable, false);
         _collisionShape?.SetDeferred(CollisionShape2D.PropertyName.Disabled, true);
 
         var player = ResolvePlayer(_playerInRange) ?? ResolvePlayer(GetTree()?.GetFirstNodeInGroup("player"));
@@ -126,6 +119,7 @@ public partial class LaserUnlockPickup : Area2D
         LaserUnlocked?.Invoke(player);
         Node signalPlayer = player != null ? player : this;
         EmitSignal(SignalName.laser_unlocked, signalPlayer);
+        ForceCameraPauseOff();
         RequestStageDialogue(dialogue_title);
         if (_visualRoot != null)
         {
@@ -176,6 +170,15 @@ public partial class LaserUnlockPickup : Area2D
         var custom = new Dictionary();
         playerModule.Set("custom", custom);
         return custom;
+    }
+
+    private void ForceCameraPauseOff()
+    {
+        var game = GetTree()?.GetFirstNodeInGroup("game");
+        if (game != null && game.HasMethod("force_camera_pause"))
+        {
+            game.Call("force_camera_pause", false);
+        }
     }
 
     private void RequestStageDialogue(string title)

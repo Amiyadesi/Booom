@@ -15,8 +15,9 @@
 [ext_resource type="PackedScene" uid="uid://beesfkpgfsl1d" path="res://scenes/StageOrgan/Obstacles/polygon_crystal.tscn" id="11_crystal"]
 [ext_resource type="Script" uid="uid://cby5fgvwmnnbb" path="res://scripts/csharp/StageOrgan/Interactables/StageCheckpointArea.cs" id="12_checkpoint"]
 [ext_resource type="PackedScene" uid="uid://c3t3iccjtcu0g" path="res://scenes/StageOrgan/Obstacles/visual_spike.tscn" id="14_kw455"]
-[ext_resource type="Texture2D" uid="uid://uqysjqhxv8de" path="res://assets/light/ChatGPT Image 2026年5月3日 14_48_22 (2).png" id="14_light_cone"]
 [ext_resource type="Texture2D" uid="uid://dhf1gu5akfv4y" path="res://assets/LaboratoryTileset.png" id="16_lab_tiles"]
+[ext_resource type="Texture2D" uid="uid://uqysjqhxv8de" path="res://assets/light/ChatGPT Image 2026年5月3日 14_48_22 (2).png" id="17_light_cone"]
+[ext_resource type="Texture2D" uid="uid://or7nxy0xdqub" path="res://assets/light/ChatGPT Image 2026年5月3日 14_48_22 (1).png" id="18_side_cone"]
 
 [sub_resource type="TileMapPattern" id="TileMapPattern_3t88q"]
 tile_data = PackedInt32Array(0, 1, 0, 1, 65537, 0, 2, 131073, 0)
@@ -368,7 +369,7 @@ sources/1 = SubResource("TileSetAtlasSource_stage2_bg")
 size = Vector2(260, 220)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_stage2_dialogue_tunnel"]
-size = Vector2(220, 320)
+size = Vector2(51, 320)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_stage2_dialogue_crystal"]
 size = Vector2(64, 360)
@@ -429,30 +430,14 @@ checkpoint_id = &"stage2_after_eye_spikes"
 level_id = 2
 safe_spawn_path = NodePath("SafeSpawn")
 
-[node name="SafeSpawn" type="Marker2D" parent="Mechanism/CheckpointAfterEyeSpikes"]
-position = Vector2(96, -8)
-
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/CheckpointAfterEyeSpikes" index="0" unique_id=1704885569]
 shape = SubResource("RectangleShape2D_checkpoint")
 
-[node name="CheckpointAfterLaserTunnel" type="Area2D" parent="Mechanism"]
-position = Vector2(1320, 468)
-monitoring = false
-collision_layer = 0
-collision_mask = 2
-script = ExtResource("12_checkpoint")
-checkpoint_id = &"stage2_after_laser_tunnel"
-level_id = 2
-safe_spawn_path = NodePath("../../DialogueTriggers/T04_CrystalFirst/SafeSpawn")
-
-[node name="SafeSpawn" type="Marker2D" parent="Mechanism/CheckpointAfterLaserTunnel"]
-position = Vector2(0, 52)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/CheckpointAfterLaserTunnel"]
-shape = SubResource("RectangleShape2D_checkpoint")
+[node name="SafeSpawn" type="Marker2D" parent="Mechanism/CheckpointAfterEyeSpikes" index="1" unique_id=2015098080]
+position = Vector2(96, -8)
 
 [node name="CheckpointAfterCrystalPuzzle" type="Area2D" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="3" unique_id=1488991790]
-position = Vector2(2247, 396)
+position = Vector2(2588, 396)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("12_checkpoint")
@@ -460,21 +445,17 @@ checkpoint_id = &"stage2_after_crystal_puzzle"
 level_id = 2
 safe_spawn_path = NodePath("SafeSpawn")
 
-[node name="SafeSpawn" type="Marker2D" parent="Mechanism/CheckpointAfterCrystalPuzzle"]
-position = Vector2(18, 112)
-
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/CheckpointAfterCrystalPuzzle" index="0" unique_id=1473060699]
 position = Vector2(34.5, -52)
 shape = SubResource("RectangleShape2D_checkpoint")
 
-[node name="PolygonCrystal01" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="4" unique_id=120968262 instance=ExtResource("11_crystal")]
-position = Vector2(1970, 519)
+[node name="SafeSpawn" type="Marker2D" parent="Mechanism/CheckpointAfterCrystalPuzzle" index="1" unique_id=182680147]
+position = Vector2(18, 112)
 
-[node name="PolygonCrystal02" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="5" unique_id=1506749618 instance=ExtResource("11_crystal")]
-position = Vector2(1975.0002, 407.00003)
-rotation = 0.32
+[node name="PolygonCrystalB" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="4" unique_id=120968262 instance=ExtResource("11_crystal")]
+position = Vector2(2260, 500)
 
-[node name="Stage2EyePlatforms" type="Node2D" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="6" unique_id=1760625261]
+[node name="Stage2EyePlatforms" type="Node2D" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="5" unique_id=1760625261]
 
 [node name="EyePlatformPre01" parent="Mechanism/Stage2EyePlatforms" index="0" unique_id=1236189714 instance=ExtResource("9_eye_platform")]
 position = Vector2(475, 402)
@@ -497,10 +478,10 @@ position = Vector2(1678, 370)
 teleport_point_id = &"stage2_tunnel_03"
 
 [node name="EyePlatformCrystal" parent="Mechanism/Stage2EyePlatforms" index="5" unique_id=528283806 instance=ExtResource("9_eye_platform")]
-position = Vector2(1851, 551)
+position = Vector2(2080, 552)
 teleport_point_id = &"stage2_crystal_01"
 
-[node name="Stage2EyeTeleportPoints" type="Node2D" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="7" unique_id=108435580]
+[node name="Stage2EyeTeleportPoints" type="Node2D" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="6" unique_id=108435580]
 
 [node name="Pre01Safe" parent="Mechanism/Stage2EyeTeleportPoints" index="0" unique_id=1468486839 instance=ExtResource("10_eye_point")]
 position = Vector2(401, 546)
@@ -562,13 +543,33 @@ point_id = &"stage2_tunnel_03"
 position = Vector2(1488, 705)
 point_id = &"stage2_tunnel_03"
 
-[node name="CrystalSafeAfterBreak" parent="Mechanism/Stage2EyeTeleportPoints" index="15" unique_id=995596289 instance=ExtResource("10_eye_point")]
-position = Vector2(2680, 340)
+[node name="CrystalPointA_SafeLeft" parent="Mechanism/Stage2EyeTeleportPoints" index="15" unique_id=995596289 instance=ExtResource("10_eye_point")]
+position = Vector2(2080, 552)
 point_id = &"stage2_crystal_01"
 
-[node name="CrystalBlockedByCrystal" parent="Mechanism/Stage2EyeTeleportPoints" index="16" unique_id=114641957 instance=ExtResource("10_eye_point")]
-position = Vector2(2440, 312)
+[node name="CrystalPointB_BlockedByCrystal" parent="Mechanism/Stage2EyeTeleportPoints" index="16" unique_id=114641957 instance=ExtResource("10_eye_point")]
+position = Vector2(2260, 500)
 point_id = &"stage2_crystal_01"
+
+[node name="CrystalPointC_SafeRight" parent="Mechanism/Stage2EyeTeleportPoints" index="17" unique_id=129456873 instance=ExtResource("10_eye_point")]
+position = Vector2(2440, 448)
+point_id = &"stage2_crystal_01"
+
+[node name="CheckpointAfterLaserTunnel" type="Area2D" parent="Mechanism" parent_id_path=PackedInt32Array(1783243252) index="7" unique_id=934311131]
+position = Vector2(1716, 423)
+collision_layer = 0
+collision_mask = 2
+monitoring = false
+script = ExtResource("12_checkpoint")
+checkpoint_id = &"stage2_after_laser_tunnel"
+level_id = 2
+safe_spawn_path = NodePath("../../DialogueTriggers/T04_CrystalFirst/SafeSpawn")
+
+[node name="SafeSpawn" type="Marker2D" parent="Mechanism/CheckpointAfterLaserTunnel" index="0" unique_id=1836782265]
+position = Vector2(0, 52)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/CheckpointAfterLaserTunnel" index="1" unique_id=617347335]
+shape = SubResource("RectangleShape2D_checkpoint")
 
 [node name="Stage2BossArena" parent="." index="4" unique_id=1302749417 instance=ExtResource("6_boss_arena")]
 position = Vector2(3568, -21)
@@ -583,6 +584,9 @@ position = Vector2(5298, 602)
 door_id = &"stage2_end"
 target_stage_id = 3
 target_door_id = &"stage3_enter"
+
+[node name="CanvasModulate" type="CanvasModulate" parent="."]
+color = Color(0.47108227, 0.52057844, 0.6643224, 1)
 
 [node name="BossArenaTrigger" type="Area2D" parent="." index="7" unique_id=987654321]
 position = Vector2(3995, 363)
@@ -614,20 +618,243 @@ collision_enabled = false
 [node name="LaserDeathZone" parent="Hazards" index="0" unique_id=295261487 instance=ExtResource("7_death_zone")]
 position = Vector2(2500, 776)
 
-[node name="CanvasModulate" type="CanvasModulate" parent="." index="10" unique_id=370775635]
-color = Color(0.62326896, 0.623269, 0.623269, 1)
+[node name="Stage2LabDecor" type="Node2D" parent="."]
+z_index = -1
 
-[node name="Stage2LightLayer" type="Node2D" parent="." index="11" unique_id=949736167]
+[node name="EntryServicePanel" type="Polygon2D" parent="Stage2LabDecor"]
+position = Vector2(500, 442)
+color = Color(0.035, 0.052, 0.06, 0.54)
+polygon = PackedVector2Array(-150, -56, 150, -56, 150, 56, -150, 56)
+
+[node name="TunnelGuideCable" type="Line2D" parent="Stage2LabDecor"]
+points = PackedVector2Array(1060, 344, 1320, 330, 1600, 344)
+width = 4.0
+default_color = Color(0.2, 0.94, 1, 0.26)
+
+[node name="CrystalContainmentPanel" type="Polygon2D" parent="Stage2LabDecor"]
+position = Vector2(2260, 506)
+color = Color(0.1, 0.04, 0.13, 0.44)
+polygon = PackedVector2Array(-170, -64, 170, -64, 170, 64, -170, 64)
+
+[node name="BossAccessWarningCable" type="Line2D" parent="Stage2LabDecor"]
+points = PackedVector2Array(3160, 612, 3568, 612)
+width = 5.0
+default_color = Color(0.95, 0.18, 0.12, 0.28)
+
+[node name="EntryBackWallPanel" type="Polygon2D" parent="Stage2LabDecor"]
+position = Vector2(500, 452)
+color = Color(0.032, 0.046, 0.058, 0.5)
+polygon = PackedVector2Array(-220, -112, 220, -112, 220, 112, -220, 112)
+
+[node name="TunnelServicePipe" type="Line2D" parent="Stage2LabDecor"]
+points = PackedVector2Array(940, 276, 1180, 276, 1220, 318, 1600, 318)
+width = 10.0
+default_color = Color(0.12, 0.18, 0.22, 0.66)
+
+[node name="TunnelPipeHighlight" type="Line2D" parent="Stage2LabDecor"]
+points = PackedVector2Array(946, 272, 1174, 272, 1214, 314, 1594, 314)
+width = 3.0
+default_color = Color(0.42, 0.56, 0.62, 0.32)
+
+[node name="CrystalWarningPlate" type="Polygon2D" parent="Stage2LabDecor"]
+position = Vector2(2396, 468)
+color = Color(0.68, 0.48, 0.12, 0.74)
+polygon = PackedVector2Array(-64, -22, 64, -22, 64, 22, -64, 22)
+
+[node name="CrystalWarningSlashA" type="Line2D" parent="Stage2LabDecor/CrystalWarningPlate"]
+points = PackedVector2Array(-52, 20, -22, -20)
+width = 4.0
+default_color = Color(0.08, 0.06, 0.035, 0.76)
+
+[node name="CrystalWarningSlashB" type="Line2D" parent="Stage2LabDecor/CrystalWarningPlate"]
+points = PackedVector2Array(-8, 20, 22, -20)
+width = 4.0
+default_color = Color(0.08, 0.06, 0.035, 0.76)
+
+[node name="BossAccessControlBox" type="Polygon2D" parent="Stage2LabDecor"]
+position = Vector2(3330, 460)
+color = Color(0.024, 0.038, 0.048, 0.88)
+polygon = PackedVector2Array(-46, -62, 46, -62, 46, 62, -46, 62)
+
+[node name="BossAccessControlScreen" type="Polygon2D" parent="Stage2LabDecor/BossAccessControlBox"]
+position = Vector2(0, -24)
+color = Color(0.9, 0.18, 0.16, 0.46)
+polygon = PackedVector2Array(-28, -12, 28, -12, 28, 12, -28, 12)
+
+[node name="BossAccessControlButtons" type="Line2D" parent="Stage2LabDecor/BossAccessControlBox"]
+points = PackedVector2Array(-24, 18, -8, 18, 8, 18, 24, 18)
+width = 4.0
+default_color = Color(1, 0.34, 0.28, 0.58)
+
+[node name="Stage2LightLayer" type="Node2D" parent="." index="10" unique_id=949736167]
 z_index = 4
 
-[node name="EntryColdLight" type="PointLight2D" parent="Stage2LightLayer" index="0" unique_id=799823796]
-position = Vector2(489, 354)
-scale = Vector2(0.32, 0.4)
-color = Color(0.72, 0.84, 1, 1)
-energy = 0.55
-texture = ExtResource("14_light_cone")
+[node name="EntryCeilingStrip" type="Node2D" parent="Stage2LightLayer" index="0" unique_id=799823796]
+position = Vector2(490, 324)
+z_index = 5
 
-[node name="DialogueTriggers" type="Node2D" parent="." index="12" unique_id=2136457298]
+[node name="BackPlate" type="Polygon2D" parent="Stage2LightLayer/EntryCeilingStrip"]
+color = Color(0.018, 0.03, 0.042, 0.92)
+polygon = PackedVector2Array(-122, -14, 122, -14, 122, 14, -122, 14)
+
+[node name="TubeGlow" type="Line2D" parent="Stage2LightLayer/EntryCeilingStrip"]
+points = PackedVector2Array(-98, 0, 98, 0)
+width = 18.0
+default_color = Color(0.15, 0.95, 1, 0.34)
+
+[node name="TubeBody" type="Line2D" parent="Stage2LightLayer/EntryCeilingStrip"]
+points = PackedVector2Array(-96, 0, 96, 0)
+width = 10.0
+default_color = Color(0.34, 1, 1, 0.84)
+
+[node name="TubeCore" type="Line2D" parent="Stage2LightLayer/EntryCeilingStrip"]
+points = PackedVector2Array(-90, -2, 90, -2)
+width = 3.0
+default_color = Color(0.9, 1, 1, 0.96)
+
+[node name="EndCapLeft" type="Polygon2D" parent="Stage2LightLayer/EntryCeilingStrip"]
+position = Vector2(-114, 0)
+color = Color(0.045, 0.07, 0.09, 0.98)
+polygon = PackedVector2Array(-10, -18, 10, -16, 10, 16, -10, 18)
+
+[node name="EndCapRight" type="Polygon2D" parent="Stage2LightLayer/EntryCeilingStrip"]
+position = Vector2(114, 0)
+color = Color(0.045, 0.07, 0.09, 0.98)
+polygon = PackedVector2Array(-10, -16, 10, -18, 10, 18, -10, 16)
+
+[node name="FixtureLight" type="PointLight2D" parent="Stage2LightLayer/EntryCeilingStrip"]
+position = Vector2(0, 94)
+scale = Vector2(0.26, 0.34)
+color = Color(0.68, 0.94, 1, 1)
+energy = 0.42
+texture = ExtResource("17_light_cone")
+
+[node name="TunnelMaintenanceStrip" type="Node2D" parent="Stage2LightLayer" index="1" unique_id=1215648822]
+position = Vector2(1396, 316)
+z_index = 5
+
+[node name="BackPlate" type="Polygon2D" parent="Stage2LightLayer/TunnelMaintenanceStrip"]
+color = Color(0.018, 0.03, 0.042, 0.92)
+polygon = PackedVector2Array(-164, -13, 164, -13, 164, 13, -164, 13)
+
+[node name="TubeGlow" type="Line2D" parent="Stage2LightLayer/TunnelMaintenanceStrip"]
+points = PackedVector2Array(-140, 0, 140, 0)
+width = 16.0
+default_color = Color(0.15, 0.95, 1, 0.28)
+
+[node name="TubeBody" type="Line2D" parent="Stage2LightLayer/TunnelMaintenanceStrip"]
+points = PackedVector2Array(-138, 0, 138, 0)
+width = 9.0
+default_color = Color(0.34, 1, 1, 0.72)
+
+[node name="TubeCore" type="Line2D" parent="Stage2LightLayer/TunnelMaintenanceStrip"]
+points = PackedVector2Array(-132, -2, 132, -2)
+width = 3.0
+default_color = Color(0.9, 1, 1, 0.88)
+
+[node name="EndCapLeft" type="Polygon2D" parent="Stage2LightLayer/TunnelMaintenanceStrip"]
+position = Vector2(-156, 0)
+color = Color(0.045, 0.07, 0.09, 0.98)
+polygon = PackedVector2Array(-9, -16, 9, -14, 9, 14, -9, 16)
+
+[node name="EndCapRight" type="Polygon2D" parent="Stage2LightLayer/TunnelMaintenanceStrip"]
+position = Vector2(156, 0)
+color = Color(0.045, 0.07, 0.09, 0.98)
+polygon = PackedVector2Array(-9, -14, 9, -16, 9, 16, -9, 14)
+
+[node name="FixtureLight" type="PointLight2D" parent="Stage2LightLayer/TunnelMaintenanceStrip"]
+position = Vector2(0, 106)
+scale = Vector2(0.34, 0.38)
+color = Color(0.68, 0.94, 1, 1)
+energy = 0.38
+texture = ExtResource("17_light_cone")
+
+[node name="CrystalContainmentStrip" type="Node2D" parent="Stage2LightLayer" index="2" unique_id=1167529370]
+position = Vector2(2260, 462)
+z_index = 5
+
+[node name="BackPlate" type="Polygon2D" parent="Stage2LightLayer/CrystalContainmentStrip"]
+color = Color(0.04, 0.018, 0.06, 0.94)
+polygon = PackedVector2Array(-146, -14, 146, -14, 146, 14, -146, 14)
+
+[node name="TubeGlow" type="Line2D" parent="Stage2LightLayer/CrystalContainmentStrip"]
+points = PackedVector2Array(-122, 0, 122, 0)
+width = 18.0
+default_color = Color(0.78, 0.32, 1, 0.36)
+
+[node name="TubeBody" type="Line2D" parent="Stage2LightLayer/CrystalContainmentStrip"]
+points = PackedVector2Array(-120, 0, 120, 0)
+width = 10.0
+default_color = Color(0.82, 0.36, 1, 0.82)
+
+[node name="TubeCore" type="Line2D" parent="Stage2LightLayer/CrystalContainmentStrip"]
+points = PackedVector2Array(-114, -2, 114, -2)
+width = 3.0
+default_color = Color(1, 0.82, 1, 0.94)
+
+[node name="EndCapLeft" type="Polygon2D" parent="Stage2LightLayer/CrystalContainmentStrip"]
+position = Vector2(-138, 0)
+color = Color(0.09, 0.04, 0.12, 0.98)
+polygon = PackedVector2Array(-10, -18, 10, -16, 10, 16, -10, 18)
+
+[node name="EndCapRight" type="Polygon2D" parent="Stage2LightLayer/CrystalContainmentStrip"]
+position = Vector2(138, 0)
+color = Color(0.09, 0.04, 0.12, 0.98)
+polygon = PackedVector2Array(-10, -16, 10, -18, 10, 18, -10, 16)
+
+[node name="FixtureLight" type="PointLight2D" parent="Stage2LightLayer/CrystalContainmentStrip"]
+position = Vector2(0, 78)
+scale = Vector2(0.28, 0.3)
+color = Color(0.82, 0.46, 1, 1)
+energy = 0.44
+texture = ExtResource("17_light_cone")
+
+[node name="BossWarningStrip" type="Node2D" parent="Stage2LightLayer" index="3" unique_id=1039113479]
+position = Vector2(3450, 330)
+z_index = 5
+
+[node name="BackPlate" type="Polygon2D" parent="Stage2LightLayer/BossWarningStrip"]
+color = Color(0.04, 0.018, 0.018, 0.94)
+polygon = PackedVector2Array(-136, -14, 136, -14, 136, 14, -136, 14)
+
+[node name="TubeGlow" type="Line2D" parent="Stage2LightLayer/BossWarningStrip"]
+points = PackedVector2Array(-112, 0, 112, 0)
+width = 18.0
+default_color = Color(1, 0.2, 0.18, 0.34)
+
+[node name="TubeBody" type="Line2D" parent="Stage2LightLayer/BossWarningStrip"]
+points = PackedVector2Array(-110, 0, 110, 0)
+width = 10.0
+default_color = Color(1, 0.25, 0.22, 0.82)
+
+[node name="TubeCore" type="Line2D" parent="Stage2LightLayer/BossWarningStrip"]
+points = PackedVector2Array(-104, -2, 42, -2, 54, -2, 104, -2)
+width = 3.0
+default_color = Color(1, 0.75, 0.7, 0.92)
+
+[node name="DimSegmentA" type="Line2D" parent="Stage2LightLayer/BossWarningStrip"]
+points = PackedVector2Array(52, 0, 104, 0)
+width = 9.0
+default_color = Color(0.55, 0.62, 0.68, 0.38)
+
+[node name="EndCapLeft" type="Polygon2D" parent="Stage2LightLayer/BossWarningStrip"]
+position = Vector2(-128, 0)
+color = Color(0.12, 0.035, 0.04, 0.98)
+polygon = PackedVector2Array(-10, -18, 10, -16, 10, 16, -10, 18)
+
+[node name="EndCapRight" type="Polygon2D" parent="Stage2LightLayer/BossWarningStrip"]
+position = Vector2(128, 0)
+color = Color(0.12, 0.035, 0.04, 0.98)
+polygon = PackedVector2Array(-10, -16, 10, -18, 10, 18, -10, 16)
+
+[node name="FixtureLight" type="PointLight2D" parent="Stage2LightLayer/BossWarningStrip"]
+position = Vector2(0, 110)
+scale = Vector2(0.32, 0.4)
+color = Color(1, 0.34, 0.3, 1)
+energy = 0.38
+texture = ExtResource("18_side_cone")
+
+[node name="DialogueTriggers" type="Node2D" parent="." index="11" unique_id=2136457298]
 
 [node name="T01_Opening" type="Area2D" parent="DialogueTriggers" index="0" unique_id=1804643531]
 position = Vector2(180, 520)
@@ -643,6 +870,7 @@ collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="DialogueTriggers/T03_TunnelEntrance" index="0" unique_id=447827564]
+position = Vector2(-94, -7)
 shape = SubResource("RectangleShape2D_stage2_dialogue_tunnel")
 
 [node name="T04_CrystalFirst" type="Area2D" parent="DialogueTriggers" index="2" unique_id=1780001121]
@@ -654,7 +882,7 @@ collision_mask = 2
 position = Vector2(77, 0)
 shape = SubResource("RectangleShape2D_stage2_dialogue_crystal")
 
-[node name="SafeSpawn" type="Marker2D" parent="DialogueTriggers/T04_CrystalFirst" index="1"]
+[node name="SafeSpawn" type="Marker2D" parent="DialogueTriggers/T04_CrystalFirst" index="1" unique_id=2029528735]
 position = Vector2(0, 112)
 
 [node name="T07_BossEntrance" type="Area2D" parent="DialogueTriggers" index="3" unique_id=336792104]
@@ -665,7 +893,7 @@ collision_mask = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="DialogueTriggers/T07_BossEntrance" index="0" unique_id=1166916392]
 shape = SubResource("RectangleShape2D_stage2_dialogue_boss_entrance")
 
-[node name="Phase3HorizontalChaseRoute" type="Node2D" parent="." index="13" unique_id=177018062]
+[node name="Phase3HorizontalChaseRoute" type="Node2D" parent="." index="12" unique_id=177018062]
 
 [node name="HorizontalChaseStart" type="Marker2D" parent="Phase3HorizontalChaseRoute" index="0" unique_id=1646938689]
 position = Vector2(164, -648)
@@ -687,3 +915,424 @@ collision_mask = 2
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Phase3HorizontalChaseRoute/EndArea" index="0" unique_id=778681977]
 position = Vector2(522.5, -114)
 shape = SubResource("RectangleShape2D_kw455")
+
+[node name="ForegroundLayer" type="Node2D" parent="." index="13" unique_id=889623156]
+z_index = 18
+
+[node name="PipeCeilingSilhouette" type="Polygon2D" parent="ForegroundLayer" index="0" unique_id=807604212]
+position = Vector2(1500, 260)
+color = Color(0.008, 0.014, 0.025, 0.14)
+polygon = PackedVector2Array(-600, -18, 600, -18, 600, 18, -600, 18)
+
+[node name="CrystalRoomFrontRail" type="Line2D" parent="ForegroundLayer" index="1" unique_id=1433655096]
+points = PackedVector2Array(1990, 625, 2550, 625)
+default_color = Color(0.01, 0.018, 0.03, 0.18)
+
+[node name="LD_EntryObservationFrame" type="Node2D" parent="Stage2LabDecor"]
+position = Vector2(500, 452)
+
+[node name="LD_FrameTrace" type="Line2D" parent="Stage2LabDecor/LD_EntryObservationFrame"]
+points = PackedVector2Array(-168, -70, 168, -70, 168, 70, -168, 70, -168, -70)
+width = 4.0
+default_color = Color(0.18, 0.78, 0.92, 0.34)
+
+[node name="LD_EntryBayLabel" type="Label" parent="Stage2LabDecor/LD_EntryObservationFrame"]
+modulate = Color(0.52, 0.9, 1, 0.6)
+scale = Vector2(0.72, 0.72)
+layout_mode = 0
+offset_left = -126.0
+offset_top = -98.0
+offset_right = 80.0
+offset_bottom = -78.0
+text = "EYE TEST BAY"
+
+[node name="LD_TunnelPipeShadow" type="Line2D" parent="Stage2LabDecor"]
+points = PackedVector2Array(1020, 364, 1190, 350, 1410, 350, 1620, 366)
+width = 13.0
+default_color = Color(0.008, 0.014, 0.02, 0.76)
+
+[node name="LD_TunnelPipeRim" type="Line2D" parent="Stage2LabDecor"]
+points = PackedVector2Array(1020, 358, 1190, 344, 1410, 344, 1620, 360)
+width = 4.0
+default_color = Color(0.18, 0.42, 0.48, 0.42)
+
+[node name="LD_TunnelPipeClamp1" type="Polygon2D" parent="Stage2LabDecor"]
+position = Vector2(1114, 352)
+color = Color(0.02, 0.034, 0.044, 0.92)
+polygon = PackedVector2Array(-8, -18, 8, -18, 8, 18, -8, 18)
+
+[node name="LD_TunnelPipeClamp2" type="Polygon2D" parent="Stage2LabDecor"]
+position = Vector2(1298, 352)
+color = Color(0.02, 0.034, 0.044, 0.92)
+polygon = PackedVector2Array(-8, -18, 8, -18, 8, 18, -8, 18)
+
+[node name="LD_TunnelPipeClamp3" type="Polygon2D" parent="Stage2LabDecor"]
+position = Vector2(1482, 352)
+color = Color(0.02, 0.034, 0.044, 0.92)
+polygon = PackedVector2Array(-8, -18, 8, -18, 8, 18, -8, 18)
+
+[node name="LD_CrystalContainmentRibs" type="Node2D" parent="Stage2LabDecor"]
+position = Vector2(2260, 506)
+
+[node name="LD_RibFrame" type="Line2D" parent="Stage2LabDecor/LD_CrystalContainmentRibs"]
+points = PackedVector2Array(-188, -82, 188, -82, 188, 82, -188, 82, -188, -82)
+width = 4.0
+default_color = Color(0.78, 0.28, 1, 0.34)
+
+[node name="LD_RibScanA" type="Line2D" parent="Stage2LabDecor/LD_CrystalContainmentRibs"]
+points = PackedVector2Array(-154, -58, 154, 58)
+width = 3.0
+default_color = Color(0.9, 0.38, 1, 0.20)
+
+[node name="LD_RibScanB" type="Line2D" parent="Stage2LabDecor/LD_CrystalContainmentRibs"]
+points = PackedVector2Array(-154, 58, 154, -58)
+width = 3.0
+default_color = Color(0.9, 0.38, 1, 0.16)
+
+[node name="LD_PartialOnlyPlate" type="Label" parent="Stage2LabDecor/LD_CrystalContainmentRibs"]
+modulate = Color(0.94, 0.56, 1, 0.62)
+scale = Vector2(0.68, 0.68)
+layout_mode = 0
+offset_left = -78.0
+offset_top = 90.0
+offset_right = 116.0
+offset_bottom = 110.0
+text = "PARTIAL FIELD"
+
+[node name="LD_BossBulkheadFrame" type="Node2D" parent="Stage2LabDecor"]
+position = Vector2(3370, 542)
+
+[node name="LD_BulkheadTrace" type="Line2D" parent="Stage2LabDecor/LD_BossBulkheadFrame"]
+points = PackedVector2Array(-244, -118, 244, -118, 244, 118, -244, 118, -244, -118)
+width = 5.0
+default_color = Color(0.95, 0.18, 0.12, 0.34)
+
+[node name="LD_BossAccessLabel" type="Label" parent="Stage2LabDecor/LD_BossBulkheadFrame"]
+modulate = Color(1, 0.48, 0.4, 0.68)
+scale = Vector2(0.74, 0.74)
+layout_mode = 0
+offset_left = -80.0
+offset_top = -146.0
+offset_right = 98.0
+offset_bottom = -126.0
+text = "BOSS ACCESS"
+
+[node name="LD_BeamWash" type="Polygon2D" parent="Stage2LightLayer/EntryCeilingStrip"]
+z_index = -3
+color = Color(0.16, 0.84, 1, 0.085)
+polygon = PackedVector2Array(-132, 17, 132, 17, 212, 150, -212, 150)
+
+[node name="LD_MountShadow" type="Polygon2D" parent="Stage2LightLayer/EntryCeilingStrip"]
+position = Vector2(0, 4)
+z_index = -2
+color = Color(0.002, 0.006, 0.01, 0.42)
+polygon = PackedVector2Array(-164, -22, 164, -22, 168, 22, -168, 22)
+
+[node name="LD_HousingBevel" type="Polygon2D" parent="Stage2LightLayer/EntryCeilingStrip"]
+z_index = -1
+color = Color(0.025, 0.052, 0.068, 0.96)
+polygon = PackedVector2Array(-160, -22, 160, -22, 170, -12, 170, 12, 160, 22, -160, 22, -170, 12, -170, -12)
+
+[node name="LD_FrameTopEdge" type="Line2D" parent="Stage2LightLayer/EntryCeilingStrip"]
+z_index = 2
+points = PackedVector2Array(-154, -19, 154, -19)
+width = 3.0
+default_color = Color(0.48, 0.66, 0.74, 0.46)
+
+[node name="LD_FrameBottomEdge" type="Line2D" parent="Stage2LightLayer/EntryCeilingStrip"]
+z_index = 2
+points = PackedVector2Array(-154, 19, 154, 19)
+width = 3.0
+default_color = Color(0.006, 0.012, 0.018, 0.82)
+
+[node name="LD_GlassReflection" type="Line2D" parent="Stage2LightLayer/EntryCeilingStrip"]
+z_index = 4
+points = PackedVector2Array(-124, -5, 100, -5, -108, -2, 124, -2)
+width = 2.0
+default_color = Color(1, 1, 1, 0.42)
+
+[node name="LD_LeftConduit" type="Line2D" parent="Stage2LightLayer/EntryCeilingStrip"]
+z_index = -1
+points = PackedVector2Array(-174, 0, -204, -16, -226, -16)
+width = 4.0
+default_color = Color(0.18, 0.92, 1, 0.30)
+
+[node name="LD_RightConduit" type="Line2D" parent="Stage2LightLayer/EntryCeilingStrip"]
+z_index = -1
+points = PackedVector2Array(174, 0, 204, -16, 226, -16)
+width = 4.0
+default_color = Color(0.18, 0.92, 1, 0.30)
+
+[node name="LD_BoltTop1" type="Polygon2D" parent="Stage2LightLayer/EntryCeilingStrip"]
+position = Vector2(-152, -11)
+z_index = 4
+color = Color(0.68, 0.78, 0.82, 0.72)
+polygon = PackedVector2Array(-3, -3, 3, -3, 3, 3, -3, 3)
+
+[node name="LD_BoltTop2" type="Polygon2D" parent="Stage2LightLayer/EntryCeilingStrip"]
+position = Vector2(152, -11)
+z_index = 4
+color = Color(0.68, 0.78, 0.82, 0.72)
+polygon = PackedVector2Array(-3, -3, 3, -3, 3, 3, -3, 3)
+
+[node name="LD_BoltBottom1" type="Polygon2D" parent="Stage2LightLayer/EntryCeilingStrip"]
+position = Vector2(-152, 11)
+z_index = 4
+color = Color(0.02, 0.035, 0.045, 0.9)
+polygon = PackedVector2Array(-3, -3, 3, -3, 3, 3, -3, 3)
+
+[node name="LD_BoltBottom2" type="Polygon2D" parent="Stage2LightLayer/EntryCeilingStrip"]
+position = Vector2(152, 11)
+z_index = 4
+color = Color(0.02, 0.035, 0.045, 0.9)
+polygon = PackedVector2Array(-3, -3, 3, -3, 3, 3, -3, 3)
+
+[node name="LD_FixtureLabel" type="Label" parent="Stage2LightLayer/EntryCeilingStrip"]
+modulate = Color(0.58, 0.82, 0.9, 0.62)
+scale = Vector2(0.72, 0.72)
+layout_mode = 0
+offset_left = -52.0
+offset_top = -38.0
+offset_right = 72.0
+offset_bottom = -20.0
+text = "ENTRY"
+
+[node name="LD_BeamWash" type="Polygon2D" parent="Stage2LightLayer/TunnelMaintenanceStrip"]
+z_index = -3
+color = Color(0.16, 0.84, 1, 0.075)
+polygon = PackedVector2Array(-158, 17, 158, 17, 238, 150, -238, 150)
+
+[node name="LD_MountShadow" type="Polygon2D" parent="Stage2LightLayer/TunnelMaintenanceStrip"]
+position = Vector2(0, 4)
+z_index = -2
+color = Color(0.002, 0.006, 0.01, 0.42)
+polygon = PackedVector2Array(-190, -22, 190, -22, 194, 22, -194, 22)
+
+[node name="LD_HousingBevel" type="Polygon2D" parent="Stage2LightLayer/TunnelMaintenanceStrip"]
+z_index = -1
+color = Color(0.025, 0.052, 0.068, 0.96)
+polygon = PackedVector2Array(-186, -22, 186, -22, 196, -12, 196, 12, 186, 22, -186, 22, -196, 12, -196, -12)
+
+[node name="LD_FrameTopEdge" type="Line2D" parent="Stage2LightLayer/TunnelMaintenanceStrip"]
+z_index = 2
+points = PackedVector2Array(-180, -19, 180, -19)
+width = 3.0
+default_color = Color(0.48, 0.66, 0.74, 0.46)
+
+[node name="LD_FrameBottomEdge" type="Line2D" parent="Stage2LightLayer/TunnelMaintenanceStrip"]
+z_index = 2
+points = PackedVector2Array(-180, 19, 180, 19)
+width = 3.0
+default_color = Color(0.006, 0.012, 0.018, 0.82)
+
+[node name="LD_GlassReflection" type="Line2D" parent="Stage2LightLayer/TunnelMaintenanceStrip"]
+z_index = 4
+points = PackedVector2Array(-150, -5, 126, -5, -134, -2, 150, -2)
+width = 2.0
+default_color = Color(1, 1, 1, 0.42)
+
+[node name="LD_LeftConduit" type="Line2D" parent="Stage2LightLayer/TunnelMaintenanceStrip"]
+z_index = -1
+points = PackedVector2Array(-200, 0, -230, -16, -252, -16)
+width = 4.0
+default_color = Color(0.18, 0.92, 1, 0.28)
+
+[node name="LD_RightConduit" type="Line2D" parent="Stage2LightLayer/TunnelMaintenanceStrip"]
+z_index = -1
+points = PackedVector2Array(200, 0, 230, -16, 252, -16)
+width = 4.0
+default_color = Color(0.18, 0.92, 1, 0.28)
+
+[node name="LD_BoltTop1" type="Polygon2D" parent="Stage2LightLayer/TunnelMaintenanceStrip"]
+position = Vector2(-178, -11)
+z_index = 4
+color = Color(0.68, 0.78, 0.82, 0.72)
+polygon = PackedVector2Array(-3, -3, 3, -3, 3, 3, -3, 3)
+
+[node name="LD_BoltTop2" type="Polygon2D" parent="Stage2LightLayer/TunnelMaintenanceStrip"]
+position = Vector2(178, -11)
+z_index = 4
+color = Color(0.68, 0.78, 0.82, 0.72)
+polygon = PackedVector2Array(-3, -3, 3, -3, 3, 3, -3, 3)
+
+[node name="LD_BoltBottom1" type="Polygon2D" parent="Stage2LightLayer/TunnelMaintenanceStrip"]
+position = Vector2(-178, 11)
+z_index = 4
+color = Color(0.02, 0.035, 0.045, 0.9)
+polygon = PackedVector2Array(-3, -3, 3, -3, 3, 3, -3, 3)
+
+[node name="LD_BoltBottom2" type="Polygon2D" parent="Stage2LightLayer/TunnelMaintenanceStrip"]
+position = Vector2(178, 11)
+z_index = 4
+color = Color(0.02, 0.035, 0.045, 0.9)
+polygon = PackedVector2Array(-3, -3, 3, -3, 3, 3, -3, 3)
+
+[node name="LD_FixtureLabel" type="Label" parent="Stage2LightLayer/TunnelMaintenanceStrip"]
+modulate = Color(0.58, 0.82, 0.9, 0.62)
+scale = Vector2(0.72, 0.72)
+layout_mode = 0
+offset_left = -52.0
+offset_top = -38.0
+offset_right = 72.0
+offset_bottom = -20.0
+text = "EYE"
+
+[node name="LD_BeamWash" type="Polygon2D" parent="Stage2LightLayer/CrystalContainmentStrip"]
+z_index = -3
+color = Color(0.82, 0.28, 1, 0.095)
+polygon = PackedVector2Array(-140, 17, 140, 17, 220, 150, -220, 150)
+
+[node name="LD_MountShadow" type="Polygon2D" parent="Stage2LightLayer/CrystalContainmentStrip"]
+position = Vector2(0, 4)
+z_index = -2
+color = Color(0.002, 0.006, 0.01, 0.42)
+polygon = PackedVector2Array(-172, -22, 172, -22, 176, 22, -176, 22)
+
+[node name="LD_HousingBevel" type="Polygon2D" parent="Stage2LightLayer/CrystalContainmentStrip"]
+z_index = -1
+color = Color(0.062, 0.03, 0.078, 0.96)
+polygon = PackedVector2Array(-168, -22, 168, -22, 178, -12, 178, 12, 168, 22, -168, 22, -178, 12, -178, -12)
+
+[node name="LD_FrameTopEdge" type="Line2D" parent="Stage2LightLayer/CrystalContainmentStrip"]
+z_index = 2
+points = PackedVector2Array(-162, -19, 162, -19)
+width = 3.0
+default_color = Color(0.48, 0.66, 0.74, 0.46)
+
+[node name="LD_FrameBottomEdge" type="Line2D" parent="Stage2LightLayer/CrystalContainmentStrip"]
+z_index = 2
+points = PackedVector2Array(-162, 19, 162, 19)
+width = 3.0
+default_color = Color(0.006, 0.012, 0.018, 0.82)
+
+[node name="LD_GlassReflection" type="Line2D" parent="Stage2LightLayer/CrystalContainmentStrip"]
+z_index = 4
+points = PackedVector2Array(-132, -5, 108, -5, -116, -2, 132, -2)
+width = 2.0
+default_color = Color(1, 1, 1, 0.42)
+
+[node name="LD_LeftConduit" type="Line2D" parent="Stage2LightLayer/CrystalContainmentStrip"]
+z_index = -1
+points = PackedVector2Array(-182, 0, -212, -16, -234, -16)
+width = 4.0
+default_color = Color(0.85, 0.32, 1, 0.32)
+
+[node name="LD_RightConduit" type="Line2D" parent="Stage2LightLayer/CrystalContainmentStrip"]
+z_index = -1
+points = PackedVector2Array(182, 0, 212, -16, 234, -16)
+width = 4.0
+default_color = Color(0.85, 0.32, 1, 0.32)
+
+[node name="LD_BoltTop1" type="Polygon2D" parent="Stage2LightLayer/CrystalContainmentStrip"]
+position = Vector2(-160, -11)
+z_index = 4
+color = Color(0.68, 0.78, 0.82, 0.72)
+polygon = PackedVector2Array(-3, -3, 3, -3, 3, 3, -3, 3)
+
+[node name="LD_BoltTop2" type="Polygon2D" parent="Stage2LightLayer/CrystalContainmentStrip"]
+position = Vector2(160, -11)
+z_index = 4
+color = Color(0.68, 0.78, 0.82, 0.72)
+polygon = PackedVector2Array(-3, -3, 3, -3, 3, 3, -3, 3)
+
+[node name="LD_BoltBottom1" type="Polygon2D" parent="Stage2LightLayer/CrystalContainmentStrip"]
+position = Vector2(-160, 11)
+z_index = 4
+color = Color(0.02, 0.035, 0.045, 0.9)
+polygon = PackedVector2Array(-3, -3, 3, -3, 3, 3, -3, 3)
+
+[node name="LD_BoltBottom2" type="Polygon2D" parent="Stage2LightLayer/CrystalContainmentStrip"]
+position = Vector2(160, 11)
+z_index = 4
+color = Color(0.02, 0.035, 0.045, 0.9)
+polygon = PackedVector2Array(-3, -3, 3, -3, 3, 3, -3, 3)
+
+[node name="LD_FixtureLabel" type="Label" parent="Stage2LightLayer/CrystalContainmentStrip"]
+modulate = Color(0.58, 0.82, 0.9, 0.62)
+scale = Vector2(0.72, 0.72)
+layout_mode = 0
+offset_left = -52.0
+offset_top = -38.0
+offset_right = 72.0
+offset_bottom = -20.0
+text = "PARTIAL"
+
+[node name="LD_BeamWash" type="Polygon2D" parent="Stage2LightLayer/BossWarningStrip"]
+z_index = -3
+color = Color(1, 0.18, 0.12, 0.09)
+polygon = PackedVector2Array(-118, 17, 118, 17, 198, 150, -198, 150)
+
+[node name="LD_MountShadow" type="Polygon2D" parent="Stage2LightLayer/BossWarningStrip"]
+position = Vector2(0, 4)
+z_index = -2
+color = Color(0.002, 0.006, 0.01, 0.42)
+polygon = PackedVector2Array(-150, -22, 150, -22, 154, 22, -154, 22)
+
+[node name="LD_HousingBevel" type="Polygon2D" parent="Stage2LightLayer/BossWarningStrip"]
+z_index = -1
+color = Color(0.085, 0.032, 0.032, 0.98)
+polygon = PackedVector2Array(-146, -22, 146, -22, 156, -12, 156, 12, 146, 22, -146, 22, -156, 12, -156, -12)
+
+[node name="LD_FrameTopEdge" type="Line2D" parent="Stage2LightLayer/BossWarningStrip"]
+z_index = 2
+points = PackedVector2Array(-140, -19, 140, -19)
+width = 3.0
+default_color = Color(0.48, 0.66, 0.74, 0.46)
+
+[node name="LD_FrameBottomEdge" type="Line2D" parent="Stage2LightLayer/BossWarningStrip"]
+z_index = 2
+points = PackedVector2Array(-140, 19, 140, 19)
+width = 3.0
+default_color = Color(0.006, 0.012, 0.018, 0.82)
+
+[node name="LD_GlassReflection" type="Line2D" parent="Stage2LightLayer/BossWarningStrip"]
+z_index = 4
+points = PackedVector2Array(-110, -5, 86, -5, -94, -2, 110, -2)
+width = 2.0
+default_color = Color(1, 1, 1, 0.42)
+
+[node name="LD_LeftConduit" type="Line2D" parent="Stage2LightLayer/BossWarningStrip"]
+z_index = -1
+points = PackedVector2Array(-160, 0, -190, -16, -212, -16)
+width = 4.0
+default_color = Color(1, 0.18, 0.14, 0.34)
+
+[node name="LD_RightConduit" type="Line2D" parent="Stage2LightLayer/BossWarningStrip"]
+z_index = -1
+points = PackedVector2Array(160, 0, 190, -16, 212, -16)
+width = 4.0
+default_color = Color(1, 0.18, 0.14, 0.34)
+
+[node name="LD_BoltTop1" type="Polygon2D" parent="Stage2LightLayer/BossWarningStrip"]
+position = Vector2(-138, -11)
+z_index = 4
+color = Color(0.68, 0.78, 0.82, 0.72)
+polygon = PackedVector2Array(-3, -3, 3, -3, 3, 3, -3, 3)
+
+[node name="LD_BoltTop2" type="Polygon2D" parent="Stage2LightLayer/BossWarningStrip"]
+position = Vector2(138, -11)
+z_index = 4
+color = Color(0.68, 0.78, 0.82, 0.72)
+polygon = PackedVector2Array(-3, -3, 3, -3, 3, 3, -3, 3)
+
+[node name="LD_BoltBottom1" type="Polygon2D" parent="Stage2LightLayer/BossWarningStrip"]
+position = Vector2(-138, 11)
+z_index = 4
+color = Color(0.02, 0.035, 0.045, 0.9)
+polygon = PackedVector2Array(-3, -3, 3, -3, 3, 3, -3, 3)
+
+[node name="LD_BoltBottom2" type="Polygon2D" parent="Stage2LightLayer/BossWarningStrip"]
+position = Vector2(138, 11)
+z_index = 4
+color = Color(0.02, 0.035, 0.045, 0.9)
+polygon = PackedVector2Array(-3, -3, 3, -3, 3, 3, -3, 3)
+
+[node name="LD_FixtureLabel" type="Label" parent="Stage2LightLayer/BossWarningStrip"]
+modulate = Color(0.58, 0.82, 0.9, 0.62)
+scale = Vector2(0.72, 0.72)
+layout_mode = 0
+offset_left = -52.0
+offset_top = -38.0
+offset_right = 72.0
+offset_bottom = -20.0
+text = "LOCK"

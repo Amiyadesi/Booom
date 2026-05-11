@@ -45,7 +45,7 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(stage2_source.contains("CheckpointAfterEyeSpikes"), failures, "Stage2 should include the first checkpoint after eye/spike play.")
 	_expect(stage2_source.contains("CheckpointAfterLaserTunnel"), failures, "Stage2 should include a checkpoint after the laser tunnel dialogue can safely trigger.")
 	_expect(stage2_source.contains("CheckpointAfterCrystalPuzzle"), failures, "Stage2 should include the second checkpoint after crystal puzzle.")
-	_expect(stage2_source.contains("PolygonCrystal01") and stage2_source.contains("PolygonCrystal02"), failures, "Stage2 should include two authored polygon crystals.")
+	_expect(stage2_source.contains("PolygonCrystalB") and not stage2_source.contains("PolygonCrystal02"), failures, "Stage2 crystal puzzle should keep one authored crystal on the required B teleport point.")
 	_expect(not stage2_source.contains("FloatingPlatforms"), failures, "Stage2 should no longer use static floating platform terrain.")
 	_expect(stage2_source.contains("CanvasModulate"), failures, "Stage2 should include authored lighting modulation.")
 	_expect(stage2_source.contains("TileLayer") and stage2_source.contains("BgLayer") and stage2_source.contains("BgLayer2"), failures, "Stage2 should use Stage1-style TileLayer background layers.")
@@ -84,12 +84,15 @@ func _test_stage2_scene_contract(failures: Array[String]) -> void:
 	for checkpoint_name in ["CheckpointAfterEyeSpikes", "CheckpointAfterCrystalPuzzle"]:
 		var block := _node_block(stage_source, '[node name="%s"' % checkpoint_name)
 		_expect(not block.is_empty() and block.contains('safe_spawn_path = NodePath("SafeSpawn")'), failures, "Mechanism/%s should save its SafeSpawn marker instead of the player's live overlap position." % checkpoint_name)
-		_expect(stage_source.contains('[node name="SafeSpawn" type="Marker2D" parent="Mechanism/%s"]' % checkpoint_name), failures, "Mechanism/%s should have an authored SafeSpawn marker so respawn never uses a spike/fall overlap point." % checkpoint_name)
+		_expect(stage_source.contains('[node name="SafeSpawn" type="Marker2D" parent="Mechanism/%s"' % checkpoint_name), failures, "Mechanism/%s should have an authored SafeSpawn marker so respawn never uses a spike/fall overlap point." % checkpoint_name)
 	var laser_block := _node_block(stage_source, '[node name="CheckpointAfterLaserTunnel"')
 	_expect(stage_source.contains('[node name="SafeSpawn" type="Marker2D" parent="DialogueTriggers/T04_CrystalFirst"'), failures, "DialogueTriggers/T04_CrystalFirst should have the fixed post-tunnel SafeSpawn marker.")
 	_expect(laser_block.contains('safe_spawn_path = NodePath("../../DialogueTriggers/T04_CrystalFirst/SafeSpawn")'), failures, "CheckpointAfterLaserTunnel should resolve to the T04_CrystalFirst SafeSpawn marker.")
-	_expect(stage_source.contains('[node name="PolygonCrystal01"'), failures, "Stage2 should have Mechanism/PolygonCrystal01.")
-	_expect(stage_source.contains('[node name="PolygonCrystal02"'), failures, "Stage2 should have Mechanism/PolygonCrystal02.")
+	_expect(stage_source.contains('[node name="PolygonCrystalB"'), failures, "Stage2 should have a single Mechanism/PolygonCrystalB.")
+	_expect(not stage_source.contains('[node name="PolygonCrystal01"') and not stage_source.contains('[node name="PolygonCrystal02"'), failures, "Stage2 should remove the old two-crystal wall placement.")
+	for point_name in ["CrystalPointA_SafeLeft", "CrystalPointB_BlockedByCrystal", "CrystalPointC_SafeRight"]:
+		_expect(stage_source.contains('[node name="%s"' % point_name), failures, "Stage2 crystal puzzle should include teleport point: %s." % point_name)
+	_expect(stage_source.contains('[node name="PolygonCrystalB"') and stage_source.contains('[node name="CrystalPointB_BlockedByCrystal"') and stage_source.contains("position = Vector2(2260, 500)"), failures, "Stage2 B crystal should be co-located with the B teleport point.")
 	_expect(not stage_source.contains("FloatingPlatforms"), failures, "Stage2 should not have static floating-platform terrain.")
 	_expect(stage_source.contains('[node name="CanvasModulate"'), failures, "Stage2 should have a CanvasModulate.")
 	_expect(stage_source.contains('[node name="TileMapLayer"'), failures, "Stage2 should have substantial TileMap collision terrain.")
@@ -109,9 +112,10 @@ func _test_boss_arena_scene_contract(failures: Array[String]) -> void:
 	_expect(arena_source.contains("func apply_defeated_state"), failures, "Boss arena should expose apply_defeated_state for saved Stage2 returns.")
 	_expect(arena_source.contains("clear_phase3_chase_minions"), failures, "Boss arena defeat cleanup should explicitly clear Phase3 minions through the boss.")
 	var exit_door := _node_block(arena_scene, '[node name="ExitDoor"')
-	_expect(not exit_door.is_empty(), failures, "Boss arena should include an ExitDoor.")
-	_expect(exit_door.contains("target_stage_id = 3"), failures, "Boss arena exit should lead to Stage3.")
-	_expect(exit_door.contains('door_id = &"stage2_end"') and exit_door.contains('target_door_id = &"stage3_enter"'), failures, "Boss arena exit should use regular stageN_end -> stageN+1_enter naming.")
+	_expect(exit_door.is_empty(), failures, "Boss arena should not include a duplicate internal ExitDoor; Stage2's authored Door2/stage2_end is the only forward door.")
+	var stage2_scene := _read_text(STAGE2_SCENE)
+	var stage2_end_door := _node_block(stage2_scene, '[node name="Door2"')
+	_expect(stage2_end_door.contains('door_id = &"stage2_end"') and stage2_end_door.contains("target_stage_id = 3") and stage2_end_door.contains('target_door_id = &"stage3_enter"'), failures, "Stage2 authored Door2/stage2_end should be the unique forward door to Stage3.")
 
 
 func _test_regular_door_names(failures: Array[String]) -> void:

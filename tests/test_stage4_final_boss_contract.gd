@@ -2,6 +2,8 @@ extends SceneTree
 
 const FINAL_BOSS_SCRIPT := "res://scripts/csharp/EntityOrgan/FinalBoss/FinalBoss.cs"
 const FINAL_BOSS_SCENE := "res://scenes/EntityOrgan/FinalBoss/final_boss.tscn"
+const POLYGON_PROJECTILE_SCENE := "res://scenes/EntityOrgan/Boss/polygon_boss_projectile_2d.tscn"
+const POLYGON_PROJECTILE_SCRIPT := "res://scenes/EntityOrgan/Boss/polygon_boss_projectile_2d.gd"
 const BOSS_LASER_MATERIAL := "res://scenes/EntityOrgan/Boss/boss_laser_shader.tres"
 const FINAL_BOSS_PHASE_UI := "res://scenes/EntityOrgan/FinalBoss/States/final_boss_phase_ui.gd"
 const FINAL_BOSS_PHASE_WINDOW := "res://scenes/EntityOrgan/FinalBoss/States/final_boss_phase_window.gd"
@@ -39,6 +41,7 @@ func _init() -> void:
 	await _test_stage3_to_stage4_route(failures)
 	await _test_stage4_to_stage5_ending_contract(failures)
 	await _test_stage5_runtime_ending_trigger(failures)
+	await _test_projectile_vfx_parent_contract(failures)
 	await _test_final_boss_runtime_phase_flow(failures)
 	await process_frame
 
@@ -91,6 +94,8 @@ func _test_final_boss_contract(failures: Array[String]) -> void:
 	var scene_source := _read_text(FINAL_BOSS_SCENE)
 	_expect(scene_source.contains("BossLaserBeam"), failures, "FinalBoss scene should contain a BossLaserBeam child.")
 	_expect(scene_source.contains("polygon_boss_projectile_2d.tscn"), failures, "FinalBoss scene should reference the reusable polygon projectile scene.")
+	_expect(scene_source.contains("receiver_path = NodePath(\"..\")"), failures, "FinalBoss Hurtbox should explicitly forward hits to the FinalBoss root receiver.")
+	_expect(scene_source.contains("rect = Rect2(-96") or scene_source.contains("rect = Rect2(-100"), failures, "FinalBoss MainViewportVisibility should cover the boss body instead of using the tiny default rect.")
 	var material_source := _read_text(BOSS_LASER_MATERIAL)
 	_expect(material_source.contains("shader_parameter/thickness = 0.032"), failures, "Boss laser material should keep the authored thin core thickness.")
 
@@ -106,10 +111,11 @@ func _test_stage4_script_and_dialogue_contract(failures: Array[String]) -> void:
 	_expect(source.contains("partial class Stage4"), failures, "Stage4 should be implemented in C#.")
 	_expect(source.contains("StageLevelId = 4"), failures, "Stage4 should store one-shot flags under LevelModule stage 4.")
 	_expect(source.contains("FinalBoss") and source.contains("phase_changed") and source.contains("defeated"), failures, "Stage4 should connect FinalBoss phase and defeat signals.")
+	_expect(source.contains("health_changed") and source.contains("BossHealthBar"), failures, "Stage4 should connect FinalBoss health changes to an authored boss health HUD.")
 	_expect(source.contains("trigger_phase3_camera_detach") and source.contains("restore_phase3_camera_detach"), failures, "Stage4 should own Phase3 camera detach/restore.")
 	_expect(source.contains("SetStage4CameraFollowTarget") and source.contains("CameraZone/PhantomCamera2D"), failures, "Stage4 should bind the authored Stage4 PhantomCamera to the player on enter/restore.")
 	_expect(source.contains("unlock_window_expand") and source.contains("is_window_expand_unlocked"), failures, "Stage4 opening should unlock the player's F window-expand ability before starting FinalBoss.")
-	_expect(source.contains("PlayerModule.custom") or source.contains("window_expand_unlocked"), failures, "Stage4 should use the existing PlayerComponent/PlayerModule window_expand_unlocked persistence path.")
+	_expect(not source.contains("GdAccess.PlayerModule"), failures, "Stage4 should not read PlayerModule.custom directly; PlayerComponent is the window-expand unlock authority.")
 	_expect(source.contains("StartFinalBoss") and source.find("unlock_window_expand") < source.find("StartFinalBoss"), failures, "Stage4 should unlock F before starting the FinalBoss encounter.")
 	_expect(source.contains("OnDialogueFinished") and source.contains("T02WindowExpandUnlock"), failures, "Stage4 should wait for the unlock dialogue before starting Boss when the dialogue is shown.")
 	_expect(source.contains("is_phase2_pressure_active()") and source.contains("counter_phase2_pressure()"), failures, "Stage4 F counter should only spend when FinalBoss has an active Phase2 pressure beat.")
@@ -209,8 +215,39 @@ func _test_stage4_scene_contract(failures: Array[String]) -> void:
 		_expect(not bool(victory_door.get("visible")), failures, "Stage4 VictoryDoor should start hidden until FinalBoss is defeated.")
 		_expect(not bool(victory_door.get("monitoring")), failures, "Stage4 VictoryDoor should start non-monitoring until FinalBoss is defeated.")
 		_expect(victory_door.get("show_door_art") == true, failures, "Stage4 VictoryDoor should keep visible elevator art when revealed.")
+	var boss_health_bar := stage.get_node_or_null("StageUI/BossHealthBar") as ProgressBar
+	_expect(boss_health_bar != null, failures, "Stage4 should author a BossHealthBar HUD for the FinalBoss encounter.")
+	if boss_health_bar != null:
+		_expect(not boss_health_bar.visible, failures, "Stage4 BossHealthBar should start hidden before the encounter.")
 
 	stage.free()
+
+
+func _test_projectile_vfx_parent_contract(failures: Array[String]) -> void:
+	var source := _read_text(POLYGON_PROJECTILE_SCRIPT)
+	_expect(not source.contains("get_tree().current_scene") and not source.contains("reparent(get_tree().current_scene)"), failures, "Projectile pop particles should stay under the gameplay parent instead of reparenting into the root/current scene shell.")
+
+	var packed := load(POLYGON_PROJECTILE_SCENE) as PackedScene
+	_expect(packed != null, failures, "PolygonBoss projectile scene should load for VFX parent runtime.")
+	if packed == null:
+		return
+	var shell := Node2D.new()
+	shell.name = "RootShellForProjectileTest"
+	root.add_child(shell)
+	current_scene = shell
+	var gameplay_parent := Node2D.new()
+	gameplay_parent.name = "GameplayParentForProjectileTest"
+	shell.add_child(gameplay_parent)
+	var projectile := packed.instantiate()
+	gameplay_parent.add_child(projectile)
+	await process_frame
+	var pop_particles := projectile.get_node_or_null("PopParticles")
+	if projectile.has_method("_destroy"):
+		projectile.call("_destroy", true)
+	await process_frame
+	_expect(pop_particles != null and pop_particles.get_parent() == gameplay_parent, failures, "Projectile PopParticles should remain under the same gameplay parent after destruction.")
+	shell.queue_free()
+	current_scene = null
 
 
 func _test_stage3_to_stage4_route(failures: Array[String]) -> void:

@@ -41,7 +41,7 @@ public partial class PlayerComponent : CharacterComponent
 
     [ExportGroup("Offscreen Projection")]
     [Export] public bool show_offscreen_projection = true;
-    [Export] public Vector2 offscreen_projection_size = new(180.0f, 92.0f);
+    [Export] public Vector2 offscreen_projection_size = new(360.0f, 184.0f);
     [Export] public Vector2 offscreen_projection_margin = new(18.0f, 18.0f);
 
     [ExportGroup("Camera Pause Seal")]
@@ -85,6 +85,7 @@ public partial class PlayerComponent : CharacterComponent
     private Sprite2D? _sprite2D;
     private Sprite2D? _dissolveOverlay;
     private Sprite2D? _errorVfx;
+    private PointLight2D? _presenceLight;
     private Area2D? _attackBox;
     private LaserBeam2D? _playerLaser;
     private ColorRect? _observationProgressBar;
@@ -111,6 +112,7 @@ public partial class PlayerComponent : CharacterComponent
         _sprite2D = GetNodeOrNull<Sprite2D>("%Sprite2D");
         _dissolveOverlay = GetNodeOrNull<Sprite2D>("%DissolveOverlay");
         _errorVfx = GetNodeOrNull<Sprite2D>("%ErrorVfx");
+        _presenceLight = GetNodeOrNull<PointLight2D>("%PresenceLight");
         _attackBox = GetNodeOrNull<Area2D>("%AttackBox");
         _playerLaser = GetNodeOrNull<LaserBeam2D>("%PlayerLaserBeam");
         _observationProgressBar = GetNodeOrNull<ColorRect>("CanvasLayer/ProgressBar");
@@ -265,7 +267,10 @@ public partial class PlayerComponent : CharacterComponent
             return;
         }
 
-        SetPlayerLaserActive(false);
+        if (!_laserDemoActive)
+        {
+            SetPlayerLaserActive(false);
+        }
         EndWindowExpand();
         StopMovementAudio();
     }
@@ -728,6 +733,7 @@ public partial class PlayerComponent : CharacterComponent
     private void ApplyObservationFeedback()
     {
         SetObservationBallProgress(_observationValue);
+        UpdatePresenceLight(_observationValue);
         if (_errorVfxMaterial != null)
         {
             var instability = 1.0f - _observationValue;
@@ -793,6 +799,16 @@ public partial class PlayerComponent : CharacterComponent
     private void SetObservationBallProgress(float value)
     {
         _observationBallMaterial?.SetShaderParameter("progress", Mathf.Clamp(value, 0.0f, DefaultObservationValue));
+    }
+
+    private void UpdatePresenceLight(float ratio)
+    {
+        if (_presenceLight == null)
+        {
+            return;
+        }
+
+        _presenceLight.Energy = Mathf.Lerp(0.06f, 0.4f, Mathf.Clamp(ratio, 0.0f, 1.0f));
     }
 
     private void UpdateObservationPulse(float ratio)
@@ -887,6 +903,22 @@ public partial class PlayerComponent : CharacterComponent
         var modulate = _sprite2D.Modulate;
         modulate.A = _defaultSpriteModulate.A * _observationSpriteAlpha * _hitBlinkAlpha;
         _sprite2D.Modulate = modulate;
+    }
+
+    public void flash_white(double attackSeconds = 0.04, double releaseSeconds = 0.16)
+    {
+        if (_sprite2D == null)
+        {
+            return;
+        }
+
+        var flashColor = new Color(1.75f, 1.9f, 2.0f, _sprite2D.Modulate.A);
+        var restoreColor = _defaultSpriteModulate;
+        restoreColor.A = _defaultSpriteModulate.A * _observationSpriteAlpha * _hitBlinkAlpha;
+
+        var tween = CreateTween();
+        tween.TweenProperty(_sprite2D, "modulate", flashColor, attackSeconds);
+        tween.TweenProperty(_sprite2D, "modulate", restoreColor, releaseSeconds);
     }
 
     private void UpdateOffscreenProjection()
@@ -1019,6 +1051,7 @@ public partial class PlayerComponent : CharacterComponent
         var version = ++_laserDemoVersion;
         _laserDemoActive = true;
         var resolvedDirection = direction.IsZeroApprox() ? Vector2.Right : direction.Normalized();
+        FaceLaserDemoDirection(resolvedDirection);
         var durationMs = Mathf.Max(Mathf.RoundToInt(Mathf.Max(seconds, 0.05f) * 1000.0f), 50);
         var endTicks = Time.GetTicksMsec() + (ulong)durationMs;
 
@@ -1028,7 +1061,7 @@ public partial class PlayerComponent : CharacterComponent
             {
                 var source = GlobalPosition + laser_source_offset;
                 _playerLaser.set_source(source, resolvedDirection);
-                SetPlayerLaserActive(true);
+                SetPlayerLaserActive(true, false);
                 await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
             }
         }
@@ -1037,17 +1070,17 @@ public partial class PlayerComponent : CharacterComponent
             if (version == _laserDemoVersion)
             {
                 _laserDemoActive = false;
-                SetPlayerLaserActive(false);
+                SetPlayerLaserActive(false, false);
             }
         }
     }
 
-    private void SetPlayerLaserActive(bool active)
+    private void SetPlayerLaserActive(bool active, bool playEdgeCues = true)
     {
         _playerLaser?.set_active(active);
         if (active)
         {
-            if (!_laserWasActive)
+            if (!_laserWasActive && playEdgeCues)
             {
                 AudioCues.Play(AudioCue.PlayerLaserShot);
             }
@@ -1064,7 +1097,10 @@ public partial class PlayerComponent : CharacterComponent
 
         _laserWasActive = false;
         AudioCues.StopLoop(AudioCues.PlayerLaserLoopKey);
-        AudioCues.Play(AudioCue.PlayerLaserShutdown);
+        if (playEdgeCues)
+        {
+            AudioCues.Play(AudioCue.PlayerLaserShutdown);
+        }
     }
 
     public void unlock_laser()
@@ -1083,6 +1119,18 @@ public partial class PlayerComponent : CharacterComponent
     }
 
     public bool is_laser_unlocked() => can_laser;
+
+    private void FaceLaserDemoDirection(Vector2 direction)
+    {
+        if (Mathf.Abs(direction.X) <= 0.05f)
+        {
+            return;
+        }
+
+        _body_flip_pending = false;
+        heading = direction.X > 0.0f ? Vector2.Right : Vector2.Left;
+        base._update_body_scale();
+    }
 
     public void unlock_window_expand()
     {

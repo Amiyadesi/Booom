@@ -3,6 +3,8 @@ using Godot;
 [GlobalClass]
 public partial class ItemPickup : Area2D
 {
+    [Signal] public delegate void collectedEventHandler(string itemId);
+
     [Export]
     public string item_id = "rusty_knife";
 
@@ -87,6 +89,7 @@ public partial class ItemPickup : Area2D
         }
 
         PersistCollectedFlag();
+        EmitSignal(SignalName.collected, item_id);
         RequestStageDialogue(dialogue_title);
         QueueFree();
     }

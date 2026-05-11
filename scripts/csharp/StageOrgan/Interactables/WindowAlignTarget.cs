@@ -18,9 +18,15 @@ public partial class WindowAlignTarget : Node2D
     [Export] public bool hide_alignment_zone_on_exit = true;
     [Export] public bool use_actual_window_for_alignment_zone = true;
     [Export] public bool latch_when_aligned = false;
+    [Export(PropertyHint.Range, "0.0,2.0,0.05,suffix:s")] public double stable_alignment_seconds = 0.3;
+    [Export] public bool snap_when_stably_aligned = true;
 
     private CanvasItem? _glow;
     private bool _isAligned;
+    private bool _stableAlignedEmitted;
+    private double _stableAlignmentTimer;
+    private bool _hasLastAlignedRect;
+    private Rect2I _lastAlignedRect;
     private bool _hasTestWindowRect;
     private Rect2I _testWindowRect;
 
@@ -45,10 +51,11 @@ public partial class WindowAlignTarget : Node2D
 
     public override void _Process(double delta)
     {
-        update_alignment();
+        update_alignment(delta);
     }
 
     public bool is_aligned() => _isAligned;
+    public bool is_stably_aligned() => _stableAlignedEmitted;
 
     public Rect2I get_target_rect()
     {
@@ -111,7 +118,15 @@ public partial class WindowAlignTarget : Node2D
 
     public bool update_alignment()
     {
-        var nextAligned = latch_when_aligned && _isAligned ? true : evaluate_alignment_for_test(get_current_window_rect());
+        return update_alignment(0.0);
+    }
+
+    public bool update_alignment(double delta)
+    {
+        var currentRect = get_current_window_rect();
+        var nextAligned = latch_when_aligned && _stableAlignedEmitted && _isAligned
+            ? true
+            : evaluate_alignment_for_test(currentRect);
         if (_glow != null)
         {
             _glow.Visible = nextAligned;
@@ -122,14 +137,19 @@ public partial class WindowAlignTarget : Node2D
 
         if (_isAligned == nextAligned)
         {
+            if (_isAligned)
+            {
+                UpdateStableAlignment(currentRect, delta);
+            }
             return _isAligned;
         }
 
         _isAligned = nextAligned;
+        ResetStableAlignment(currentRect);
         EmitSignal(SignalName.alignment_state_changed, _isAligned);
         if (_isAligned)
         {
-            EmitSignal(SignalName.aligned);
+            UpdateStableAlignment(currentRect, delta);
         }
 
         return _isAligned;
@@ -137,12 +157,20 @@ public partial class WindowAlignTarget : Node2D
 
     public bool snap_window_to_target()
     {
+        return SnapWindowToTarget(updateAlignment: true);
+    }
+
+    private bool SnapWindowToTarget(bool updateAlignment)
+    {
         var resolvedTargetRect = get_target_rect();
         var manager = ResolveWindowBoundsManager();
         if (manager != null && alignment_zone_id.IsEmpty)
         {
             manager.capture_base_window(resolvedTargetRect.Position, resolvedTargetRect.Size);
-            update_alignment();
+            if (updateAlignment)
+            {
+                update_alignment();
+            }
             return true;
         }
 
@@ -154,8 +182,50 @@ public partial class WindowAlignTarget : Node2D
 
         window.Position = resolvedTargetRect.Position;
         window.Size = resolvedTargetRect.Size;
-        update_alignment();
+        if (updateAlignment)
+        {
+            update_alignment();
+        }
         return true;
+    }
+
+    private void UpdateStableAlignment(Rect2I currentRect, double delta)
+    {
+        if (!_hasLastAlignedRect || currentRect != _lastAlignedRect)
+        {
+            _lastAlignedRect = currentRect;
+            _hasLastAlignedRect = true;
+            _stableAlignmentTimer = 0.0;
+        }
+        else
+        {
+            _stableAlignmentTimer += Math.Max(delta, 0.0);
+        }
+
+        if (_stableAlignedEmitted)
+        {
+            return;
+        }
+
+        if (_stableAlignmentTimer < stable_alignment_seconds)
+        {
+            return;
+        }
+
+        _stableAlignedEmitted = true;
+        if (snap_when_stably_aligned)
+        {
+            SnapWindowToTarget(updateAlignment: false);
+        }
+        EmitSignal(SignalName.aligned);
+    }
+
+    private void ResetStableAlignment(Rect2I currentRect)
+    {
+        _stableAlignedEmitted = false;
+        _stableAlignmentTimer = 0.0;
+        _hasLastAlignedRect = _isAligned;
+        _lastAlignedRect = currentRect;
     }
 
     private Window? ResolveWindow()

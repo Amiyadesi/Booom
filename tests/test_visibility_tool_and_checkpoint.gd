@@ -26,6 +26,7 @@ func _init() -> void:
 	_test_stage1_first_entry_contract(failures)
 	_test_visual_spike_sprite_visibility_contract(failures)
 	_test_fragile_obstacle_hurtbox_contract(failures)
+	_test_player_visibility_footprint_contract(failures)
 
 	if failures.is_empty():
 		print("VISIBILITY_TOOL_AND_CHECKPOINT_OK")
@@ -61,6 +62,12 @@ func _test_visibility_tool_contract(failures: Array[String]) -> void:
 	_expect(polygon_source.contains("@export var polygon"), failures, "Polygon visibility should expose editable polygon points.")
 	_expect(polygon_source.contains("draw_polyline"), failures, "Polygon visibility should draw its debug polygon in the editor.")
 	_expect((polygon_source + base_source).contains("visibility_state_changed"), failures, "Polygon visibility should emit the same state change signal as MainViewportVisibility2D.")
+
+
+func _test_player_visibility_footprint_contract(failures: Array[String]) -> void:
+	var player_scene := _read_text(PLAYER_SCENE_PATH)
+	_expect(player_scene.contains("rect = Rect2(-11.06, -40.265, 20.885, 40.075)"), failures, "Player MainViewportVisibility2D should keep the authored body observation ellipse; offscreen monitor resizing must not change visibility detection.")
+	_expect(player_scene.contains("shape_mode = 2"), failures, "Player MainViewportVisibility2D should remain an ellipse.")
 
 
 func _test_checkpoint_area_contract(failures: Array[String]) -> void:

@@ -67,6 +67,8 @@ public partial class Game : Node2D
         _modularBalloon = GetNode<Node>("ModularBalloon");
         _windowBoundsManager = GetNode<WindowBoundsManager>("WindowBoundsManager");
         _ctr = GetNode<ColorRect>("%CTR");
+        var tween = CreateTween();
+        tween.TweenProperty(_ctr.Material, "shader_parameter/alpha", 0.0, 0.3);
         _windowVignette = GetNodeOrNull<ColorRect>("%WindowVignette");
         _windowVignetteMaterial = _windowVignette?.Material as ShaderMaterial;
         set_window_vignette_strength(0.3);
@@ -469,7 +471,7 @@ public partial class Game : Node2D
 
         var suppressGlobalReviveDialogue = ShouldSuppressGlobalReviveDialogue();
         is_player_reviving = true;
-        StopAllGameplayLoopsForDeath();
+        StopDeathTransientLoops();
         _player.Set("can_pause", false);
         var playerModule = GdAccess.PlayerModule;
         var deathCount = (playerModule?.Get("death_count").AsInt32() ?? 0) + 1;
@@ -490,9 +492,8 @@ public partial class Game : Node2D
         is_player_reviving = false;
     }
 
-    private void StopAllGameplayLoopsForDeath()
+    private void StopDeathTransientLoops()
     {
-        force_camera_pause(false);
         AudioCues.StopLoop(AudioCues.PlayerLaserLoopKey);
     }
 

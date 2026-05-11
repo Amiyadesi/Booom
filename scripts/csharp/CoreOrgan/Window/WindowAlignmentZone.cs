@@ -7,6 +7,10 @@ public partial class WindowAlignmentZone : Control
     [Export] public Color fill_color = new(0.2f, 0.95f, 0.78f, 0.12f);
     [Export] public Color border_color = new(0.2f, 0.95f, 0.78f, 0.62f);
     [Export] public float border_width = 3.0f;
+    [Export(PropertyHint.Range, "4,96,1,suffix:px")] public float corner_length = 34.0f;
+    [Export(PropertyHint.Range, "1,12,0.5,suffix:px")] public float corner_thickness = 3.0f;
+    [Export(PropertyHint.Range, "4,48,1,suffix:px")] public float scanline_spacing = 12.0f;
+    [Export(PropertyHint.Range, "0,1,0.01")] public float scanline_alpha = 0.18f;
 
     private Rect2I _screenRect;
 
@@ -19,7 +23,9 @@ public partial class WindowAlignmentZone : Control
     {
         var localRect = new Rect2(Vector2.Zero, Size);
         DrawRect(localRect, fill_color, true);
-        DrawRect(localRect, border_color, false, border_width);
+        DrawRect(localRect, new Color(border_color.R, border_color.G, border_color.B, border_color.A * 0.35f), false, border_width);
+        DrawSurveillanceCorners(localRect);
+        DrawScanlines(localRect);
     }
 
     public void configure(Rect2I screenRect, Dictionary? options = null)
@@ -41,10 +47,48 @@ public partial class WindowAlignmentZone : Control
             {
                 border_width = Mathf.Max(1.0f, (float)widthVariant.AsDouble());
             }
+            if (options.TryGetValue("corner_length", out var cornerVariant))
+            {
+                corner_length = Mathf.Max(4.0f, (float)cornerVariant.AsDouble());
+            }
+            if (options.TryGetValue("scanline_spacing", out var scanVariant))
+            {
+                scanline_spacing = Mathf.Max(4.0f, (float)scanVariant.AsDouble());
+            }
         }
 
         QueueRedraw();
     }
 
     public Rect2I get_screen_rect() => _screenRect;
+
+    private void DrawSurveillanceCorners(Rect2 rect)
+    {
+        var x0 = rect.Position.X;
+        var y0 = rect.Position.Y;
+        var x1 = rect.End.X;
+        var y1 = rect.End.Y;
+        var length = Mathf.Min(corner_length, Mathf.Min(rect.Size.X, rect.Size.Y) * 0.36f);
+        var color = border_color;
+        var width = Mathf.Max(corner_thickness, border_width);
+
+        DrawLine(new Vector2(x0, y0), new Vector2(x0 + length, y0), color, width);
+        DrawLine(new Vector2(x0, y0), new Vector2(x0, y0 + length), color, width);
+        DrawLine(new Vector2(x1, y0), new Vector2(x1 - length, y0), color, width);
+        DrawLine(new Vector2(x1, y0), new Vector2(x1, y0 + length), color, width);
+        DrawLine(new Vector2(x0, y1), new Vector2(x0 + length, y1), color, width);
+        DrawLine(new Vector2(x0, y1), new Vector2(x0, y1 - length), color, width);
+        DrawLine(new Vector2(x1, y1), new Vector2(x1 - length, y1), color, width);
+        DrawLine(new Vector2(x1, y1), new Vector2(x1, y1 - length), color, width);
+    }
+
+    private void DrawScanlines(Rect2 rect)
+    {
+        var spacing = Mathf.Max(scanline_spacing, 4.0f);
+        var scanColor = new Color(border_color.R, border_color.G, border_color.B, scanline_alpha);
+        for (var y = rect.Position.Y + spacing; y < rect.End.Y; y += spacing)
+        {
+            DrawLine(new Vector2(rect.Position.X + 3.0f, y), new Vector2(rect.End.X - 3.0f, y), scanColor, 1.0f);
+        }
+    }
 }

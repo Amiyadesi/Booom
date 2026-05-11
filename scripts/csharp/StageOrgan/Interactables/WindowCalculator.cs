@@ -15,7 +15,6 @@ public partial class WindowCalculator : Node
     [Export(PropertyHint.Range, "0,30,0.1,suffix:s")] public double preview_restore_after_seconds = 5.0;
     [Export] public StringName success_effect_id = new("stage3_calculator_window_growth");
     [Export] public Dictionary success_edges = new();
-    [Export] public bool commit_requires_alignment = true;
 
     private readonly Array<StringName> _pressedButtons = new();
     private Dictionary _currentEdges = NewEdges();
@@ -56,11 +55,11 @@ public partial class WindowCalculator : Node
 
     public Dictionary get_current_edges() => _currentEdges.Duplicate();
 
-    public Array<StringName> get_pressed_buttons() => new(_pressedButtons);
+    public bool has_uncommitted_preview() => _isApplied && !_isCommitted;
 
     public void press_button(StringName buttonId)
     {
-        if (buttonId.IsEmpty)
+        if (buttonId.IsEmpty || _isApplied || _isCommitted)
         {
             return;
         }
@@ -70,10 +69,24 @@ public partial class WindowCalculator : Node
         _pendingTimer = 0.0;
         _isCalculating = true;
         SetProcess(true);
+        if (IsInsideTree() && required_combination.Count > 0 && _pressedButtons.Count >= required_combination.Count)
+        {
+            submit_combination();
+        }
     }
 
     public bool submit_combination()
     {
+        if (_isCommitted)
+        {
+            return false;
+        }
+
+        if (_isApplied)
+        {
+            return true;
+        }
+
         if (CombinationMatches())
         {
             apply_current_edges();
@@ -138,6 +151,9 @@ public partial class WindowCalculator : Node
         manager.apply_permanent_edges(committedEdges, success_effect_id);
         _isCommitted = true;
         _isCalculating = false;
+        _isApplied = false;
+        _pressedButtons.Clear();
+        _currentEdges = NewEdges();
         SetProcess(false);
         return true;
     }
@@ -193,14 +209,15 @@ public partial class WindowCalculator : Node
 
     private Dictionary ResolveButtonEdges(StringName buttonId)
     {
-        if (button_edge_deltas.TryGetValue(buttonId, out var directValue)
+        var configuredEdges = button_edge_deltas.Count > 0 ? button_edge_deltas : DefaultButtonEdges();
+        if (configuredEdges.TryGetValue(buttonId, out var directValue)
             && directValue.VariantType == Variant.Type.Dictionary)
         {
             return NormalizeEdges(directValue.AsGodotDictionary());
         }
 
         var key = buttonId.ToString();
-        if (button_edge_deltas.TryGetValue(key, out var stringValue)
+        if (configuredEdges.TryGetValue(key, out var stringValue)
             && stringValue.VariantType == Variant.Type.Dictionary)
         {
             return NormalizeEdges(stringValue.AsGodotDictionary());
@@ -233,6 +250,11 @@ public partial class WindowCalculator : Node
 
     private WindowBoundsManager? ResolveManager()
     {
+        if (!IsInsideTree())
+        {
+            return null;
+        }
+
         return GetTree()?.GetFirstNodeInGroup(WindowBoundsManager.GROUP_NAME) as WindowBoundsManager;
     }
 
@@ -241,10 +263,10 @@ public partial class WindowCalculator : Node
         return new Dictionary
         {
             ["A"] = new Dictionary { ["left"] = 160, ["top"] = 0, ["right"] = 0, ["bottom"] = 0 },
-            ["B"] = new Dictionary { ["left"] = 0, ["top"] = 0, ["right"] = 160, ["bottom"] = 0 },
-            ["C"] = new Dictionary { ["left"] = 0, ["top"] = 120, ["right"] = 0, ["bottom"] = 0 },
-            ["D"] = new Dictionary { ["left"] = 0, ["top"] = 0, ["right"] = 0, ["bottom"] = 120 },
-            ["E"] = new Dictionary { ["left"] = -80, ["top"] = -80, ["right"] = -80, ["bottom"] = -80 },
+            ["B"] = new Dictionary { ["left"] = 0, ["top"] = 80, ["right"] = 0, ["bottom"] = 0 },
+            ["C"] = new Dictionary { ["left"] = 0, ["top"] = 0, ["right"] = 0, ["bottom"] = 80 },
+            ["D"] = new Dictionary { ["left"] = 0, ["top"] = 0, ["right"] = 160, ["bottom"] = 0 },
+            ["E"] = new Dictionary { ["left"] = 0, ["top"] = 40, ["right"] = 0, ["bottom"] = 40 },
         };
     }
 

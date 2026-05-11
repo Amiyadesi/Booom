@@ -33,7 +33,6 @@ signal camera_pause_sealed(duration: float)
 @onready var boss_hud: CanvasLayer = $BossHud
 @onready var phase3_chase_platform_spawner: Node = get_node_or_null("Phase3ChasePlatformSpawner")
 @onready var phase3_chase_coordinator: Node = get_node_or_null("Phase3ChaseCoordinator")
-@onready var exit_door: Area2D = get_node_or_null("ExitDoor") as Area2D
 @onready var phase3_return_portal: Area2D = get_node_or_null("Phase3ReturnPortal") as Area2D
 @onready var bg_layer: CanvasLayer = get_node_or_null("BgLayer") as CanvasLayer
 @onready var bg_rect: ColorRect = get_node_or_null("BgLayer/BgRect") as ColorRect
@@ -79,7 +78,6 @@ func _ready() -> void:
 		_set_portal_enabled(false)
 	if phase3_return_portal != null and phase3_return_portal.has_signal("portal_activated"):
 		phase3_return_portal.portal_activated.connect(_on_phase3_return_portal_activated)
-	_set_exit_door_enabled(false)
 
 
 func setup(player: Node2D, camera: Node) -> void:
@@ -192,7 +190,6 @@ func apply_defeated_state() -> void:
 		boss.process_mode = PROCESS_MODE_DISABLED
 		_set_collision_enabled_recursive(boss, false)
 	_set_portal_enabled(false)
-	_set_exit_door_enabled(true)
 	var game := get_tree().get_first_node_in_group("game")
 	if game != null and game.has_method("force_camera_pause"):
 		game.call("force_camera_pause", false)
@@ -367,12 +364,7 @@ func _play_boss_defeat_sequence() -> void:
 		game.call("set_camera_pause_cooldown_seconds", 0.0)
 
 	_set_boss_bg_visible(false)
-	if phase3_chase_coordinator != null:
-		_set_exit_door_enabled(false)
-		_set_portal_enabled(true)
-	else:
-		_set_exit_door_enabled(true)
-		_set_portal_enabled(true)
+	_set_portal_enabled(true)
 	boss_defeated.emit()
 
 
@@ -389,15 +381,10 @@ func _place_return_portal(origin: Vector2) -> void:
 
 func _on_phase3_return_portal_activated(_target_stage_id: int, _target_door_id: StringName) -> void:
 	_set_portal_enabled(false)
-	_set_exit_door_enabled(true)
 	if _player != null and phase3_chase_coordinator != null and phase3_chase_coordinator.has_method("return_player_to_return_point"):
 		phase3_chase_coordinator.call("return_player_to_return_point", _player, _camera)
 		return
-	if _player != null and exit_door != null:
-		if exit_door.has_method("get_spawn_position"):
-			_player.global_position = exit_door.call("get_spawn_position")
-		else:
-			_player.global_position = exit_door.global_position + Vector2(0.0, -76.0)
+	if _player != null:
 		_set_camera_follow_target(_player)
 
 
@@ -426,18 +413,6 @@ func _play_boss_explosion(origin: Vector2) -> void:
 	tween.tween_property(root, "scale", Vector2(3.2, 3.2), 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.tween_property(root, "modulate:a", 0.0, 0.32)
 	tween.chain().tween_callback(root.queue_free)
-
-
-func _set_exit_door_enabled(enabled: bool) -> void:
-	if exit_door == null:
-		return
-	exit_door.visible = enabled
-	exit_door.set_deferred("monitoring", enabled)
-	exit_door.set_deferred("monitorable", enabled)
-	exit_door.process_mode = PROCESS_MODE_INHERIT if enabled else PROCESS_MODE_DISABLED
-	var shape := exit_door.get_node_or_null("CollisionShape2D") as CollisionShape2D
-	if shape != null:
-		shape.set_deferred("disabled", not enabled)
 
 
 func _set_portal_enabled(enabled: bool) -> void:

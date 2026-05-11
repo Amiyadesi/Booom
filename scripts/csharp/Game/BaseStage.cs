@@ -36,33 +36,12 @@ public partial class BaseStage : Node2D
     public virtual void enter(StringName spawnDoorId, bool restoreSavedPosition)
     {
         _connect_doors();
-        if (restoreSavedPosition)
-        {
-            lode_progress();
-            return;
-        }
-
-        if (spawnDoorId.IsEmpty)
-        {
-            GD.PushWarning("BaseStage: entered without a door id; falling back to saved player position.");
-            lode_progress();
-            return;
-        }
-
-        if (player != null)
-        {
-            player.GlobalPosition = get_spawn_position(spawnDoorId);
-            var spawnDoor = get_door(spawnDoorId);
-            if (spawnDoor != null && spawnDoor.HasMethod("play_close_animation"))
-            {
-                spawnDoor.Call("play_close_animation");
-            }
-        }
+        PlacePlayerForEntry(spawnDoorId, restoreSavedPosition);
     }
 
-    public async void snap_camera_to_player()
+    public void snap_camera_to_player()
     {
-        await SnapCameraToPlayerAsync();
+        _ = SnapCameraToPlayerAsync();
     }
 
     public async Task SnapCameraToPlayerAsync()
@@ -182,6 +161,39 @@ public partial class BaseStage : Node2D
         }
 
         return null;
+    }
+
+    private void PlacePlayerForEntry(StringName spawnDoorId, bool restoreSavedPosition)
+    {
+        if (restoreSavedPosition)
+        {
+            lode_progress();
+            return;
+        }
+
+        if (spawnDoorId.IsEmpty)
+        {
+            GD.PushWarning("BaseStage: entered without a door id; falling back to saved player position.");
+            lode_progress();
+            return;
+        }
+
+        if (player == null)
+        {
+            return;
+        }
+
+        player.GlobalPosition = get_spawn_position(spawnDoorId);
+        PlaySpawnDoorCloseAnimation(spawnDoorId);
+    }
+
+    private void PlaySpawnDoorCloseAnimation(StringName spawnDoorId)
+    {
+        var spawnDoor = get_door(spawnDoorId);
+        if (spawnDoor != null && spawnDoor.HasMethod("play_close_animation"))
+        {
+            spawnDoor.Call("play_close_animation");
+        }
     }
 
     private Node? FindPhantomCamera2D()

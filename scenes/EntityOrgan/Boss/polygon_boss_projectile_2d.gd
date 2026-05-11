@@ -277,9 +277,11 @@ func _destroy(with_particles: bool) -> void:
 	tween.tween_property(self, "modulate:a", 0.0, 0.1)
 	
 	if with_particles and pop_particles != null:
+		var particle_parent := get_parent()
 		pop_particles.global_position = global_position
+		if particle_parent != null:
+			pop_particles.reparent(particle_parent, true)
 		pop_particles.restart()
-		pop_particles.reparent(get_tree().current_scene)
 		pop_particles.finished.connect(Callable(pop_particles, "queue_free"))
 	
 	projectile_destroyed.emit(global_position)

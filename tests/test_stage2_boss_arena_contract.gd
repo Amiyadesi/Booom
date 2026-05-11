@@ -18,6 +18,7 @@ const BOSS_SCRIPT := "uid://ba41i704rcudw"
 const BOSS_SCRIPT_PATH := "res://scenes/EntityOrgan/Boss/polygon_boss.gd"
 const BOSS_PHASE3_STATE_PATH := "res://scenes/EntityOrgan/Boss/States/phase3_state.gd"
 const BOSS_MINION_SCRIPT_PATH := "res://scenes/EntityOrgan/Boss/boss_minion.gd"
+const BOSS_MINION_SCENE_PATH := "res://scenes/EntityOrgan/Boss/boss_minion.tscn"
 const BOSS_SCENE_PATH := "res://scenes/EntityOrgan/Boss/polygon_boss.tscn"
 const PLAYER_SCENE := "res://scenes/EntityOrgan/Player/player_component.tscn"
 const PLAYER_SCRIPT := "res://scripts/csharp/EntityOrgan/Player/PlayerComponent.cs"
@@ -35,6 +36,7 @@ func _init() -> void:
 	await _test_boss_phase1_laser_runtime(failures)
 	await _test_boss_dash_contact_damage_runtime(failures)
 	await _test_phase3_camera_pause_stuck_runtime(failures)
+	await _test_boss_minion_laser_follows_minion_runtime(failures)
 	await _test_phase3_external_route_runtime(failures)
 
 	if failures.is_empty():
@@ -92,6 +94,8 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(arena_source.contains("Phase3ChaseCoordinator") and arena_source.contains("Stage2Phase3ChaseCoordinator.cs"), failures, "Boss arena should include the C# Phase3 chase coordinator.")
 	_expect(arena_source.contains("motion_mode = 1") and arena_source.contains("horizontal_platform_speed"), failures, "Boss arena Phase3 spawner should be configured for horizontal chase motion.")
 	_expect(arena_source.contains("Phase3ReturnPortal") and arena_source.contains("target_stage_id = 2") and arena_source.contains("target_door_id = &\"stage2_boss_room_return\"") and arena_source.contains("emit_door_travel = false"), failures, "Boss arena should reveal a local post-defeat portal back to the Stage2 boss-room return point.")
+	_expect(not arena_source.contains("[node name=\"ExitDoor\""), failures, "Stage2BossArena should not contain its own stage2_end ExitDoor; the authored Stage2 root Door2 is the only forward door.")
+	_expect(stage2_source.contains("[node name=\"Door2\"") and stage2_source.contains("door_id = &\"stage2_end\""), failures, "Stage2 root scene should keep the authored stage2_end forward door.")
 	_expect(not arena_source.contains("BossFallTrail"), failures, "Boss arena scene should remove the old BossFallTrail fall sequence node.")
 	_expect(arena_source.contains("FlashLayer") and arena_source.contains("FlashRect"), failures, "Boss arena should have an authored flash layer for the Phase3 teleport beat.")
 	_expect(arena_script.contains("_set_boss_bg_visible(false, true)") and arena_script.contains("_set_boss_bg_visible(true)") and arena_script.contains("_set_boss_bg_visible(false)"), failures, "Boss arena script should hide BgLayer before/after battle and show it during battle.")
@@ -100,6 +104,7 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(arena_script.contains("_play_boss_defeat_sequence") and arena_script.contains("post_defeat_portal_offset") and arena_script.contains("_place_return_portal"), failures, "Boss arena defeat should use in-place explosion plus an above-positioned return portal.")
 	_expect(not arena_script.contains("_play_boss_fall_sequence") and not arena_script.contains("finish_fall_cleanup") and not arena_script.contains("fall_end"), failures, "Boss arena should not keep the old falling Boss cleanup path.")
 	_expect(arena_script.contains("force_camera_pause") and arena_script.find("force_camera_pause") < arena_script.find("_play_boss_explosion"), failures, "Boss arena defeat should force any active camera pause off before the explosion/portal ending beat.")
+	_expect(not arena_script.contains("_set_exit_door_enabled") and not arena_script.contains("exit_door"), failures, "Boss arena script should not enable an internal ExitDoor after defeat or portal return.")
 	_expect(arena_script.contains("set_deferred(\"monitoring\"") and arena_script.contains("set_deferred(\"monitorable\""), failures, "Boss arena exit door and return portal should defer Area2D monitoring changes from portal/body signals.")
 	_expect(coordinator_source.contains("begin_chase") and coordinator_source.contains("finish_chase"), failures, "Stage2Phase3ChaseCoordinator should expose begin/finish methods for the GDScript arena owner.")
 	_expect(coordinator_source.contains("PlayFlash()") and coordinator_source.find("PlayFlash()") < coordinator_source.find("TeleportToMarker(player"), failures, "Phase3 coordinator should play the flash before teleporting the player and boss into the horizontal route.")
@@ -180,6 +185,7 @@ func _test_arena_scene_contract(failures: Array[String]) -> void:
 		_expect(portal.get("target_door_id") == &"stage2_boss_room_return", failures, "Phase3ReturnPortal should describe the local boss-room return target.")
 		_expect(not bool(portal.get("emit_door_travel")), failures, "Phase3ReturnPortal should use local return handling instead of direct door travel.")
 		_expect(not portal.visible and not portal.monitoring, failures, "Phase3ReturnPortal should stay hidden until boss defeat.")
+	_expect(arena.get_node_or_null("ExitDoor") == null, failures, "Boss arena should not spawn a fake middle ExitDoor after the boss dies.")
 	var bg_layer := arena.get_node_or_null("BgLayer") as CanvasLayer
 	var bg_rect := arena.get_node_or_null("BgLayer/BgRect") as ColorRect
 	_expect(bg_layer != null, failures, "Boss arena should contain a battle BgLayer.")
@@ -474,13 +480,22 @@ func _test_phase3_camera_pause_stuck_runtime(failures: Array[String]) -> void:
 	boss.phase3_stuck_grace_seconds = 0.0
 	boss.phase3_camera_lock_break_seconds = 0.05
 	boss.camera_pause_seal_seconds = 0.25
+	boss.set("_phase3_horizontal_chase_enabled", true)
+	boss.global_position = Vector2(200, 360)
 	fake_game.is_paused = true
 
+	var start_position := boss.global_position
 	boss.call("_update_phase_3_escape_motion", 0.02, 1.0)
 	await process_frame
-	_expect(bool(boss.get("_phase3_stuck")), failures, "PolygonBoss should enter Phase3 stuck state from the Game camera pause flag even when its PhantomCamera node is still processing.")
-	_expect(stuck_count[0] == 1, failures, "PolygonBoss should emit the Phase3 stuck signal once when the real Game pause flag pins it.")
+	_expect(boss.global_position.x > start_position.x, failures, "PolygonBoss should keep moving while camera pause is active until it reaches the viewport edge.")
+	_expect(not bool(boss.get("_phase3_stuck")), failures, "PolygonBoss should not enter Phase3 stuck state before it is half outside the paused camera view.")
+	_expect(stuck_count[0] == 0, failures, "PolygonBoss should not emit the stuck signal immediately on camera pause.")
 
+	boss.global_position = Vector2(1290, 360)
+	boss.call("_update_phase_3_escape_motion", 0.02, 1.0)
+	await process_frame
+	_expect(bool(boss.get("_phase3_stuck")), failures, "PolygonBoss should enter Phase3 stuck state once its center crosses the paused camera right edge.")
+	_expect(stuck_count[0] == 1, failures, "PolygonBoss should emit the Phase3 stuck signal once when pinned at the camera border.")
 	boss.call("_update_phase_3_escape_motion", 0.05, 1.0)
 	await process_frame
 	_expect(shockwave_count[0] == 1, failures, "PolygonBoss should fire a shockwave after the Phase3 stuck lock-break timer.")
@@ -490,6 +505,45 @@ func _test_phase3_camera_pause_stuck_runtime(failures: Array[String]) -> void:
 	boss.queue_free()
 	camera.queue_free()
 	fake_game.queue_free()
+	await process_frame
+
+
+func _test_boss_minion_laser_follows_minion_runtime(failures: Array[String]) -> void:
+	var packed := load(BOSS_MINION_SCENE_PATH) as PackedScene
+	_expect(packed != null, failures, "BossMinion scene should load for laser follow runtime.")
+	if packed == null:
+		return
+	var boss := Node2D.new()
+	var player := Node2D.new()
+	var minion := packed.instantiate()
+	boss.name = "BossForMinionLaser"
+	player.name = "PlayerForMinionLaser"
+	boss.add_to_group("boss")
+	player.add_to_group("player")
+	boss.global_position = Vector2(420, 320)
+	player.global_position = Vector2(900, 320)
+	root.add_child(boss)
+	root.add_child(player)
+	root.add_child(minion)
+	await process_frame
+
+	minion.set("laser_hold_seconds", 1.0)
+	minion.call("setup_guard", boss, player, 0, 1)
+	minion.global_position = Vector2(500, 320)
+	minion.call("_fire_laser")
+	await process_frame
+	var laser := minion.get("_laser") as LaserBeam2D
+	_expect(laser != null and laser.is_active(), failures, "BossMinion should fire an active laser for the follow test.")
+	if laser != null:
+		var moved_position := Vector2(580, 320)
+		minion.global_position = moved_position
+		minion.call("_tick_laser", 0.016)
+		await process_frame
+		_expect(laser.get_segment_start().distance_to(minion.global_position) <= 0.5, failures, "BossMinion active laser source should follow the minion while keeping its fired direction.")
+
+	minion.queue_free()
+	boss.queue_free()
+	player.queue_free()
 	await process_frame
 
 

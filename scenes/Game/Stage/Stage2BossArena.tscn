@@ -5,7 +5,6 @@
 [ext_resource type="PackedScene" uid="uid://bcwp4v00admoy" path="res://scenes/StageOrgan/Interactables/eye_teleport_point.tscn" id="3_eye_point"]
 [ext_resource type="PackedScene" uid="uid://p3lemvo4fdsy" path="res://scenes/EntityOrgan/Boss/polygon_boss.tscn" id="4_sj4k2"]
 [ext_resource type="PackedScene" uid="uid://drs6n2u3i0mxm" path="res://scenes/Game/Stage/phase3_chase_platform_spawner.tscn" id="5_phase3_spawner"]
-[ext_resource type="PackedScene" uid="uid://ry8self3hw8v" path="res://scenes/StageOrgan/Interactables/Door.tscn" id="7_exit_door"]
 [ext_resource type="Shader" uid="uid://bdyh0wynr0fgw" path="res://scenes/Game/Stage/boss_room_bg.gdshader" id="8_rp75k"]
 [ext_resource type="Script" uid="uid://b70ue3ivlvpqs" path="res://scripts/csharp/Game/Stage/Stage2Phase3ChaseCoordinator.cs" id="9_phase3_coordinator"]
 [ext_resource type="PackedScene" path="res://scenes/StageOrgan/Interactables/portal_node.tscn" id="10_portal"]
@@ -344,15 +343,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-
-[node name="ExitDoor" parent="." unique_id=1877888071 instance=ExtResource("7_exit_door")]
-process_mode = 4
-visible = false
-position = Vector2(720, 664)
-door_id = &"stage2_end"
-target_stage_id = 3
-target_door_id = &"stage3_enter"
-spawn_offset = Vector2(0, -76)
 
 [node name="BgLayer" type="CanvasLayer" parent="." unique_id=1858466577]
 layer = -10

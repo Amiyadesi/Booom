@@ -9,7 +9,7 @@ public partial class WindowAlignmentGate : Node2D
     [Export] public NodePath target_path = new("WindowAlignTarget");
     [Export] public NodePath gate_path = new("GateBody");
     [Export] public StringName target_id = new("stage3_window_align");
-    [Export] public Rect2I target_rect = new(new Vector2I(120, 80), new Vector2I(880, 560));
+    [Export] public Rect2I target_rect = new(new Vector2I(96, 160), new Vector2I(1280, 720));
     [Export(PropertyHint.Range, "0,128,1,suffix:px")] public int tolerance = 28;
     [Export] public bool latch_open = true;
     [Export] public bool closed_on_ready = true;
@@ -35,13 +35,18 @@ public partial class WindowAlignmentGate : Node2D
             {
                 _target.Connect("alignment_state_changed", stateCallable);
             }
+            var alignedCallable = Callable.From(OnAligned);
+            if (!_target.IsConnected("aligned", alignedCallable))
+            {
+                _target.Connect("aligned", alignedCallable);
+            }
         }
 
         if (closed_on_ready)
         {
             close();
         }
-        if (_target?.is_aligned() == true)
+        if (_target?.is_stably_aligned() == true)
         {
             open();
         }
@@ -114,14 +119,16 @@ public partial class WindowAlignmentGate : Node2D
     private void OnAlignmentStateChanged(bool isAligned)
     {
         EmitSignal(SignalName.alignment_state_changed, isAligned);
-        if (isAligned)
-        {
-            open();
-        }
-        else if (!latch_open)
+        if (!isAligned && !latch_open)
         {
             close();
         }
+    }
+
+    private void OnAligned()
+    {
+        _target?.snap_window_to_target();
+        open();
     }
 
     private void ConfigureTarget()

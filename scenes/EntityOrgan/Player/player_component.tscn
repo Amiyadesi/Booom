@@ -641,9 +641,10 @@ laser_observation_cost_per_second = 0.2
 unique_name_in_owner = true
 
 [node name="PresenceLight" type="PointLight2D" parent="Body" unique_id=768119264]
+unique_name_in_owner = true
 position = Vector2(-2, -27)
-color = Color(1, 0.84, 0.38, 1)
-energy = 0.26
+color = Color(0.7529412, 0.9411765, 1, 1)
+energy = 0.4
 texture = SubResource("GradientTexture2D_player_light")
 texture_scale = 0.58
 
@@ -745,6 +746,7 @@ components_parent = NodePath("../Components")
 unique_name_in_owner = true
 script = ExtResource("12_6a0bx")
 source_sprite = NodePath("../Body/Sprite2D")
+spawn_frame = 6
 metadata/_custom_type_script = "uid://ddup5xawg6y3m"
 
 [node name="PlayerLaserBeam" parent="." unique_id=316831560 instance=ExtResource("16_laser")]
@@ -824,10 +826,10 @@ layer = 3
 [node name="OffscreenProjection" type="SubViewportContainer" parent="CanvasLayer2" unique_id=281043507]
 unique_name_in_owner = true
 visible = false
-offset_left = 1082.0
+offset_left = 900.0
 offset_top = 18.0
-offset_right = 1262.0
-offset_bottom = 110.0
+offset_right = 1260.0
+offset_bottom = 202.0
 mouse_filter = 2
 stretch = true
 
@@ -835,7 +837,7 @@ stretch = true
 unique_name_in_owner = true
 transparent_bg = true
 handle_input_locally = false
-size = Vector2i(180, 92)
+size = Vector2i(360, 184)
 render_target_update_mode = 0
 
 [node name="ProjectionCamera" type="Camera2D" parent="CanvasLayer2/OffscreenProjection/ProjectionViewport" unique_id=1185486100]

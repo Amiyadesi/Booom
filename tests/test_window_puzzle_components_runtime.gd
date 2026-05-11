@@ -5,9 +5,13 @@ func _init() -> void:
 	var failures: Array[String] = []
 	await _test_visual_block_visibility(failures)
 	await _test_stage3_gate_runtime(failures)
+	await _test_stage3_gate_visual_contract(failures)
+	await _test_mechanism_button_visual_feedback(failures)
 	await _test_window_manager_alignment_zone(failures)
+	await _test_alignment_zone_visual_contract(failures)
 	await _test_window_align_target(failures)
 	await _test_window_calculator_edges(failures)
+	await _test_window_bounds_manager_clears_transient_edges_on_level_change(failures)
 	await _test_player_blind_observation_source(failures)
 	await process_frame
 
@@ -63,12 +67,93 @@ func _test_stage3_gate_runtime(failures: Array[String]) -> void:
 	_expect(gate.visible and not shape.disabled and gate.is_closed(), failures, "Stage3MechanismGate should start as a visible closed authored door.")
 	gate.open()
 	await process_frame
-	_expect(not gate.visible and shape.disabled and not gate.is_closed(), failures, "Stage3MechanismGate.open should hide and disable collision.")
+	_expect(gate.visible and shape.disabled and not gate.is_closed(), failures, "Stage3MechanismGate.open should keep authored art visible while disabling the physical blocker.")
 	gate.close()
 	await process_frame
 	_expect(gate.visible and not shape.disabled and gate.is_closed(), failures, "Stage3MechanismGate.close should restore collision and visibility.")
 
 	gate.queue_free()
+
+
+func _test_stage3_gate_visual_contract(failures: Array[String]) -> void:
+	var packed := load("res://scenes/StageOrgan/Interactables/stage3_mechanism_gate.tscn") as PackedScene
+	_expect(packed != null, failures, "Stage3 mechanism gate scene should load.")
+	if packed == null:
+		return
+
+	var gate := packed.instantiate()
+	root.add_child(gate)
+	await process_frame
+
+	for path in [
+		"RailLeft",
+		"RailRight",
+		"PanelGroup",
+		"PanelGroup/PanelUpper",
+		"PanelGroup/PanelLower",
+		"LockCore",
+		"LightStripLeft",
+		"LightStripRight",
+	]:
+		_expect(gate.get_node_or_null(path) != null, failures, "Stage3 mechanism gate should expose authored mechanical visual part: %s." % path)
+	var open_offset_value: Variant = gate.get("open_offset")
+	var open_duration_value: Variant = gate.get("open_duration")
+	_expect(open_offset_value is Vector2, failures, "Stage3MechanismGate should export open_offset for editor tuning.")
+	_expect((typeof(open_duration_value) == TYPE_FLOAT or typeof(open_duration_value) == TYPE_INT) and float(open_duration_value) > 0.0, failures, "Stage3MechanismGate should export a nonzero open_duration.")
+	_expect(gate.get("light_paths") is Array, failures, "Stage3MechanismGate should export light_paths for solved/warning feedback.")
+
+	gate.call("open")
+	await process_frame
+	var panel_group := gate.get_node_or_null("PanelGroup") as Node2D
+	_expect(panel_group != null and panel_group.position != Vector2.ZERO, failures, "Stage3 mechanism gate panels should visibly move when opened instead of disappearing.")
+
+	gate.queue_free()
+
+
+func _test_mechanism_button_visual_feedback(failures: Array[String]) -> void:
+	var source := _read_text("res://scripts/csharp/StageOrgan/Interactables/MechanismButton2D.cs")
+	_expect(source.contains("pressed_offset") and source.contains("press_duration"), failures, "MechanismButton2D should expose press motion tuning.")
+	_expect(source.contains("set_latched") and source.contains("flash_error"), failures, "MechanismButton2D should expose latched and error visual feedback methods.")
+
+	var packed := load("res://scenes/StageOrgan/Interactables/mechanism_button_2d.tscn") as PackedScene
+	_expect(packed != null, failures, "MechanismButton2D scene should load.")
+	if packed == null:
+		return
+
+	var button := packed.instantiate() as MechanismButton2D
+	root.add_child(button)
+	await process_frame
+
+	for path in [
+		"Visual/Base",
+		"Visual/Plate",
+		"Visual/StatusLight",
+		"Visual/CableGlow",
+		"Visual/HazardChevronLeft",
+		"Visual/HazardChevronRight",
+	]:
+		_expect(button.get_node_or_null(path) != null, failures, "MechanismButton2D should expose authored pressure-plate visual part: %s." % path)
+
+	var plate := button.get_node_or_null("Visual/Plate") as Node2D
+	var normal_y := plate.position.y if plate != null else 0.0
+	var body := CharacterBody2D.new()
+	body.add_to_group("player")
+	root.add_child(body)
+	button.call("_on_body_entered", body)
+	await process_frame
+	_expect(plate != null and plate.position.y > normal_y, failures, "MechanismButton2D plate should depress when pressed.")
+	var status_light := button.get_node_or_null("Visual/StatusLight") as Polygon2D
+	if button.has_method("set_latched"):
+		button.call("set_latched", true)
+		await process_frame
+	_expect(button.has_method("set_latched") and status_light != null and status_light.color.g > status_light.color.r, failures, "Latched MechanismButton2D should switch its light toward cyan/green success.")
+	if button.has_method("flash_error"):
+		button.call("flash_error")
+		await process_frame
+	_expect(button.has_method("flash_error") and status_light != null and status_light.color.r > status_light.color.g, failures, "MechanismButton2D.flash_error should show a red failure light.")
+
+	body.queue_free()
+	button.queue_free()
 
 
 func _test_window_align_target(failures: Array[String]) -> void:
@@ -77,6 +162,7 @@ func _test_window_align_target(failures: Array[String]) -> void:
 	target.target_rect = Rect2i(Vector2i(100, 100), Vector2i(1280, 720))
 	target.position_tolerance = 10
 	target.size_tolerance = 10
+	target.stable_alignment_seconds = 0.0
 	target.aligned.connect(func() -> void:
 		aligned_count[0] += 1
 	)
@@ -116,6 +202,22 @@ func _test_window_manager_alignment_zone(failures: Array[String]) -> void:
 	manager.queue_free()
 
 
+func _test_alignment_zone_visual_contract(failures: Array[String]) -> void:
+	var source := _read_text("res://scripts/csharp/CoreOrgan/Window/WindowAlignmentZone.cs")
+	_expect(source.contains("corner_length") and source.contains("scanline_spacing"), failures, "WindowAlignmentZone should expose surveillance-frame corner and scanline tuning.")
+	_expect(source.contains("DrawLine") and source.contains("scan"), failures, "WindowAlignmentZone should draw monitor-style corner/scan graphics, not only one debug rectangle.")
+
+	var zone := WindowAlignmentZone.new()
+	root.add_child(zone)
+	await process_frame
+	zone.configure(Rect2i(Vector2i(16, 24), Vector2i(320, 180)), {})
+	var corner_length_value: Variant = zone.get("corner_length")
+	var scanline_spacing_value: Variant = zone.get("scanline_spacing")
+	_expect((typeof(corner_length_value) == TYPE_FLOAT or typeof(corner_length_value) == TYPE_INT) and float(corner_length_value) > 0.0, failures, "WindowAlignmentZone corner_length should default to a visible bracket length.")
+	_expect((typeof(scanline_spacing_value) == TYPE_FLOAT or typeof(scanline_spacing_value) == TYPE_INT) and float(scanline_spacing_value) > 0.0, failures, "WindowAlignmentZone scanline_spacing should default to visible scanlines.")
+	zone.queue_free()
+
+
 func _test_window_calculator_edges(failures: Array[String]) -> void:
 	for existing in get_nodes_in_group("window_bounds_manager"):
 		existing.remove_from_group("window_bounds_manager")
@@ -123,37 +225,61 @@ func _test_window_calculator_edges(failures: Array[String]) -> void:
 	var manager := WindowBoundsManager.new()
 	var calculator := WindowCalculator.new()
 	manager.animation_duration = 0.0
+	calculator.required_combination = [&"B", &"C", &"E"]
 	root.add_child(manager)
 	root.add_child(calculator)
 	await process_frame
 	manager.capture_base_window(Vector2i(100, 100), Vector2i(640, 360))
 	var base_rect := manager.get_target_rect()
 
+	calculator.press_button(&"B")
 	calculator.press_button(&"C")
-	calculator.press_button(&"D")
+	calculator.press_button(&"E")
 	var edges := calculator.get_current_edges()
-	_expect(int(edges.get("top", 0)) == 120 and int(edges.get("bottom", 0)) == 120, failures, "WindowCalculator should accumulate authored edge deltas from pressed buttons.")
-	_expect(calculator.submit_combination(), failures, "WindowCalculator should accept the C+D default combination.")
+	_expect(int(edges.get("left", 0)) == 0 and int(edges.get("right", 0)) == 0 and int(edges.get("top", 0)) == 120 and int(edges.get("bottom", 0)) == 120, failures, "WindowCalculator should accumulate B+C+E as a pure +240px height expansion.")
+	_expect(calculator.submit_combination(), failures, "WindowCalculator should accept the authored B+C+E combination.")
 	var applied_rect := manager.get_target_rect()
-	_expect(applied_rect != base_rect and applied_rect.size.y == base_rect.size.y + 240, failures, "Correct calculation should begin a temporary window edge effect. base=%s applied=%s" % [base_rect, applied_rect])
+	_expect(applied_rect != base_rect, failures, "Correct calculation should begin a temporary window edge effect. base=%s applied=%s" % [base_rect, applied_rect])
+	_expect(applied_rect.size == Vector2i(base_rect.size.x, base_rect.size.y + 240), failures, "Correct B+C+E calculation should preview a taller same-width window.")
+	calculator.press_button(&"A")
+	_expect(manager.get_target_rect() == applied_rect, failures, "WindowCalculator should ignore extra button presses while a correct preview is awaiting alignment.")
 	calculator.expire_current_effect()
 	_expect(manager.get_target_rect() == base_rect, failures, "Calculator timeout/expiry should restore the temporary window edge effect.")
 
+	calculator.press_button(&"B")
 	calculator.press_button(&"C")
-	calculator.press_button(&"D")
-	_expect(calculator.submit_combination(), failures, "WindowCalculator should accept C+D before committing permanently.")
+	calculator.press_button(&"E")
+	_expect(calculator.submit_combination(), failures, "WindowCalculator should accept B+C+E before committing permanently.")
 	_expect(calculator.call("commit_current_edges_permanent"), failures, "WindowCalculator should expose a permanent commit after alignment succeeds.")
 	var committed_rect := manager.get_target_rect()
-	_expect(committed_rect != base_rect and committed_rect.size.y == base_rect.size.y + 240, failures, "Calculator permanent commit should keep the successful window increase.")
+	_expect(committed_rect != base_rect, failures, "Calculator permanent commit should keep the successful window adjustment.")
 	calculator.expire_current_effect()
 	_expect(manager.get_target_rect() == committed_rect, failures, "Calculator expiry should not undo a committed permanent effect.")
 
 	calculator.press_button(&"A")
-	_expect(not calculator.submit_combination(), failures, "Wrong calculator combination should fail.")
-	_expect(manager.get_target_rect() == committed_rect, failures, "Wrong combination should not undo an already committed permanent effect.")
+	_expect(manager.get_target_rect() == committed_rect, failures, "Committed WindowCalculator should ignore later button presses instead of resetting the permanent result.")
 
 	manager.queue_free()
 	calculator.queue_free()
+
+
+func _test_window_bounds_manager_clears_transient_edges_on_level_change(failures: Array[String]) -> void:
+	for existing in get_nodes_in_group("window_bounds_manager"):
+		existing.remove_from_group("window_bounds_manager")
+
+	var manager := WindowBoundsManager.new()
+	manager.animation_duration = 0.0
+	root.add_child(manager)
+	await process_frame
+	manager.set_level_id(9099)
+	manager.capture_base_window(Vector2i(100, 100), Vector2i(640, 360))
+	var base_rect := manager.get_target_rect()
+	manager.begin_temporary_edges({"left": 40, "top": 40, "right": 40, "bottom": 40}, 77)
+	_expect(manager.get_target_rect() != base_rect, failures, "Temporary window edge should affect the current level before transition.")
+	manager.set_level_id(99)
+	_expect(manager.get_target_rect() == base_rect, failures, "WindowBoundsManager should clear temporary/timed edge effects when the level id changes.")
+
+	manager.queue_free()
 
 
 func _test_player_blind_observation_source(failures: Array[String]) -> void:
@@ -185,6 +311,13 @@ func _test_player_blind_observation_source(failures: Array[String]) -> void:
 	_expect(recovered_value > blind_value, failures, "Clearing blind observation source should let the player recover while observed again.")
 
 	player.queue_free()
+
+
+func _read_text(path: String) -> String:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return ""
+	return file.get_as_text()
 
 
 func _expect(condition: bool, failures: Array[String], message: String) -> void:

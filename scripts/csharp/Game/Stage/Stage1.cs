@@ -22,6 +22,7 @@ public partial class Stage1 : BaseStage
     private const double SlowIntroSweepSeconds = 5.2;
     private const double FastIntroSweepSeconds = 0.75;
     private const double IntroStartAnimationMaxWaitSeconds = 6.25;
+    private const string ObservationBurstSceneUid = "uid://bi3y88skgxsgu";
     private static readonly StringName FirstPauseSeenFlag = new("first_pause_seen");
     private static readonly StringName AfterSpikeSeenFlag = new("after_spike_seen");
     private static readonly StringName PlatformTeleSeenFlag = new("platfrom_tele_seen");
@@ -47,12 +48,17 @@ public partial class Stage1 : BaseStage
     private Area2D? _walkEdgeArea;
     private Area2D? _afterSpikeArea;
     private Marker2D? _aniMarkPoint;
+    private CanvasModulate? _canvasModulate;
+    private PackedScene? _observationBurstScene;
     private EyeObservedState? _stage1EyeState;
     private EyeTeleportPoint? _weaponPointNearDoor;
     private EyeTeleportPoint? _weaponPointInside;
     private EyeTeleportPoint? _weaponPointOutside;
     private FragileObstacle2D? _fragileObstacle;
+    private ItemPickup? _itemPickup;
     private Node? _playerVisibility;
+    private Color _baseCanvasModulate = new(0.62326896f, 0.623269f, 0.623269f, 1.0f);
+    private Tween? _stageMoodTween;
     private bool _walkEdgeDialogueActive;
     private bool _firstEntryDialogueActive;
     private bool _helpDialogueActive;
@@ -80,11 +86,17 @@ public partial class Stage1 : BaseStage
         _walkEdgeArea = GetNodeOrNull<Area2D>("Mechanism/WalkEdgeArea");
         _afterSpikeArea = GetNodeOrNull<Area2D>("Mechanism/AfterSpikeArea");
         _aniMarkPoint = GetNodeOrNull<Marker2D>("AniMarkPoint");
+        _canvasModulate = GetNodeOrNull<CanvasModulate>("CanvasModulate");
         _stage1EyeState = GetNodeOrNull<EyeObservedState>("Mechanism/EyeTeleportPlatform/EyeObservedState");
         _weaponPointNearDoor = GetNodeOrNull<EyeTeleportPoint>("Mechanism/EyeTeleportPoints/WeaponPointNearDoor");
         _weaponPointInside = GetNodeOrNull<EyeTeleportPoint>("Mechanism/EyeTeleportPoints/WeaponPointInside");
         _weaponPointOutside = GetNodeOrNull<EyeTeleportPoint>("Mechanism/EyeTeleportPoints/WeaponPointOutside");
         _fragileObstacle = GetNodeOrNull<FragileObstacle2D>("Mechanism/FragileObstacle2D");
+        _itemPickup = GetNodeOrNull<ItemPickup>("Mechanism/ItemPickup");
+        if (_canvasModulate != null)
+        {
+            _baseCanvasModulate = _canvasModulate.Color;
+        }
 
         if (_walkEdgeArea != null)
         {
@@ -108,6 +120,14 @@ public partial class Stage1 : BaseStage
             if (!_fragileObstacle.IsConnected("destroyed", destroyedCallable))
             {
                 _fragileObstacle.Connect("destroyed", destroyedCallable);
+            }
+        }
+        if (_itemPickup != null)
+        {
+            var collectedCallable = Callable.From<string>(OnWeaponPickupCollected);
+            if (!_itemPickup.IsConnected("collected", collectedCallable))
+            {
+                _itemPickup.Connect("collected", collectedCallable);
             }
         }
 
@@ -229,6 +249,8 @@ public partial class Stage1 : BaseStage
 
     public void start_observation_burst()
     {
+        var origin = player?.GlobalPosition ?? _aniMarkPoint?.GlobalPosition ?? GlobalPosition;
+        SpawnObservationBurst(origin);
     }
 
     public void finish_intro_lock()
@@ -348,8 +370,10 @@ public partial class Stage1 : BaseStage
         }
 
         _walkEdgeDialogueActive = true;
+        BeginSpikeCorridorFearBeat();
         SetPlayerDialogueControlLocked(true);
         SetPlayerCanPause(false);
+        SetPlayerInputEnabled(false);
         if (dialogue_resource != null)
         {
             EmitSignal(SignalName.dialogue_requested, dialogue_resource, WalkEdgeDialogueTitle);
@@ -408,6 +432,7 @@ public partial class Stage1 : BaseStage
     private void FinishWalkEdgeDialogue()
     {
         _walkEdgeDialogueActive = false;
+        SetPlayerInputEnabled(true);
         SetPlayerCanPause(true);
         SetPlayerDialogueControlLocked(false);
         if (!GetStageFlag(FirstPauseSeenFlag))
@@ -452,6 +477,7 @@ public partial class Stage1 : BaseStage
         _firstPauseDialogueActive = true;
         _waitingFirstPausePartial = false;
         CallKeyPromptHud(HidePauseHintMethod);
+        DarkenSpikeCorridorBeat();
         FreezePlayerForFirstPauseDialogue();
         SetPlayerDialogueControlLocked(true);
         SetPlayerCanPause(false);
@@ -531,6 +557,7 @@ public partial class Stage1 : BaseStage
 
         _afterSpikeDialogueActive = false;
         SetStageFlag(AfterSpikeSeenFlag);
+        RestoreSpikeCorridorBeat();
         SetPlayerCanPause(true);
         SetPlayerDialogueControlLocked(false);
     }
@@ -777,6 +804,25 @@ public partial class Stage1 : BaseStage
         }
     }
 
+    private void OnWeaponPickupCollected(string itemId)
+    {
+        if (itemId != "rusty_knife")
+        {
+            return;
+        }
+
+        _ = PlayWeaponPickupBeatAsync();
+    }
+
+    private async Task PlayWeaponPickupBeatAsync()
+    {
+        SetPlayerInputEnabled(false);
+        SpawnObservationBurst(player?.GlobalPosition ?? GlobalPosition);
+        player?.flash_white();
+        await ToSignal(GetTree().CreateTimer(0.32), SceneTreeTimer.SignalName.Timeout);
+        SetPlayerInputEnabled(true);
+    }
+
     private void SetPlayerStageIntroLogicLocked(bool locked, bool allowAnimation)
     {
         player?.set_stage_intro_logic_locked(locked, allowAnimation);
@@ -801,6 +847,83 @@ public partial class Stage1 : BaseStage
     private void CompletePlayerIntroObservationAnimation()
     {
         player?.complete_intro_observation_animation();
+    }
+
+    private void SpawnObservationBurst(Vector2 globalPosition)
+    {
+        _observationBurstScene ??= ResourceLoader.Load<PackedScene>(ObservationBurstSceneUid);
+        if (_observationBurstScene == null)
+        {
+            return;
+        }
+
+        var instance = _observationBurstScene.Instantiate<Node2D>();
+        AddChild(instance);
+        instance.GlobalPosition = globalPosition;
+        if (instance is GpuParticles2D gpuParticles)
+        {
+            gpuParticles.Restart();
+            gpuParticles.Emitting = true;
+            QueueFreeVfxAfter(gpuParticles, gpuParticles.Lifetime + 0.25);
+        }
+        else
+        {
+            QueueFreeVfxAfter(instance, 1.2);
+        }
+    }
+
+    private async void QueueFreeVfxAfter(Node node, double seconds)
+    {
+        await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+        if (GodotObject.IsInstanceValid(node))
+        {
+            node.QueueFree();
+        }
+    }
+
+    private void BeginSpikeCorridorFearBeat()
+    {
+        TweenRouteCameraZoom(new Vector2(2.2f, 2.2f), 0.5);
+    }
+
+    private void DarkenSpikeCorridorBeat()
+    {
+        var darker = new Color(
+            _baseCanvasModulate.R * 0.9f,
+            _baseCanvasModulate.G * 0.9f,
+            _baseCanvasModulate.B * 0.9f,
+            _baseCanvasModulate.A
+        );
+        TweenCanvasModulate(darker, 0.35);
+    }
+
+    private void RestoreSpikeCorridorBeat()
+    {
+        TweenRouteCameraZoom(new Vector2(2.0f, 2.0f), 0.45);
+        TweenCanvasModulate(_baseCanvasModulate, 0.45);
+    }
+
+    private void TweenRouteCameraZoom(Vector2 zoom, double seconds)
+    {
+        if (_phantomCamera2D == null)
+        {
+            return;
+        }
+
+        var tween = CreateTween();
+        tween.TweenProperty(_phantomCamera2D, "zoom", zoom, seconds);
+    }
+
+    private void TweenCanvasModulate(Color color, double seconds)
+    {
+        if (_canvasModulate == null)
+        {
+            return;
+        }
+
+        _stageMoodTween?.Kill();
+        _stageMoodTween = CreateTween();
+        _stageMoodTween.TweenProperty(_canvasModulate, "color", color, seconds);
     }
 
     private void RestorePlayerCanvasLayers()
