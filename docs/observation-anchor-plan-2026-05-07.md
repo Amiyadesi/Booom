@@ -1,5 +1,7 @@
 # Observation Anchor normal-version plan（2026-05-07）
 
+> 2026-05-11 状态更新：Stage2 的 authored `ObservationAnchorDemo` 仍保留；Stage3 的 `ProjectedObservationBridge` / `BridgeBlindZone` 方案已被当前 Stage3 合同废弃并从可玩场景移除。下面 Stage3 小节只作为历史设计记录，不作为恢复依据。
+
 目标：在不新增自由摆放系统、不改 Boss 结局结构、不加说明牌的前提下，把“观测游戏”向前推进一小步：玩家用已解锁的右键光线点亮 authored 锚点，锚点短时间生成固定观测区域；环境可以存在无法被普通视口观测承认的区域，但玩家只能通过锚点制造局部观测岛。
 
 ## 设计边界
@@ -35,7 +37,7 @@
 - 玩家侧意图：激光解锁演出后，右上锚点/平台附近短亮，玩家自然把“激光扫到这个东西会让局部空间被承认”连起来。
 - 对白只加一句“……刚才那块黑掉的地方，亮了一瞬。”，不解释规则。
 
-### Stage3：计算器之后、最终压缩之前的小组合段
+### Stage3：已废弃的计算器之后小组合段（历史记录）
 
 - 新容器：`Mechanism/ProjectedObservationBridge`
 - 锚点：`BridgeAnchor` at `Vector2(3260, 500)`，field radius `260px`，duration `4.8s`
@@ -45,7 +47,8 @@
   - 被压制平台 `LaserSequencePlatform` 在 `Vector2(3460, 560)`，碰撞形状仍是 `88x24`。
   - 锚点到平台中心距离约 `208.8px`；field radius `260px` 覆盖 `208.8 + 45.6 = 254.4px`，留约 `5.6px` 安全量。
   - blind zone 半径 `126px`，以平台中心为圆心；覆盖平台 footprint，同时不侵入整个 FinalCompression 路线。
-- 玩家侧意图：先看到平台在盲区里不稳定/不可被普通视口承认，再用固定锚点投出局部观测岛，最后进入真正的压缩段。
+- 历史玩家侧意图：先看到平台在盲区里不稳定/不可被普通视口承认，再用固定锚点投出局部观测岛，最后进入真正的压缩段。
+- 当前状态：该桥段已移除；Stage3 当前流程为窗口对齐 -> 窗口计算器 -> 最终压缩 -> 激光顺序平台 -> 解除机关 -> Stage4Door，不再恢复 blind zone / anchor bridge。
 
 ## 明确拒绝的方向
 
@@ -66,6 +69,6 @@
 ## 手动试玩关注点
 
 1. Stage2 锚点是否在激光解锁演出中自然被看到；如果不够，优先改演出方向/短对白，不加说明牌。
-2. Stage3 blind zone 视觉是否足够“不被承认”；如果太抽象，优先加强区域材质/光效，而不是加文字。
-3. Field duration 是否让玩家感觉需要行动但不焦虑；Stage3 当前 `4.8s` 是偏保守的可通关值。
-4. Projected observation 是否抢走 FinalCompression 的峰值；如果抢节奏，缩短桥段而不是扩写机制。
+2. Stage3 blind zone / bridge 已废弃，不再作为当前验收项。
+3. 若未来重新引入 Stage3 authored anchor，必须先更新当前 Stage3 合同和路线测试，不能直接恢复本历史节点。
+4. Projected observation 是否抢走 FinalCompression 的峰值仍是未来扩展风险；如果抢节奏，缩短桥段而不是扩写机制。

@@ -22,6 +22,7 @@ public partial class WindowCalculator : Node
     private double _pendingTimer;
     private bool _isCalculating;
     private bool _isApplied;
+    private bool _isFailedPreview;
     private bool _isCommitted;
 
     public override void _Process(double delta)
@@ -57,11 +58,21 @@ public partial class WindowCalculator : Node
 
     public bool has_uncommitted_preview() => _isApplied && !_isCommitted;
 
-    public void press_button(StringName buttonId)
+    public bool press_button(StringName buttonId)
     {
-        if (buttonId.IsEmpty || _isApplied || _isCommitted)
+        if (buttonId.IsEmpty || _isCommitted)
         {
-            return;
+            return false;
+        }
+
+        if (_isApplied)
+        {
+            if (!_isFailedPreview)
+            {
+                return false;
+            }
+
+            restore_current_edges();
         }
 
         _pressedButtons.Add(buttonId);
@@ -73,6 +84,8 @@ public partial class WindowCalculator : Node
         {
             submit_combination();
         }
+
+        return true;
     }
 
     public bool submit_combination()
@@ -84,7 +97,7 @@ public partial class WindowCalculator : Node
 
         if (_isApplied)
         {
-            return true;
+            return !_isFailedPreview;
         }
 
         if (CombinationMatches())
@@ -93,10 +106,7 @@ public partial class WindowCalculator : Node
             return true;
         }
 
-        _isCalculating = false;
-        _isApplied = false;
-        SetProcess(false);
-        restore_current_edges();
+        apply_failed_edges();
         EmitSignal(SignalName.calculation_failed);
         return false;
     }
@@ -111,6 +121,7 @@ public partial class WindowCalculator : Node
 
         _isCalculating = false;
         _isApplied = true;
+        _isFailedPreview = false;
         _isCommitted = false;
         SetProcess(false);
         EndActiveTemporary(manager);
@@ -130,7 +141,7 @@ public partial class WindowCalculator : Node
 
     public void expire_current_effect()
     {
-        if (_isCommitted)
+        if (_isCommitted || _isFailedPreview)
         {
             return;
         }
@@ -141,7 +152,7 @@ public partial class WindowCalculator : Node
     public bool commit_current_edges_permanent()
     {
         var manager = ResolveManager();
-        if (manager == null || !_isApplied)
+        if (manager == null || !_isApplied || _isFailedPreview)
         {
             return false;
         }
@@ -152,6 +163,7 @@ public partial class WindowCalculator : Node
         _isCommitted = true;
         _isCalculating = false;
         _isApplied = false;
+        _isFailedPreview = false;
         _pressedButtons.Clear();
         _currentEdges = NewEdges();
         SetProcess(false);
@@ -171,9 +183,28 @@ public partial class WindowCalculator : Node
         _pendingTimer = 0.0;
         _isCalculating = false;
         _isApplied = false;
+        _isFailedPreview = false;
         _isCommitted = false;
         SetProcess(false);
         EmitSignal(SignalName.calculation_reset);
+    }
+
+    private void apply_failed_edges()
+    {
+        var manager = ResolveManager();
+        if (manager == null)
+        {
+            restore_current_edges();
+            return;
+        }
+
+        _isCalculating = false;
+        _isApplied = true;
+        _isFailedPreview = true;
+        _isCommitted = false;
+        SetProcess(false);
+        EndActiveTemporary(manager);
+        _temporaryToken = manager.begin_temporary_edges(_currentEdges, (int)GetInstanceId());
     }
 
     private bool CombinationMatches()
