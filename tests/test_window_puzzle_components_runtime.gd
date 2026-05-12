@@ -101,6 +101,9 @@ func _test_stage3_gate_visual_contract(failures: Array[String]) -> void:
 	_expect(open_offset_value is Vector2, failures, "Stage3MechanismGate should export open_offset for editor tuning.")
 	_expect((typeof(open_duration_value) == TYPE_FLOAT or typeof(open_duration_value) == TYPE_INT) and float(open_duration_value) > 0.0, failures, "Stage3MechanismGate should export a nonzero open_duration.")
 	_expect(gate.get("light_paths") is Array, failures, "Stage3MechanismGate should export light_paths for solved/warning feedback.")
+	var shape := gate.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	var rect_shape := shape.shape as RectangleShape2D if shape != null else null
+	_expect(rect_shape != null and rect_shape.size.y >= 280.0, failures, "Stage3MechanismGate should be a tall route-blocking gate, not a short cabinet players can jump over.")
 
 	gate.call("open")
 	await process_frame
@@ -232,7 +235,17 @@ func _test_window_calculator_edges(failures: Array[String]) -> void:
 	manager.capture_base_window(Vector2i(100, 100), Vector2i(640, 360))
 	var base_rect := manager.get_target_rect()
 
+	calculator.press_button(&"A")
+	calculator.press_button(&"D")
+	calculator.press_button(&"E")
+	var wrong_rect := manager.get_target_rect()
+	_expect(wrong_rect != base_rect, failures, "Wrong WindowCalculator submissions should still preview their accumulated temporary window edges.")
+	_expect(wrong_rect.size == Vector2i(base_rect.size.x + 320, base_rect.size.y + 80), failures, "Wrong A+D+E calculation should preview its actual edge result until the next calculation starts.")
+	_expect(calculator.has_uncommitted_preview(), failures, "Wrong WindowCalculator preview should remain pending so death/next calculation can restore it.")
 	calculator.press_button(&"B")
+	_expect(manager.get_target_rect() == base_rect, failures, "Starting the next WindowCalculator input should first restore the previous wrong preview.")
+	var after_restart_edges := calculator.get_current_edges()
+	_expect(int(after_restart_edges.get("top", 0)) == 80 and int(after_restart_edges.get("bottom", 0)) == 0, failures, "After restoring a wrong preview, the new button press should become the first input of the next calculation.")
 	calculator.press_button(&"C")
 	calculator.press_button(&"E")
 	var edges := calculator.get_current_edges()

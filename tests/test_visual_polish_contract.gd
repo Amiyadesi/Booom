@@ -16,6 +16,7 @@ const STAGE1_SCENE := "res://scenes/Game/Stage/stage1.tscn"
 const STAGE2_SCENE := "res://scenes/Game/Stage/stage2.tscn"
 const STAGE3_SCENE := "res://scenes/Game/Stage/stage3.tscn"
 const STAGE4_SCENE := "res://scenes/Game/Stage/stage4.tscn"
+const STAGE3_GATE_SCENE := "res://scenes/StageOrgan/Interactables/stage3_mechanism_gate.tscn"
 
 
 func _init() -> void:
@@ -109,6 +110,7 @@ func _test_stage_lighting_and_foreground_contract(failures: Array[String]) -> vo
 	var stage2 := _read_text(STAGE2_SCENE)
 	var stage3 := _read_text(STAGE3_SCENE)
 	var stage4 := _read_text(STAGE4_SCENE)
+	var stage3_gate := _read_text(STAGE3_GATE_SCENE)
 	var stage1_source := _read_text(STAGE1_SOURCE)
 	var stage_reference_modulate := "Color(0.47108227, 0.52057844, 0.6643224, 1)"
 
@@ -123,7 +125,10 @@ func _test_stage_lighting_and_foreground_contract(failures: Array[String]) -> vo
 	_expect(stage1.contains("OpeningObservationStrip") and stage1.contains("SpikeCorridorWarningStrip") and stage1.contains("WeaponDoorServiceStrip") and stage1.contains("TubeCore") and stage1.contains("EndCapLeft") and stage1.contains("FixtureLight") and stage1.contains("LD_HousingBevel") and stage1.contains("LD_BeamWash"), failures, "Stage1 strip lights should be layered fixtures with housing, end caps, glass core, beam wash, and local light.")
 	_expect(stage1.contains("LD_OpeningObservationFrame") and stage1.contains("LD_WeaponDoorConduitBundle") and stage1.contains("LD_SpikeHazardStripe"), failures, "Stage1 decor should read as authored lab space: observation frame, weapon conduits, and hazard striping.")
 	_expect(stage2.contains("Stage2LabDecor") and stage2.contains("EntryBackWallPanel") and stage2.contains("TunnelServicePipe") and stage2.contains("CrystalWarningPlate") and stage2.contains("BossAccessControlBox"), failures, "Stage2 should include readable lab panels, pipework, warning plates, and control boxes.")
-	_expect(stage3.contains("Stage3LabDecor") and stage3.contains("EntryWallPanel") and stage3.contains("Color(0.035, 0.052, 0.06, 0.58)") and stage3.contains("AlignmentWallGrid") and stage3.contains("CalculatorRackPanel") and stage3.contains("CompressionWarningPlate"), failures, "Stage3 decor should stay readable with authored wall panels/racks while preserving the low-density alpha range.")
+	_expect(stage3.contains("Stage3LabDecor") and stage3.contains("Stage3LightLayer"), failures, "Stage3 should keep editable lab decor and guide-light containers without requiring specific fake-detail nodes.")
+	_expect(not stage3.contains("AlignmentWallGrid") and not stage3.contains("CalculatorRackLights") and not stage3.contains("CompressionWarningSlashA"), failures, "Stage3 should not restore dense naked Line2D/Polygon2D fake detail that reads as AI clutter.")
+	_expect(_count_occurrences(stage3, "type=\"Line2D\"") <= 26 and _count_occurrences(stage3, "type=\"Polygon2D\"") <= 24, failures, "Stage3 should keep visual guide geometry sparse enough for gameplay readability.")
+	_expect(not _contains_near_black_high_alpha(stage3) and not _contains_near_black_high_alpha(stage3_gate), failures, "Stage3 mechanisms should use dark blue-gray material colors, not high-alpha near-black slabs against the gray TileMap.")
 	_expect(stage2.contains("EntryCeilingStrip") and stage2.contains("CrystalContainmentStrip") and stage2.contains("TubeCore") and stage2.contains("EndCapRight") and stage2.contains("FixtureLight") and stage2.contains("LD_HousingBevel") and stage2.contains("LD_BeamWash"), failures, "Stage2 should use layered tube-light fixtures, not naked debug lines.")
 	_expect(stage2.contains("LD_EntryObservationFrame") and stage2.contains("LD_TunnelPipeClamp") and stage2.contains("LD_CrystalContainmentRibs") and stage2.contains("LD_BossBulkheadFrame"), failures, "Stage2 decor should add a small amount of recognizable lab structure around each gameplay beat.")
 	_expect(stage3.contains("CompressionWarningStrip") and stage3.contains("SegmentDividerA") and stage3.contains("FixtureLight"), failures, "Stage3 warning light should be a segmented tube fixture with local light.")
@@ -163,6 +168,34 @@ func _read_text(path: String) -> String:
 	if file == null:
 		return ""
 	return file.get_as_text()
+
+
+func _count_occurrences(source: String, needle: String) -> int:
+	var count := 0
+	var offset := 0
+	while true:
+		var index := source.find(needle, offset)
+		if index == -1:
+			return count
+		count += 1
+		offset = index + needle.length()
+	return count
+
+
+func _contains_near_black_high_alpha(source: String) -> bool:
+	var regex := RegEx.new()
+	regex.compile("Color\\(([^\\)]*)\\)")
+	for result in regex.search_all(source):
+		var parts := result.get_string(1).split(",", false)
+		if parts.size() < 4:
+			continue
+		var r := float(parts[0].strip_edges())
+		var g := float(parts[1].strip_edges())
+		var b := float(parts[2].strip_edges())
+		var a := float(parts[3].strip_edges())
+		if r <= 0.05 and g <= 0.05 and b <= 0.05 and a >= 0.5:
+			return true
+	return false
 
 
 func _expect(condition: bool, failures: Array[String], message: String) -> void:

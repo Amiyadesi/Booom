@@ -56,8 +56,7 @@ func _test_static_contract(failures: Array[String]) -> void:
 	var stage3_source := _read_text(STAGE3_SCENE)
 	var stage4_source := _read_text(STAGE4_SCENE)
 	_expect(stage2_source.contains("ObservationAnchorDemo"), failures, "Stage2 should introduce projected observation through an authored anchor.")
-	_expect(stage3_source.contains("BlindObservationArea") and stage3_source.contains("BridgeBlindZone") and stage3_source.contains("observation_blind_zone.tscn"), failures, "Stage3 should use an authored blind observation area for its observation puzzle.")
-	_expect(not stage3_source.contains("ProjectedObservationBridge") and not stage3_source.contains("observation_anchor.tscn"), failures, "Stage3 should not reuse the Stage2 projected-observation bridge pattern.")
+	_expect(not stage3_source.contains("BlindObservationArea") and not stage3_source.contains("BridgeBlindZone") and not stage3_source.contains("ProjectedObservationBridge") and not stage3_source.contains("observation_anchor.tscn"), failures, "Stage3 should keep the projected-observation bridge removed; Stage2 remains the authored anchor demo.")
 	_expect(not stage4_source.contains("observation_anchor.tscn") and not stage4_source.contains("ObservationAnchor"), failures, "Stage4 boss body should not become an observation anchor.")
 	_expect(not stage2_source.contains("右键激光："), failures, "Stage2 observation-anchor teaching should not rely on explicit right-click laser tooltip copy.")
 

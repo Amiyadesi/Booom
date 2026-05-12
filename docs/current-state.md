@@ -1,10 +1,10 @@
 # Boundary Window 当前交接状态
 
-最后更新：2026-05-08
+最后更新：2026-05-12
 
 ## 当前目标
 
-Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段横向追逐、Phase3 Q 暂停卡 Boss / 冲击波封印暂停循环、Boss 原地爆炸、击败后上方传送门返回 Boss 房间和 Stage3 出口已接入。Stage3 现在回收到 Stage1 式 TileMap 关卡外壳内的“正常推进后以时空压缩收尾”短关卡：窗口对齐、窗口计算器、投射观测桥、最终压缩综合段、压缩中激光顺序传送平台、解除机关和 Stage4Door；Stage3 不再解锁 F，也不再写 `window_expand_unlocked`，场景内不再使用 `StaticBody2D` 灰盒机关门。Stage4 / FinalBoss 现在也使用根 `TileLayer` 承载 Boss 房间地形和背景，开场触发器解锁 F，播放一次 `stage4_t02_window_expand_unlock` 后进入 C# 三阶段机制 Boss：Phase1 四角点位弹幕/激光/受伤瞬移，Phase2 串行缩窗/引力节奏 + F 键反制清压，Phase3 相机解绑后拖窗口追 Boss；击败后显示胜利信标和 `VictoryDoor`，通往只含结局触发、THE END、返回主菜单的最简 Stage5 房间。2026-05-07 normal-version polish 已完成一轮小改并修正方向：Stage2 追逐/返回反馈、FinalBoss 静止可输出 cue、Stage5 结尾面板轻反馈保留；显性机制说明牌已撤回，后续机制教学优先用 authored demo、场景演出和澄息对白。2026-05-08 增加了固定 authored `ObservationAnchor` / `ProjectedObservationField` / 环境 `ObservationBlindZone`：Stage2 在激光解锁后用一个锚点演示局部观测亮起，Stage3 在计算器后、最终压缩前加入一小段“环境盲区 + 投射观测岛”桥段；玩家仍不能自由摆放观测区或制造盲区，Boss 也不作为锚点。
+Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光解锁、晶体谜题、Boss 三阶段横向追逐、Phase3 Q 暂停卡 Boss / 冲击波封印暂停循环、Boss 原地爆炸、击败后上方传送门返回 Boss 房间和 Stage3 出口已接入。Stage3 现在回收到 Stage1 式 TileMap 关卡外壳内的“正常推进后以时空压缩收尾”短关卡：窗口对齐、窗口计算器、最终压缩综合段、压缩中激光顺序传送平台、解除机关和 Stage4Door；Stage3 不再解锁 F，也不再写 `window_expand_unlocked`，场景内不再使用 `StaticBody2D` 灰盒机关门。2026-05-12 二次修正后，Stage3 `BgLayer` 不再含亮色短横灯 `(4,15)`，两道机制门改为高闸门，计算器错误组合也会给临时窗口反馈，最终压缩段改成左下到右上的平台路线。Stage4 / FinalBoss 现在也使用根 `TileLayer` 承载 Boss 房间地形和背景，开场触发器解锁 F，播放一次 `stage4_t02_window_expand_unlock` 后进入 C# 三阶段机制 Boss：Phase1 四角点位弹幕/激光/受伤瞬移，Phase2 串行缩窗/引力节奏 + F 键反制清压，Phase3 相机解绑后拖窗口追 Boss；击败后显示胜利信标和 `VictoryDoor`，通往只含结局触发、THE END、返回主菜单的最简 Stage5 房间。2026-05-07 normal-version polish 已完成一轮小改并修正方向：Stage2 追逐/返回反馈、FinalBoss 静止可输出 cue、Stage5 结尾面板轻反馈保留；显性机制说明牌已撤回，后续机制教学优先用 authored demo、场景演出和澄息对白。2026-05-08 增加的固定 authored `ObservationAnchor` / `ProjectedObservationField` / 环境 `ObservationBlindZone` 当前只落在 Stage2 authored anchor demo；Stage3 的 projected-observation bridge / blind-zone 小段已被当前合同废弃并从可玩场景移除，避免第三关再次承担新机制教学。
 
 ---
 
@@ -87,14 +87,14 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 - Stage5：仍是最轻结局房间；`ShowEndingCanvas()` 只加一次 `WindowAlignSuccess` 和轻 `PulseWindowVignette`，不新增结局流程、不新增死亡/复活/鼓励 title。
 - 手动试玩剩余风险：Stage2 Phase3 loop 音效是否过频、Stage2 激光 demo 是否足够说明平台/晶体、Stage3 是否需要更自然的澄息/机关演出、Stage4 Phase3 是否仅靠 Boss 行为和短提示就能被理解、Stage5 reveal feedback 是否过于“成功音”而削弱安静情绪，都需要一次完整实机路线判断。
 
-### Observation Anchor / 投射观测桥段（2026-05-08）
-- 设计记录：`docs/observation-anchor-plan-2026-05-07.md` 是本轮权威交接；里面记录了拒绝自由摆放观测区、玩家制造盲区、Boss anchor、长工具提示和结局扩写的原因。
+### Observation Anchor / Stage3 桥段废弃状态（2026-05-11）
+- 设计记录：`docs/observation-anchor-plan-2026-05-07.md` 现在保留 Stage2 authored anchor 的当前依据，并把 Stage3 `ProjectedObservationBridge` / `BridgeBlindZone` 小段标为历史废弃方案；不要据此恢复 Stage3 bridge。
 - `ObservationAnchor.cs` / `observation_anchor.tscn`：固定 Area2D 锚点，只接受 `LaserBeam2D.PLAYER_TEAM`，短充能后激活固定子节点 `ProjectedObservationField`；Boss 激光不会充能。
 - `ProjectedObservationField.cs` / `projected_observation_field.tscn`：固定半径和固定时长，只给重叠的 `EyeObservedState` 增加 projected observation source；不调用 `receive_hit`、不造成伤害、不直接打开 Boss 输出窗口。退出树或超时会清理 source。
 - `ObservationBlindZone.cs` / `observation_blind_zone.tscn`：环境盲区只对重叠 receiver 加 blind source；玩家没有任何 free-place input/action。`EyeObservedState` 的有效观测优先级为 projected source > viewport observed 且不在 blind source 内。
 - Stage2 落点：`Mechanism/ObservationAnchorDemo` at `Vector2(1120, 360)`，`field_radius = 160`。量测依据：`LaserUnlockPickup` at `(942,480)`、`EyePlatformTunnel01` at `(1227,369)`、眼睛平台 footprint `88x24` 半对角线约 `45.6px`；锚点到平台中心约 `107.4px`，半径覆盖 `107.4 + 45.6`。对白只加一句“……刚才那块黑掉的地方，亮了一瞬。”，不解释规则。
-- Stage3 落点：`Mechanism/ProjectedObservationBridge/BridgeAnchor` at `Vector2(3260,500)`，`field_radius = 260`；`BridgeBlindZone` at `Vector2(3460,560)`，中心压在 `FinalCompression/LaserSequencePlatform`。量测依据：`CalculatorGate` at `(3100,600)`、`CompressionStartTrigger` at `(3300,612)`、`LaserSequencePlatform` at `(3460,560)`，锚点到平台中心约 `208.8px`，半径覆盖 `208.8 + 45.6`。
-- 维护规则：后续若要继续扩展观测机制，优先增加 authored anchor/盲区组合和演出反馈；不要先加自由放置 UI、资源槽、存档或 Boss anchor。若场景不清楚，改动画、光效、机关反应或短对白，不加长 HUD 说明牌。
+- Stage3 当前状态：不再放置 `ProjectedObservationBridge`、`BridgeBlindZone`、`BlindObservationArea` 或 `observation_anchor.tscn`；第三关流程保持窗口对齐 -> 窗口计算器 -> 最终压缩 -> 激光顺序平台 -> 解除机关 -> Stage4Door。
+- 维护规则：后续若要继续扩展观测机制，优先在 Stage2 或新 authored 小段里验证 anchor/盲区组合和演出反馈；不要先加自由放置 UI、资源槽、存档或 Boss anchor。若场景不清楚，改动画、光效、机关反应或短对白，不加长 HUD 说明牌。
 
 ### 8. Stage2 质感雏形（2026-05-04）
 - `scenes/Game/Stage/stage2.tscn` 已扩为固定节点关卡：入口平台、眼睛平台+危险点、激光解锁、浮空隧道、晶体谜题、Boss 入口、Boss 房间、Phase3 上方追逐回路和常规 Stage3 出口。
@@ -104,7 +104,7 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 - 新增 `PolygonCrystal`：挂 `MainViewportVisibility2D`，只有 `PARTIAL` 时接受伤害；近战立即破坏，玩家激光持续照射 1.5 秒破坏，`FULL/NONE` 只给无效反馈。
 - Stage2 普通谜题眼睛平台继续使用 `EyeTeleportPoint`；Boss Phase3 专用 `BossChaseEyePlatform` 不依赖点位，由 `Phase3ChasePlatformSpawner` 在 Boss 房间 x 范围内回收生成。
 - `Stage2BossArena` 负责三阶段场地扩展、横向追逐平台启动、三阶段临时复活点、Boss 原地爆炸和击败后的 `Phase3ReturnPortal`；传送门把玩家送回 Stage2 Boss 房间的 authored `ReturnPoint`，再由常规 `stage2_end` 门进入 Stage3。Boss 脚本只发信号，不直接操作场地。
-- `stage3.tscn` / `Stage3.cs` 已回收到 Stage3 压缩收尾短关卡：Stage2 出口可加载，Stage3 入口门可返回 `stage2_end`，流程为窗口对齐、窗口计算器、投射观测桥、`FinalCompression` 最终压缩综合段、压缩中激光顺序传送平台、解除机关和 Stage4Door。场景结构按 Stage1 风格整理为根 `TileLayer` + `Mechanism`：`TileLayer/TileMapLayer` 承载碰撞地形，`TileLayer/BgLayer` 和 `BgLayer2` 只做非碰撞背景；门、检查点、对白触发器、Puzzle3、Puzzle4、ProjectedObservationBridge 和 FinalCompression 都在 `Mechanism`。Stage3 不包含 `AbilityUnlockZone`，不调用 `unlock_window_expand()`，不写 `window_expand_unlocked`，也不再保留 `KeyPrompts` 或 Stage3 场景内 `StaticBody2D` 机关；窗口对齐 / 计算器门使用 reusable `stage3_mechanism_gate.tscn`。最终压缩只用 `begin_temporary_edges/end_temporary_edges` 临时边界，并在解除机关、玩家死亡或 stage exit 时恢复，同时停止 keyed loop。窗口对齐、计算器和压缩反馈保留短音效 / vignette，计算器临时边界仍不污染永久 LevelModule 状态。
+- `stage3.tscn` / `Stage3.cs` 已回收到 Stage3 压缩收尾短关卡：Stage2 出口可加载，Stage3 入口门可返回 `stage2_end`，流程为窗口对齐、窗口计算器、`FinalCompression` 最终压缩综合段、压缩中激光顺序传送平台、解除机关和 Stage4Door。场景结构按 Stage1 风格整理为根 `TileLayer` + `Mechanism`：`TileLayer/TileMapLayer` 承载碰撞地形，`TileLayer/BgLayer` 和 `BgLayer2` 只做非碰撞背景；门、检查点、对白触发器、Puzzle3、Puzzle4 和 FinalCompression 都在 `Mechanism`。Stage3 不包含 `AbilityUnlockZone`，不调用 `unlock_window_expand()`，不写 `window_expand_unlocked`，不再保留 `KeyPrompts`、投射观测桥或 Stage3 场景内 `StaticBody2D` 机关；窗口对齐 / 计算器门使用 reusable `stage3_mechanism_gate.tscn`。最终压缩只用 `begin_temporary_edges/end_temporary_edges` 临时边界，并在解除机关、玩家死亡或 stage exit 时恢复，同时停止 keyed loop。窗口对齐、计算器和压缩反馈保留短音效 / vignette，计算器临时边界仍不污染永久 LevelModule 状态。
 
 ---
 
@@ -144,21 +144,41 @@ Stage2 已有一版“有质感的灰盒雏形”：浮空平台流程、激光�
 
 ## 验证记录
 
+2026-05-12 Stage3 关卡与视觉二次修正：
+- Stage3：`TileLayer/BgLayer` 亮色短横灯 atlas `(4,15)` 已清零，合同改为 `bright_count == 0`；墙面只保留暗色实验室 panel / 少量功能性 accent，避免后续 AI 为过测试继续铺白色短横灯。
+- WindowCalculator：错误组合会应用当前累计 `button_edge_deltas` 作为 failed temporary preview，不显示 alignment zone、不打开 calculator gate、不 commit；失败 preview 保留到下一次按钮输入，下一次输入会先恢复旧 preview、清 latch / error，再把当前按钮作为新计算第一步。Stage3 按钮触发顺序同步改为先调用 calculator，再按返回值 latch 当前按钮。
+- Gate / 按钮 / 路线：`stage3_mechanism_gate.tscn` 改为 Stage3 专用高闸门，碰撞 `150x320`、`open_offset = (0,-304)`；AlignmentGate / CalculatorGate 现在位于 `y=491`，闭合时覆盖跳跃上沿，打开后禁用碰撞。计算器按钮不再埋地：A/B/C 全局 y 约 `504`，D/E 全局 y 约 `584`。`CompressionStartTrigger` 在 `(3520,584)`，`CompressionReleaseSwitch` 在 `(4120,408)`。
+- FinalCompression：连续平地被打断，激光顺序平台点位形成左下到右上的实际路线：PointA `(3460,624)`、PointB `(3780,500)`、PointC `(4100,376)`；Stage4Door 调到 `(4240,440)`，release 位于右上落点附近。压缩区导视 rail / 支撑视觉跟随上升路线，不再是一条平地上的机制。
+- 视觉合同：`test_visual_polish_contract.gd` 增加 Stage3 防回退，禁止大面积高 alpha 近纯黑块，限制巨大透明框和假装饰密度；Stage3 大块机制面板、闸门、压缩墙、前景 rail 改成深蓝灰材质色，cyan/gold/red 只承担功能状态。
+- `dotnet build Human.csproj --nologo`：通过，0 warning，0 error。
+- Godot headless OK marker：`STAGE3_TILEMAP_VISUAL_CONTRACT_OK`、`STAGE3_FINAL_COMPRESSION_CONTRACT_OK`、`VISUAL_POLISH_CONTRACT_OK`、`WINDOW_PUZZLE_COMPONENTS_RUNTIME_OK`、`STAGE4_FINAL_BOSS_CONTRACT_OK`、`FULL_STORY_ROUTE_CONTRACT_OK`。
+- 退出码备注：`test_stage3_tilemap_visual_contract.gd` 和 `test_visual_polish_contract.gd` 在 OK marker 后仍有既有 ObjectDB/resource cleanup 噪声并返回 `-1073741819`；本轮无 assertion failure。`test_stage3_window_expand_contract.gd`、`test_window_puzzle_components_runtime.gd`、`test_stage4_final_boss_contract.gd`、`test_full_story_route_contract.gd` 本轮 exit code 为 0。
+- 剩余风险：本轮仍没有替代编辑器隐藏 gizmo 后的人工视觉验收；需要实机看 calculator / final compression / exit 三段的跳跃手感、按钮显眼度和色阶是否符合作者审美。
+
+2026-05-11 Stage3 保守降噪与关卡合同修正：
+- Stage3：保留机制坐标和碰撞根，降低 `TileLayer/BgLayer` 亮色短横灯密度，`BgLayer` 当前为 2348 cells、覆盖约 `4544x544px`、亮色短横灯 atlas `(4,15)` 为 12 cells、9 种 atlas、最大单一 atlas 占比约 0.382。`Stage3LabDecor` 保留 3 条导视线和 3 个宽面板，`Stage3LightLayer` 降到 gameplay 后方，前景遮挡层降权。
+- 合同：`test_stage3_tilemap_visual_contract.gd` 改为覆盖范围 + 密度上限 + atlas 多样性；`test_stage3_window_expand_contract.gd` / `test_visual_polish_contract.gd` 改为验证低密度层级、机制容器、无显性提示、无灰盒机制，不再要求具体假装饰节点；`test_observation_anchor_runtime.gd` 同步 Stage3 bridge removed 合同，Stage2 authored anchor 仍保留。
+- 文档：`docs/observation-anchor-plan-2026-05-07.md` 标注 Stage3 `ProjectedObservationBridge` / `BridgeBlindZone` 为历史废弃方案；Stage2 `ObservationAnchorDemo` 仍是当前保留的 authored anchor demo。
+- `dotnet build Human.csproj --nologo`：通过，0 warning，0 error。
+- Godot headless OK marker：`STAGE3_TILEMAP_VISUAL_CONTRACT_OK`、`STAGE3_FINAL_COMPRESSION_CONTRACT_OK`、`VISUAL_POLISH_CONTRACT_OK`、`STAGE4_FINAL_BOSS_CONTRACT_OK`、`FULL_STORY_ROUTE_CONTRACT_OK`、`OBSERVATION_ANCHOR_RUNTIME_OK`。
+- 退出码备注：`test_stage3_tilemap_visual_contract.gd`、`test_visual_polish_contract.gd`、`test_observation_anchor_runtime.gd` 在 OK marker 后仍有既有 ObjectDB/resource cleanup 噪声并返回 `-1073741819`；本轮未出现 assertion failure。Stage3 window expand、Stage4 final boss、full story route 的本轮记录 exit code 为 0。
+- 视觉验收备注：headless root/SubViewport 截图脚本在本机 Godot/Mono 进程内超时，未产出可靠 PNG；本轮用静态量测确认白色短横灯不再铺满、装饰节点密度受限、关键机关 position/scale/z_index/collision 未被移动。仍建议后续在编辑器隐藏 gizmo 后做一次完整路线截图/手测。
+
 2026-05-08 Stage2 Boss / Stage3 机关重排修复：
 - Stage2：Boss Phase3 现在会在 Q 暂停卡住时发出 stuck 信号，超时后冲击波恢复相机并封印暂停；Phase3 开墙包含 Ceiling / LeftWall / RightWall。Boss 击败后不再执行坠落滑道，改为原地爆炸、清理小兵、在爆炸点上方生成 `Phase3ReturnPortal`，传送回 Stage2 Boss 房间 `ReturnPoint` 后再开放常规 Stage3 出口。
-- Stage3：删除 `KeyPrompts` 和场景内所有 `StaticBody2D` 机关；窗口对齐门 / 计算器门改为 reusable `stage3_mechanism_gate.tscn`，遮挡块改为 `AnimatableBody2D` 碰撞根。机关节奏重排为窗口对齐约 `x=1580`、计算器约 `x=2520`、投射观测桥约 `x=3340..3620`、最终压缩约 `x=3520..4120`、Stage4Door `x=4240`。
+- Stage3：删除 `KeyPrompts` 和场景内所有 `StaticBody2D` 机关；窗口对齐门 / 计算器门改为 reusable `stage3_mechanism_gate.tscn`，遮挡块改为 `AnimatableBody2D` 碰撞根。当前机关节奏为 AlignmentGate 约 `x=1820`、计算器目标/门约 `x=2520/2760`、最终压缩约 `x=3520..4120`、Stage4Door `x=4240`。
 - `dotnet build Human.csproj`：通过，31 个既有 addons nullable / unused warning，0 error。
 - Godot headless OK marker：`STAGE2_BOSS_ARENA_CONTRACT_OK`、`STAGE2_FLOW_CONTRACT_OK`、`STAGE2_DIALOGUE_TRIGGERS_CONTRACT_OK`、`PHASE3_CHASE_LOOP_CONTRACT_OK`、`STAGE3_FINAL_COMPRESSION_CONTRACT_OK`、`WINDOW_PUZZLE_COMPONENTS_RUNTIME_OK`、`STAGE3_TILEMAP_VISUAL_CONTRACT_OK`、`FULL_STORY_ROUTE_CONTRACT_OK`、`STAGE4_FINAL_BOSS_CONTRACT_OK`。
 - 退出码备注：`test_stage2_flow_contract.gd`、`test_stage2_dialogue_triggers_contract.gd`、`test_phase3_chase_loop_contract.gd`、`test_stage3_tilemap_visual_contract.gd` 仍在 OK marker 后出现既有 C# dispose / ObjectDB/resource cleanup 噪声导致非零退出；本轮无 assertion failure。
 - 剩余风险：尚未替代完整人工实机试玩；Stage2 冲击波封印节奏、Boss 爆炸后传送门是否足够显眼、Stage3 新间距和门视觉是否自然，需要路线手测调参。
 
-2026-05-08 Observation Anchor / 投射观测桥段：
-- 计划/交接：新增 `docs/observation-anchor-plan-2026-05-07.md`，记录固定 authored anchor、环境盲区、拒绝自由放置/玩家造盲区/Boss anchor/长工具提示的原因，以及 Stage2/Stage3 placement 的尺寸计算。
-- 玩家侧改动：Stage2 `ObservationAnchorDemo` 在激光解锁后提供一次局部观测亮起；Stage3 `ProjectedObservationBridge` 在计算器后、最终压缩前提供一段环境盲区 + 投射观测岛组合。Stage4/Stage5 未扩写，Boss 不作为 anchor。
+2026-05-08 Observation Anchor / 投射观测桥段（2026-05-11 更新 Stage3 状态）：
+- 计划/交接：新增 `docs/observation-anchor-plan-2026-05-07.md`，记录固定 authored anchor、环境盲区、拒绝自由放置/玩家造盲区/Boss anchor/长工具提示的原因，以及 Stage2 placement 与已废弃 Stage3 placement 的尺寸计算。
+- 玩家侧改动：Stage2 `ObservationAnchorDemo` 在激光解锁后提供一次局部观测亮起；Stage3 `ProjectedObservationBridge` / `BridgeBlindZone` 后续已按当前第三关合同废弃，不再作为可玩场景内容。Stage4/Stage5 未扩写，Boss 不作为 anchor。
 - `dotnet build Human.csproj`：通过，31 个既有 addons nullable / unused warning，0 error。
 - Godot headless OK marker：`OBSERVATION_ANCHOR_RUNTIME_OK`、`STAGE2_FLOW_CONTRACT_OK`、`STAGE2_BOSS_ARENA_CONTRACT_OK`、`STAGE3_FINAL_COMPRESSION_CONTRACT_OK`、`STAGE4_FINAL_BOSS_CONTRACT_OK`、`FULL_STORY_ROUTE_CONTRACT_OK`。
 - 退出码备注：`test_observation_anchor_runtime.gd` 和 `test_stage2_flow_contract.gd` 在 OK marker 后仍有既有 ObjectDB/resource cleanup 或 C# dispose / shutdown 噪声导致非零退出；本轮无 assertion failure。Stage2 boss arena、Stage3、Stage4、full story route 本轮记录的 per-test exit code 为 0。
-- 剩余风险：没有替代人工实机试玩；Stage2 锚点是否能在激光演出中自然被注意到、Stage3 blind zone 的“不可被普通观测承认”是否足够清楚、4.8s/260px 投射场是否过宽或过保守，需要一轮完整路线手测。
+- 剩余风险：没有替代人工实机试玩；Stage2 锚点是否能在激光演出中自然被注意到仍需路线手测。Stage3 bridge / blind zone 已废弃，后续风险转为第三关四个节奏点是否在无文字提示下仍能读清。
 
 2026-05-07 Normal-version playability polish：
 - 计划/走查：新增 `docs/playability-polish-plan-2026-05-07.md`，记录 stage1-5 场景、Stage1-5/FinalBoss 脚本、route tests 和 8 条 ranked playability pain list；本轮实现其中 6 组小改。

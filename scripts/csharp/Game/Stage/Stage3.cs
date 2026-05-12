@@ -172,8 +172,10 @@ public partial class Stage3 : BaseStage
             var capturedButtonId = new StringName(buttonId);
             button.TriggeredEvent += (mechanismButton, _) =>
             {
-                mechanismButton.set_latched(true);
-                calculator.press_button(capturedButtonId);
+                if (calculator.press_button(capturedButtonId))
+                {
+                    mechanismButton.set_latched(true);
+                }
             };
         }
 
