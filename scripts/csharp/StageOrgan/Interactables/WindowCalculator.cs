@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using Godot.Collections;
 
@@ -7,10 +8,13 @@ public partial class WindowCalculator : Node
     [Signal] public delegate void calculation_appliedEventHandler(Dictionary edges);
     [Signal] public delegate void calculation_failedEventHandler();
     [Signal] public delegate void calculation_resetEventHandler();
+    [Signal] public delegate void input_changedEventHandler(Dictionary edges, Array<StringName> pressedButtons);
+    [Signal] public delegate void countdown_changedEventHandler(Dictionary edges, Array<StringName> pressedButtons, double remainingSeconds);
 
     [Export] public Array<StringName> required_combination = new();
     [Export] public Dictionary button_edge_deltas = new();
-    [Export(PropertyHint.Range, "0.1,10,0.1,suffix:s")] public double timeout_between_presses = 3.0;
+    [Export(PropertyHint.Range, "0.1,10,0.1,suffix:s")] public double timeout_between_presses = 4.0;
+    [Export(PropertyHint.Range, "1,5,1")] public int max_button_count = 5;
     [Export(PropertyHint.Range, "0,30,0.1,suffix:s")] public double restore_after_seconds = 5.0;
     [Export(PropertyHint.Range, "0,30,0.1,suffix:s")] public double preview_restore_after_seconds = 5.0;
     [Export] public StringName success_effect_id = new("stage3_calculator_window_growth");
@@ -37,15 +41,19 @@ public partial class WindowCalculator : Node
         if (_pendingTimer >= timeout_between_presses)
         {
             submit_combination();
+            return;
         }
+
+        EmitCountdownChanged();
     }
 
     public override void _Ready()
     {
         if (required_combination.Count == 0)
         {
+            required_combination.Add(new StringName("B"));
             required_combination.Add(new StringName("C"));
-            required_combination.Add(new StringName("D"));
+            required_combination.Add(new StringName("E"));
         }
 
         if (button_edge_deltas.Count == 0)
@@ -55,6 +63,7 @@ public partial class WindowCalculator : Node
     }
 
     public Dictionary get_current_edges() => _currentEdges.Duplicate();
+    public Dictionary get_success_edges() => ResolveSuccessEdges().Duplicate();
 
     public bool has_uncommitted_preview() => _isApplied && !_isCommitted;
 
@@ -74,16 +83,23 @@ public partial class WindowCalculator : Node
 
             restore_current_edges();
         }
+        else if (_isFailedPreview)
+        {
+            restore_current_edges();
+        }
+
+        if (ContainsButton(_pressedButtons, buttonId) || _pressedButtons.Count >= Mathf.Clamp(max_button_count, 1, 5))
+        {
+            return false;
+        }
 
         _pressedButtons.Add(buttonId);
         _currentEdges = AddEdges(_currentEdges, ResolveButtonEdges(buttonId));
         _pendingTimer = 0.0;
         _isCalculating = true;
         SetProcess(true);
-        if (IsInsideTree() && required_combination.Count > 0 && _pressedButtons.Count >= required_combination.Count)
-        {
-            submit_combination();
-        }
+        EmitInputChanged();
+        EmitCountdownChanged();
 
         return true;
     }
@@ -91,6 +107,11 @@ public partial class WindowCalculator : Node
     public bool submit_combination()
     {
         if (_isCommitted)
+        {
+            return false;
+        }
+
+        if (_pressedButtons.Count == 0)
         {
             return false;
         }
@@ -127,16 +148,6 @@ public partial class WindowCalculator : Node
         EndActiveTemporary(manager);
         _temporaryToken = manager.begin_temporary_edges(_currentEdges, (int)GetInstanceId());
         EmitSignal(SignalName.calculation_applied, _currentEdges);
-
-        var previewSeconds = PreviewRestoreSeconds();
-        if (previewSeconds > 0.0)
-        {
-            var timer = GetTree()?.CreateTimer(previewSeconds);
-            if (timer != null)
-            {
-                timer.Timeout += expire_current_effect;
-            }
-        }
     }
 
     public void expire_current_effect()
@@ -191,20 +202,11 @@ public partial class WindowCalculator : Node
 
     private void apply_failed_edges()
     {
-        var manager = ResolveManager();
-        if (manager == null)
-        {
-            restore_current_edges();
-            return;
-        }
-
         _isCalculating = false;
-        _isApplied = true;
+        _isApplied = false;
         _isFailedPreview = true;
         _isCommitted = false;
         SetProcess(false);
-        EndActiveTemporary(manager);
-        _temporaryToken = manager.begin_temporary_edges(_currentEdges, (int)GetInstanceId());
     }
 
     private bool CombinationMatches()
@@ -273,10 +275,41 @@ public partial class WindowCalculator : Node
         return preview_restore_after_seconds > 0.0 ? preview_restore_after_seconds : restore_after_seconds;
     }
 
+    private void EmitInputChanged()
+    {
+        EmitSignal(SignalName.input_changed, _currentEdges, _pressedButtons.Duplicate());
+    }
+
+    private void EmitCountdownChanged()
+    {
+        EmitSignal(
+            SignalName.countdown_changed,
+            _currentEdges,
+            _pressedButtons.Duplicate(),
+            Math.Max(timeout_between_presses - _pendingTimer, 0.0));
+    }
+
     private Dictionary ResolveSuccessEdges()
     {
         var normalizedSuccessEdges = NormalizeEdges(success_edges);
-        return HasNonzeroEdges(normalizedSuccessEdges) ? normalizedSuccessEdges : NormalizeEdges(_currentEdges);
+        if (HasNonzeroEdges(normalizedSuccessEdges))
+        {
+            return normalizedSuccessEdges;
+        }
+
+        var requiredEdges = ResolveRequiredCombinationEdges();
+        return HasNonzeroEdges(requiredEdges) ? requiredEdges : NormalizeEdges(_currentEdges);
+    }
+
+    private Dictionary ResolveRequiredCombinationEdges()
+    {
+        var edges = NewEdges();
+        foreach (var button in required_combination)
+        {
+            edges = AddEdges(edges, ResolveButtonEdges(button));
+        }
+
+        return edges;
     }
 
     private WindowBoundsManager? ResolveManager()

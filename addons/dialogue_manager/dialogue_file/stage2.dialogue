@@ -22,9 +22,6 @@ do wait(1.2)
 ~ stage2_t04_crystal_first
 澄息: 这是什么？
 澄息: 看上去好危险的样子...
-do crystal_ani()
-澄息: 饿啊...[next=auto]
-澄息: 还好你还在观测我嘿嘿...
 => END
 
 ~ stage2_t05_crystal_memory
@@ -45,6 +42,7 @@ do crystal_ani()
 
 ~ stage2_t08_boss_pre
 澄息: 这个...是什么东西？
+do reveal_boss_room_focus()
 澄息: ......它也和观测有关。
 澄息: 小心。
 => END

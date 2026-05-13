@@ -19,12 +19,13 @@ public partial class Stage2 : BaseStage
     private const string StageDeathCountFlag = "stage2_death_count";
     private const string DeathSnarkCountFlag = "stage2_d02_death_snark_count";
     private const string BossDefeatedFlag = "boss_defeated";
+    private const string CrystalBDestroyedFlag = "stage2_polygon_crystal_b_destroyed";
     private const string LaserTunnelCheckpointId = "stage2_after_laser_tunnel";
     private const string CrystalFirstSafeSpawnPath = "DialogueTriggers/T04_CrystalFirst/SafeSpawn";
+    private const string PolygonCrystalBPath = "Mechanism/PolygonCrystalB";
     private const float DeathSnarkChance = 0.4f;
     private const float LaserUnlockHintSeconds = 3.0f;
     private const float LaserMemoryDemoSeconds = 1.2f;
-    private const ulong CrystalTutorialDeathTimeoutMsec = 5000;
     private static readonly StringName ShowLaserHintForSecondsMethod = new("show_laser_hint_for_seconds");
 
     private static readonly string[] DeathSnarkTitles =
@@ -46,12 +47,11 @@ public partial class Stage2 : BaseStage
     private bool _playerDeathConnected;
     private bool _phase3DeathZoneConnected;
     private bool _phase3EndAreaConnected;
+    private bool _checkpointCameraSafetyConnected;
     private bool _playerVisibilityConnected;
     private bool _bossSequenceStarted;
     private bool _bossPreDialogueActive;
     private bool _deathDialogueCheckRunning;
-    private bool _crystalTutorialDeathActive;
-    private bool _crystalTutorialRunning;
     private string PendingObservedDialogueTitle = "";
 
     public override void _Ready()
@@ -84,12 +84,15 @@ public partial class Stage2 : BaseStage
         ConnectLaserUnlockPickup();
         ConnectCrystalSignals();
         ConnectBossArenaSignals();
+        ConnectCheckpointCameraSafety();
         ConnectPhase3DeathZone();
         ConnectPhase3EndArea();
         ConnectPlayerVisibilitySignal();
+        ApplyCrystalBStateIfNeeded();
 
         if (IsBossDefeated())
         {
+            MarkCrystalBDestroyed(quickSave: false);
             ApplyBossDefeatedState();
             CallDeferred(nameof(request_stage2_opening_dialogue));
             return;
@@ -123,6 +126,7 @@ public partial class Stage2 : BaseStage
         }
 
         _bossSequenceStarted = true;
+        MarkCrystalBDestroyed(quickSave: true);
         DisableBossArenaTrigger();
         _ = RunBossPreDialogueAndActivateAsync();
     }
@@ -246,11 +250,7 @@ public partial class Stage2 : BaseStage
 
     private void ForceCameraPauseOffForObservedDialogue()
     {
-        var game = GetTree()?.GetFirstNodeInGroup("game");
-        if (game != null && game.HasMethod("force_camera_pause"))
-        {
-            game.Call("force_camera_pause", false);
-        }
+        ForceCameraPauseOffForStage2Flow();
     }
 
     private bool IsPlayerObservedForDialogue()
@@ -320,94 +320,16 @@ public partial class Stage2 : BaseStage
         _ = PlayLaserMemoryDemoAsync();
     }
 
-    public async Task crystal_ani()
+    public async void reveal_boss_room_focus()
     {
-        if (_crystalTutorialRunning || player == null)
+        if (_bossArena == null || player == null || _phantomCamera2D == null)
         {
             return;
         }
 
-        _crystalTutorialRunning = true;
-        _crystalTutorialDeathActive = true;
-        var input = player.GetNodeOrNull<InputComponent>("Components/InputComponent");
-        var previousInputSource = input?.input_source ?? InputComponent.InputSource.Player;
-        var previousInputEnabled = input?.enabled ?? false;
-        var previousCanPause = player.can_pause;
-        var previousCanLaser = player.can_laser;
-        var previousCanWindowExpand = player.can_window_expand;
-
-        try
-        {
-            var safeSpawn = ResolveCrystalFirstSafeSpawnPosition(player.GlobalPosition);
-            GdAccess.SetPlayerSavedPosition(safeSpawn);
-            GdAccess.LevelModule?.Call(
-                "record_checkpoint",
-                StageLevelId,
-                new StringName(LaserTunnelCheckpointId),
-                safeSpawn);
-
-            SetPlayerCanPause(false);
-            player.can_laser = false;
-            player.can_window_expand = false;
-
-            if (input != null)
-            {
-                input.input_source = InputComponent.InputSource.Ai;
-                input.enabled = true;
-                input.simulate_move(Vector2.Right);
-            }
-
-            await WaitForCrystalTutorialDeathAsync();
-            input?.simulate_move(Vector2.Zero);
-            await WaitForCrystalTutorialReviveAsync();
-        }
-        finally
-        {
-            if (input != null)
-            {
-                input.simulate_move(Vector2.Zero);
-                input.clear_all();
-                input.input_source = previousInputSource;
-                input.enabled = previousInputEnabled;
-            }
-
-            player.can_laser = previousCanLaser;
-            player.can_window_expand = previousCanWindowExpand;
-            SetPlayerCanPause(previousCanPause);
-            _crystalTutorialDeathActive = false;
-            _crystalTutorialRunning = false;
-        }
-    }
-
-    private async Task WaitForCrystalTutorialDeathAsync()
-    {
-        var tree = GetTree();
-        if (tree == null || player == null)
-        {
-            return;
-        }
-
-        var timeoutAt = Time.GetTicksMsec() + CrystalTutorialDeathTimeoutMsec;
-        while (player != null && !player.is_dead && Time.GetTicksMsec() < timeoutAt)
-        {
-            await ToSignal(tree, SceneTree.SignalName.PhysicsFrame);
-        }
-    }
-
-    private async Task WaitForCrystalTutorialReviveAsync()
-    {
-        var tree = GetTree();
-        if (tree == null || player == null || !player.is_dead)
-        {
-            return;
-        }
-
-        while (player != null && player.is_dead)
-        {
-            await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-        }
-
-        await ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+        ForceCameraPauseOffForStage2Flow();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        _bossArena.Call("reveal_boss_room_focus", player, _phantomCamera2D);
     }
 
     private async Task PlayLaserMemoryDemoAsync()
@@ -459,6 +381,7 @@ public partial class Stage2 : BaseStage
 
     private void OnCrystalDestroyed(Node2D crystal)
     {
+        RecordCrystalBDestroyed(quickSave: true);
         RequestStage2DialogueOnce(T06CrystalDestroyed);
     }
 
@@ -474,6 +397,55 @@ public partial class Stage2 : BaseStage
         _bossArenaSignalsConnected = true;
     }
 
+    private void ConnectCheckpointCameraSafety()
+    {
+        if (_checkpointCameraSafetyConnected)
+        {
+            return;
+        }
+
+        var connectedAny = false;
+        foreach (var path in new[]
+        {
+            "Mechanism/CheckpointAfterEyeSpikes",
+            "Mechanism/CheckpointAfterCrystalPuzzle",
+            "Mechanism/CheckpointAfterLaserTunnel",
+        })
+        {
+            var checkpoint = GetNodeOrNull<Area2D>(path);
+            if (checkpoint == null)
+            {
+                continue;
+            }
+
+            checkpoint.BodyEntered += OnCheckpointCameraSafetyEntered;
+            connectedAny = true;
+        }
+
+        _checkpointCameraSafetyConnected = connectedAny;
+    }
+
+    private void OnCheckpointCameraSafetyEntered(Node2D body)
+    {
+        if (BodyIsPlayer(body))
+        {
+            ForceCameraPauseOffForStage2Flow();
+        }
+    }
+
+    private void ForceCameraPauseOffForStage2Flow()
+    {
+        var game = GetTree()?.GetFirstNodeInGroup("game");
+        if (game != null && game.HasMethod("force_camera_pause"))
+        {
+            game.Call("force_camera_pause", false);
+        }
+        if (game != null && game.HasMethod("set_camera_pause_cooldown_seconds"))
+        {
+            game.Call("set_camera_pause_cooldown_seconds", 0.0);
+        }
+    }
+
     private void OnBossDeathStarted()
     {
         RequestStage2DialogueOnce(D03BossVictoryPride);
@@ -482,6 +454,7 @@ public partial class Stage2 : BaseStage
     private void OnBossDefeated()
     {
         SetStageFlag(new StringName(BossDefeatedFlag), true);
+        MarkCrystalBDestroyed(quickSave: false);
         GdAccess.SaveSystem(GetTree())?.Call("quick_save");
         RequestStage2DialogueOnce(T09BossFall);
     }
@@ -489,6 +462,59 @@ public partial class Stage2 : BaseStage
     private bool IsBossDefeated()
     {
         return GetStageFlag(new StringName(BossDefeatedFlag), false).AsBool();
+    }
+
+    private bool IsCrystalBDestroyed()
+    {
+        return GetStageFlag(new StringName(CrystalBDestroyedFlag), false).AsBool();
+    }
+
+    private void MarkCrystalBDestroyed(bool quickSave)
+    {
+        RecordCrystalBDestroyed(quickSave);
+        ApplyCrystalBDestroyedState();
+    }
+
+    private void RecordCrystalBDestroyed(bool quickSave)
+    {
+        if (!IsCrystalBDestroyed())
+        {
+            SetStageFlag(new StringName(CrystalBDestroyedFlag), true);
+        }
+
+        if (quickSave)
+        {
+            GdAccess.SaveSystem(GetTree())?.Call("quick_save");
+        }
+    }
+
+    private void ApplyCrystalBStateIfNeeded()
+    {
+        if (IsCrystalBDestroyed() || IsBossDefeated())
+        {
+            ApplyCrystalBDestroyedState();
+        }
+    }
+
+    private void ApplyCrystalBDestroyedState()
+    {
+        var crystal = GetNodeOrNull<Node>(PolygonCrystalBPath);
+        if (crystal == null)
+        {
+            return;
+        }
+
+        if (crystal is CanvasItem canvasItem)
+        {
+            canvasItem.Visible = false;
+        }
+        if (crystal is Area2D area)
+        {
+            area.SetDeferred(Area2D.PropertyName.Monitoring, false);
+            area.SetDeferred(Area2D.PropertyName.Monitorable, false);
+        }
+        SetCollisionEnabledRecursive(crystal, false);
+        crystal.QueueFree();
     }
 
     private void ApplyBossDefeatedState()
@@ -594,6 +620,7 @@ public partial class Stage2 : BaseStage
         var playerStart = GetNodeOrNull<Node2D>("Phase3HorizontalChaseRoute/PlayerChaseStart");
         var bossStart = GetNodeOrNull<Node2D>("Phase3HorizontalChaseRoute/BossChaseStart");
         var returnPoint = GetNodeOrNull<Node2D>("Phase3HorizontalChaseRoute/ReturnPoint");
+        var arrivalPortal = GetNodeOrNull<Node2D>("Phase3HorizontalChaseRoute/ReturnArrivalPortal");
         var spawner = _bossArena.GetNodeOrNull<Node>("Phase3ChasePlatformSpawner");
         var returnPortal = _bossArena.GetNodeOrNull<Node>("Phase3ReturnPortal");
         var flashRect = _bossArena.GetNodeOrNull<Node>("FlashLayer/FlashRect");
@@ -608,6 +635,14 @@ public partial class Stage2 : BaseStage
         if (returnPoint != null)
         {
             coordinator.return_point_path = coordinator.GetPathTo(returnPoint);
+            if (_bossArena.HasMethod("set_phase3_external_return_point"))
+            {
+                _bossArena.Call("set_phase3_external_return_point", returnPoint);
+            }
+        }
+        if (arrivalPortal != null && _bossArena.HasMethod("set_phase3_external_arrival_portal"))
+        {
+            _bossArena.Call("set_phase3_external_arrival_portal", arrivalPortal);
         }
         if (spawner != null)
         {
@@ -653,20 +688,19 @@ public partial class Stage2 : BaseStage
 
         _deathDialogueCheckRunning = true;
         var stageDeathCount = IncrementStageFlagCounter(StageDeathCountFlag);
-        var suppressDialogueForThisDeath = _crystalTutorialDeathActive;
         while (player != null && player.Get("is_dead").AsBool())
         {
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
 
         await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        TryRequestDeathDialogue(stageDeathCount, suppressDialogueForThisDeath);
+        TryRequestDeathDialogue(stageDeathCount);
         _deathDialogueCheckRunning = false;
     }
 
-    private void TryRequestDeathDialogue(int stageDeathCount, bool forceSuppress = false)
+    private void TryRequestDeathDialogue(int stageDeathCount)
     {
-        if (forceSuppress || ShouldSuppressDeathDialogue())
+        if (ShouldSuppressDeathDialogue())
         {
             return;
         }
@@ -710,17 +744,11 @@ public partial class Stage2 : BaseStage
     {
         var game = GetTree()?.GetFirstNodeInGroup("game");
         var isReviving = game?.Get("is_player_reviving").AsBool() == true;
-        return isReviving || _crystalTutorialDeathActive || (_bossSequenceStarted && !IsBossDefeated());
+        return isReviving || (_bossSequenceStarted && !IsBossDefeated());
     }
 
     private void OnDialogueFinished(string title)
     {
-        if (title == T04CrystalFirst)
-        {
-            RequestStage2DialogueOnce(T05CrystalMemory);
-            return;
-        }
-
         if (title == T08BossPre)
         {
             _bossPreDialogueActive = false;
@@ -792,6 +820,23 @@ public partial class Stage2 : BaseStage
     private void SetPlayerCanPause(bool enabled)
     {
         player?.Set("can_pause", enabled);
+    }
+
+    private static void SetCollisionEnabledRecursive(Node node, bool enabled)
+    {
+        foreach (var child in node.GetChildren())
+        {
+            if (child is CollisionShape2D shape)
+            {
+                shape.SetDeferred(CollisionShape2D.PropertyName.Disabled, !enabled);
+            }
+            else if (child is CollisionPolygon2D polygon)
+            {
+                polygon.SetDeferred(CollisionPolygon2D.PropertyName.Disabled, !enabled);
+            }
+
+            SetCollisionEnabledRecursive(child, enabled);
+        }
     }
 
     private bool BodyIsPlayer(Node body)

@@ -7,7 +7,7 @@
 [ext_resource type="PackedScene" uid="uid://drs6n2u3i0mxm" path="res://scenes/Game/Stage/phase3_chase_platform_spawner.tscn" id="5_phase3_spawner"]
 [ext_resource type="Shader" uid="uid://bdyh0wynr0fgw" path="res://scenes/Game/Stage/boss_room_bg.gdshader" id="8_rp75k"]
 [ext_resource type="Script" uid="uid://b70ue3ivlvpqs" path="res://scripts/csharp/Game/Stage/Stage2Phase3ChaseCoordinator.cs" id="9_phase3_coordinator"]
-[ext_resource type="PackedScene" path="res://scenes/StageOrgan/Interactables/portal_node.tscn" id="10_portal"]
+[ext_resource type="PackedScene" path="res://scenes/StageOrgan/Interactables/stage2_return_portal.tscn" id="10_portal"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_horizontal"]
 size = Vector2(1280, 32)
@@ -153,35 +153,33 @@ shape = SubResource("RectangleShape2D_fixed_platform")
 color = Color(0.14, 0.17, 0.22, 1)
 polygon = PackedVector2Array(-130, -15, 130, -15, 130, 15, -130, 15)
 
+[node name="Phase3DefeatLandingPlatform" type="StaticBody2D" parent="."]
+position = Vector2(640, 560)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Phase3DefeatLandingPlatform"]
+shape = SubResource("RectangleShape2D_fixed_platform")
+
+[node name="Visual" type="Polygon2D" parent="Phase3DefeatLandingPlatform"]
+color = Color(0.18, 0.22, 0.28, 1)
+polygon = PackedVector2Array(-130, -15, 130, -15, 130, 15, -130, 15)
+
 [node name="EyePlatforms" type="Node2D" parent="." unique_id=903223840]
 
 [node name="EyePlatform01" parent="EyePlatforms" unique_id=1351436177 instance=ExtResource("2_eye_platform")]
-position = Vector2(640, 210)
+position = Vector2(500, 250)
 teleport_point_id = &"eye_01"
 
 [node name="EyePlatform02" parent="EyePlatforms" unique_id=922830786 instance=ExtResource("2_eye_platform")]
-position = Vector2(500, 270)
+position = Vector2(780, 250)
 teleport_point_id = &"eye_02"
 
 [node name="EyePlatform03" parent="EyePlatforms" unique_id=1859228845 instance=ExtResource("2_eye_platform")]
-position = Vector2(780, 270)
+position = Vector2(420, 430)
 teleport_point_id = &"eye_03"
 
 [node name="EyePlatform04" parent="EyePlatforms" unique_id=1177301579 instance=ExtResource("2_eye_platform")]
-position = Vector2(380, 450)
+position = Vector2(860, 430)
 teleport_point_id = &"eye_04"
-
-[node name="EyePlatform05" parent="EyePlatforms" unique_id=1671480319 instance=ExtResource("2_eye_platform")]
-position = Vector2(640, 455)
-teleport_point_id = &"eye_05"
-
-[node name="EyePlatform06" parent="EyePlatforms" unique_id=1159653566 instance=ExtResource("2_eye_platform")]
-position = Vector2(900, 450)
-teleport_point_id = &"eye_06"
-
-[node name="EyePlatform07" parent="EyePlatforms" unique_id=1571122031 instance=ExtResource("2_eye_platform")]
-position = Vector2(640, 615)
-teleport_point_id = &"eye_07"
 
 [node name="EyeTeleportPoints" type="Node2D" parent="." unique_id=1008379003]
 
@@ -233,42 +231,6 @@ point_id = &"eye_04"
 position = Vector2(1010, 610)
 point_id = &"eye_04"
 
-[node name="Eye05PointA" parent="EyeTeleportPoints" unique_id=2010200040 instance=ExtResource("3_eye_point")]
-position = Vector2(640, 465)
-point_id = &"eye_05"
-
-[node name="Eye05PointB" parent="EyeTeleportPoints" unique_id=231295542 instance=ExtResource("3_eye_point")]
-position = Vector2(280, 235)
-point_id = &"eye_05"
-
-[node name="Eye05PointC" parent="EyeTeleportPoints" unique_id=1637696835 instance=ExtResource("3_eye_point")]
-position = Vector2(1000, 235)
-point_id = &"eye_05"
-
-[node name="Eye06PointA" parent="EyeTeleportPoints" unique_id=852079988 instance=ExtResource("3_eye_point")]
-position = Vector2(1060, 470)
-point_id = &"eye_06"
-
-[node name="Eye06PointB" parent="EyeTeleportPoints" unique_id=1506629267 instance=ExtResource("3_eye_point")]
-position = Vector2(640, 210)
-point_id = &"eye_06"
-
-[node name="Eye06PointC" parent="EyeTeleportPoints" unique_id=1644027363 instance=ExtResource("3_eye_point")]
-position = Vector2(270, 610)
-point_id = &"eye_06"
-
-[node name="Eye07PointA" parent="EyeTeleportPoints" unique_id=1560961048 instance=ExtResource("3_eye_point")]
-position = Vector2(470, 610)
-point_id = &"eye_07"
-
-[node name="Eye07PointB" parent="EyeTeleportPoints" unique_id=1143253823 instance=ExtResource("3_eye_point")]
-position = Vector2(810, 610)
-point_id = &"eye_07"
-
-[node name="Eye07PointC" parent="EyeTeleportPoints" unique_id=820053930 instance=ExtResource("3_eye_point")]
-position = Vector2(640, 260)
-point_id = &"eye_07"
-
 [node name="Phase3ChasePlatformSpawner" parent="." unique_id=1803089346 instance=ExtResource("5_phase3_spawner")]
 motion_mode = 1
 arena_x_min = 80.0
@@ -296,6 +258,19 @@ position = Vector2(420, 360)
 position = Vector2(1160, 610)
 target_stage_id = 2
 target_door_id = &"stage2_boss_room_return"
+emit_door_travel = false
+
+[node name="BossDefeatLandingMarker" type="Marker2D" parent="."]
+position = Vector2(640, 500)
+
+[node name="BossRoomReturnPoint" type="Marker2D" parent="."]
+position = Vector2(640, 500)
+
+[node name="BossRoomArrivalPortal" parent="." instance=ExtResource("10_portal")]
+position = Vector2(640, 424)
+target_stage_id = 2
+target_door_id = &"stage2_boss_room_return"
+auto_travel_on_body_entered = false
 emit_door_travel = false
 
 [node name="Phase3ChaseCoordinator" type="Node2D" parent="." unique_id=983593062 node_paths=PackedStringArray("horizontal_chase_start_path", "player_chase_start_path", "boss_chase_start_path", "spawner_path", "return_portal_path", "flash_rect_path")]

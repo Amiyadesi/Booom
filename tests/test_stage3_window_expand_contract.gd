@@ -14,6 +14,7 @@ const STAGE3_GATE_SOURCE := "res://scripts/csharp/StageOrgan/Interactables/Stage
 const STAGE3_GATE_SCENE := "res://scenes/StageOrgan/Interactables/stage3_mechanism_gate.tscn"
 const WINDOW_ALIGNMENT_GATE_SOURCE := "res://scripts/csharp/StageOrgan/Interactables/WindowAlignmentGate.cs"
 const WINDOW_ALIGNMENT_GATE_SCENE := "res://scenes/StageOrgan/Interactables/window_alignment_gate.tscn"
+const MECHANISM_BUTTON_SOURCE := "res://scripts/csharp/StageOrgan/Interactables/MechanismButton2D.cs"
 const WINDOW_MANAGER_SCENE := "res://scenes/Game/window_manager_shell.tscn"
 const OBSERVATION_BLIND_ZONE_SOURCE := "res://scripts/csharp/StageOrgan/Interactables/ObservationBlindZone.cs"
 const MECHANISM_BUTTON_SCENE := "res://scenes/StageOrgan/Interactables/mechanism_button_2d.tscn"
@@ -22,7 +23,9 @@ const CAMERA_VIEWPORT_SIZE := Vector2(1280, 720)
 const STAGE3_CAMERA_ZOOM := Vector2(2, 2)
 const PHANTOM_CAMERA_SIMPLE_FOLLOW := 2
 const STAGE3_ALIGN_TARGET_RECT := Rect2i(Vector2i(96, 160), Vector2i(1280, 720))
+const STAGE3_PUZZLE3_RESIZED_SIZE := Vector2i(1440, 720)
 const STAGE3_CALCULATOR_TARGET_RECT := Rect2i(Vector2i(96, 40), Vector2i(1280, 960))
+const STAGE3_FINAL_PREVIEW_SIZE := Vector2i(1920, 1080)
 const STAGE3_FINAL_COMPRESSED_RECT := Rect2i(Vector2i(576, 430), Vector2i(320, 180))
 const STAGE3_MAIN_FLOOR_Y := 632.0
 const STAGE3_GATE_TOP_MAX_Y := 360.0
@@ -101,10 +104,14 @@ func _test_stage3_script_contract(failures: Array[String]) -> void:
 	_expect(source.contains("AudioCues.Play(AudioCue.WindowAlignSuccess)") and source.contains("AudioCues.Play(AudioCue.WindowResize)"), failures, "Stage3 puzzle beats should keep short audio feedback for solved states and compression pressure.")
 	_expect(source.contains("AudioCues.StartLoop(AudioCue.SqueezePressureLoop, FinalCompressionLoopKey") and source.contains("AudioCues.StopLoop(FinalCompressionLoopKey"), failures, "Stage3 final compression should use AudioCues keyed loop start/stop.")
 	_expect(source.contains("final_compression_duration_seconds") and source.contains("final_compression_steps"), failures, "Stage3 final compression timing should be exported for tuning.")
-	_expect(source.contains("RunFinalCompressionAsync") and source.contains("ScaleEdges"), failures, "Stage3 final compression should compress gradually instead of applying one jump.")
+	_expect(source.contains("RunFinalCompressionAsync") and source.contains("InterpolateEdges"), failures, "Stage3 final compression should preview-expand, then compress gradually instead of applying one jump.")
 	_expect(source.contains("FinalCompressionSqueezeEdges") and source.contains("begin_temporary_edges") and source.contains("end_temporary_edges"), failures, "Stage3 final compression should use temporary WindowBoundsManager edges only.")
+	_expect(source.contains("final_compression_preview_size = new(1920, 1080)") and source.contains("final_compression_preview_hold_seconds"), failures, "Stage3 final compression should start by expanding to a 1920x1080 preview window before squeezing down.")
 	_expect(source.contains("final_compression_left = -480") and source.contains("final_compression_right = -480"), failures, "Stage3 final compression should squeeze width down to observation-window scale from 1280x960.")
 	_expect(source.contains("final_compression_top = -390") and source.contains("final_compression_bottom = -390"), failures, "Stage3 final compression should squeeze height down to observation-window scale from 1280x960.")
+	_expect(source.contains("Puzzle3ResizeButton") and source.contains("ShowPuzzle3RandomAlignmentFrame"), failures, "Stage3 first gate should be driven by a single resize button plus a door-front random overlay frame.")
+	_expect(source.contains("reset_final_compression_for_retry") and source.contains("reset_button"), failures, "Stage3 should reset one-shot compression buttons after death/retry so the trap can trigger again.")
+	_expect(source.contains("follow_offset") and source.contains("final_compression_camera_follow_offset"), failures, "Stage3 final compression should bias the authored route camera so the player sits in the lower-left chase view.")
 	_expect(source.contains("register_phase3_respawn_provider") and source.contains("clear_phase3_respawn_provider") and source.contains("get_phase3_respawn_position"), failures, "Stage3 should provide a compression-only respawn override before the start trigger.")
 	_expect(source.contains("commit_current_edges_permanent"), failures, "Stage3 calculator alignment should commit the previewed window increase permanently for Stage3.")
 	_expect(source.contains("show_alignment_zone") and source.contains("hide_alignment_zone"), failures, "Stage3 should create root-window alignment zones through WindowManager.")
@@ -121,9 +128,14 @@ func _test_stage3_script_contract(failures: Array[String]) -> void:
 	_expect(align_source.contains("alignment_zone_id") and align_source.contains("get_alignment_zone_rect"), failures, "WindowAlignTarget should support WindowManager alignment zone ids.")
 	var calculator_source := _read_text(WINDOW_CALCULATOR_SOURCE)
 	_expect(calculator_source.contains("preview_restore_after_seconds") and calculator_source.contains("success_effect_id") and calculator_source.contains("success_edges"), failures, "WindowCalculator should export preview/permanent success tuning parameters.")
+	var button_source := _read_text(MECHANISM_BUTTON_SOURCE)
+	_expect(button_source.contains("PulseVisualRoot") and button_source.contains("targetScale") and button_source.contains("TweenProperty(plate"), failures, "MechanismButton2D should juice button presses with plate travel/squash tweens instead of only recoloring.")
+	var gate_source := _read_text(STAGE3_GATE_SOURCE)
+	_expect(gate_source.contains("PulseLockCore") and gate_source.contains("overshoot") and gate_source.contains("StatusLampTopLeft"), failures, "Stage3MechanismGate should juice gate state changes with lock/light pulses and panel overshoot.")
 	var button_scene := _read_text(MECHANISM_BUTTON_SCENE)
 	_expect(button_scene.contains("collision_layer = 0") and button_scene.contains("collision_mask = 2"), failures, "MechanismButton2D prefab should listen for the player layer so Stage3 calculator/compression buttons trigger in play.")
-	_expect(button_scene.contains("name=\"Visual\"") and button_scene.contains("name=\"Base\"") and button_scene.contains("name=\"Plate\"") and button_scene.contains("name=\"StatusLight\"") and button_scene.contains("name=\"CableGlow\""), failures, "MechanismButton2D prefab should include authored pressure-plate visuals instead of a single flat polygon.")
+	_expect(button_scene.contains("name=\"Visual\"") and button_scene.contains("name=\"Base\"") and button_scene.contains("name=\"Plate\"") and button_scene.contains("name=\"StatusLight\"") and not button_scene.contains("name=\"CableGlow\""), failures, "MechanismButton2D prefab should keep authored pressure-plate visuals without restoring the removed CableGlow clutter.")
+	_expect(button_scene.contains("cable_glow_path = NodePath(\"\")"), failures, "MechanismButton2D prefab should leave the optional cable glow path unassigned when no CableGlow visual is authored.")
 	var door_source := _read_text(GAME_DOOR_SOURCE)
 	_expect(door_source.contains("show_door_art") and door_source.contains("ApplyDoorArtVisibility"), failures, "GameDoor should let return/spawn anchor doors hide the large elevator art.")
 	_expect(door_source.contains("lock_player_on_transition") and door_source.contains("set_dialogue_control_locked"), failures, "GameDoor should lock player input immediately after interact until stage travel begins.")
@@ -249,15 +261,19 @@ func _test_stage3_scene_contract(failures: Array[String]) -> void:
 	if String(laser_teleport_id).is_empty() and laser_platform != null:
 		laser_teleport_id = laser_platform.get("teleport_point_id")
 	_expect(String(laser_teleport_id) == "stage3_laser_seq", failures, "Stage3 laser sequence platform should be embedded inside final compression.")
+	var laser_sequence := stage.get_node_or_null("Mechanism/FinalCompression/LaserSequence")
+	_expect(_count_eye_platforms_with_id(laser_sequence, "stage3_laser_seq") >= 2, failures, "FinalCompression should use at least two eye platforms so the climb reads as a staged lower-left to upper-right route.")
 	_expect(stage.get_node_or_null("Mechanism/BlindObservationArea/BridgeBlindZone") == null, failures, "Stage3 should not keep the removed blind-zone bridge placement.")
 	for point_name in ["PointA", "PointB", "PointC"]:
 		_expect(stage.get_node_or_null("Mechanism/FinalCompression/LaserSequence/LaserSequencePoints/%s" % point_name) is Marker2D, failures, "FinalCompression should include sequential laser teleport point %s." % point_name)
 	var point_a := _node_position(stage, "Mechanism/FinalCompression/LaserSequence/LaserSequencePoints/PointA")
 	var point_c := _node_position(stage, "Mechanism/FinalCompression/LaserSequence/LaserSequencePoints/PointC")
-	_expect(point_a.y != INF and point_c.y != INF and point_a.y - point_c.y >= 240.0, failures, "FinalCompression laser sequence should climb at least 240px from lower-left to upper-right inside the enlarged window.")
+	_expect(point_a.y != INF and point_c.y != INF and point_a.y - point_c.y >= 320.0, failures, "FinalCompression laser sequence should climb from the lower-left guide to the upper-right guide without pinning the whole route to the ceiling.")
 	_expect(stage.get_node_or_null("Mechanism/Puzzle3_WindowAlign/ObservationBlock") == null, failures, "Puzzle3 should remove the standalone visibility block side-route.")
 	var align_gate := stage.get_node_or_null("Mechanism/Puzzle3_WindowAlign/WindowAlignmentGate")
-	_expect(align_gate != null and align_gate.get("target_rect") == STAGE3_ALIGN_TARGET_RECT, failures, "Puzzle3 first alignment should use a 1280x720 same-size target rect in the root overlay.")
+	_expect(align_gate != null and bool(align_gate.get("show_alignment_zone_on_ready")) == false, failures, "Puzzle3 first alignment frame should appear only after the single resize button and door-front trigger, not on scene ready.")
+	_expect(stage.get_node_or_null("Mechanism/Puzzle3_WindowAlign/Puzzle3ResizeButton") is MechanismButton2D, failures, "Puzzle3 first gate should include a single authored resize button before the door.")
+	_expect(stage.get_node_or_null("Mechanism/Puzzle3_WindowAlign/FrameSpawnTrigger") is Area2D, failures, "Puzzle3 first gate should include a door-front trigger that spawns the random root overlay frame.")
 	_expect(stage.get_node_or_null("Mechanism/Puzzle3_WindowAlign/WindowAlignmentGate/WindowAlignTarget") is WindowAlignTarget, failures, "Puzzle3 should instance WindowAlignTarget inside the reusable WindowAlignmentGate scene.")
 	_expect(stage.get_node_or_null("Mechanism/Puzzle3_WindowAlign/WindowAlignmentGate/WindowAlignTarget/Glow") == null, failures, "Puzzle3 should not keep a world-space alignment glow; the target belongs to the root window overlay.")
 	_expect(stage.get_node_or_null("Mechanism/Puzzle4_WindowCalculator/WindowCalculator") is WindowCalculator, failures, "Puzzle4 should instance WindowCalculator.")
@@ -277,6 +293,7 @@ func _test_stage3_scene_contract(failures: Array[String]) -> void:
 	for mechanism_path in [
 		"Mechanism/FinalCompression/CompressionStartTrigger",
 		"Mechanism/FinalCompression/CompressionReleaseSwitch",
+		"Mechanism/Puzzle3_WindowAlign/Puzzle3ResizeButton",
 		"Mechanism/Puzzle4_WindowCalculator/Buttons/ButtonA",
 		"Mechanism/Puzzle4_WindowCalculator/Buttons/ButtonB",
 		"Mechanism/Puzzle4_WindowCalculator/Buttons/ButtonC",
@@ -289,8 +306,10 @@ func _test_stage3_scene_contract(failures: Array[String]) -> void:
 	_expect(stage.get_node_or_null("Mechanism/FinalCompression/CompressionCorridor") is Node2D, failures, "FinalCompression should include an authored visible compression corridor, not only invisible window edges.")
 	_expect(stage.get_node_or_null("Mechanism/FinalCompression/CompressionCorridor/LeftPressureWall") is Polygon2D, failures, "FinalCompression should show the left wall that visually squeezes the route.")
 	_expect(stage.get_node_or_null("Mechanism/FinalCompression/CompressionCorridor/RightPressureWall") is Polygon2D, failures, "FinalCompression should show the right wall that visually squeezes the route.")
+	_expect(stage.get_node_or_null("Mechanism/FinalCompression/CompressionUnderframe/LowerServiceTrench") is Polygon2D, failures, "FinalCompression should fill the lower half with quiet mechanical structure instead of leaving a blank void.")
+	_expect(stage.get_node_or_null("Mechanism/FinalCompression/CompressionUnderframe/UnderRouteSupportB") is Polygon2D, failures, "FinalCompression should support the climbing route with readable industrial struts.")
 	_expect(stage.get_node_or_null("Mechanism/FinalCompression/PressureIndicators") is Node2D, failures, "FinalCompression should include visible pressure indicators.")
-	_expect(stage.get_node_or_null("Mechanism/FinalCompression/PressureIndicators/WarningStripA") is Polygon2D, failures, "FinalCompression should show red/yellow warning strips during the pressure beat.")
+	_expect(stage.get_node_or_null("Mechanism/FinalCompression/PressureIndicators/WarningStripA") is Polygon2D, failures, "FinalCompression should show red pressure warning strips during the pressure beat.")
 	_expect(stage.get_node_or_null("Mechanism/FinalCompression/SidePath/VisualBlockA") == null, failures, "FinalCompression should not keep side-path visual blocks as a fourth puzzle.")
 	_expect(stage.get_node_or_null("Mechanism/Puzzle3_WindowAlign/WindowAlignmentGate") != null, failures, "Puzzle3 alignment should use the reusable WindowAlignmentGate scene.")
 	_expect(stage.get_node_or_null("Mechanism/Puzzle3_WindowAlign/WindowAlignmentGate/GateBody") is Stage3MechanismGate, failures, "WindowAlignmentGate should own the authored Stage3 gate body.")
@@ -302,6 +321,23 @@ func _test_stage3_scene_contract(failures: Array[String]) -> void:
 	_expect(stage.get_node_or_null("Mechanism/Puzzle4_WindowCalculator/WindowAlignTarget2/Glow") == null, failures, "Puzzle4 should not keep a world-space calculator alignment glow.")
 	_expect(stage.get_node_or_null("Mechanism/Puzzle4_WindowCalculator/ButtonsVisual") == null, failures, "Puzzle4 should remove loose colored button marker polygons.")
 	_expect(stage.get_node_or_null("Mechanism/Puzzle4_WindowCalculator/CalculatorPanel") is Node2D, failures, "Puzzle4 should place calculator buttons inside an authored panel.")
+	for readout_path in [
+		"Mechanism/Puzzle4_WindowCalculator/CalculatorPanel/Readout/ButtonAEffect",
+		"Mechanism/Puzzle4_WindowCalculator/CalculatorPanel/Readout/ButtonBEffect",
+		"Mechanism/Puzzle4_WindowCalculator/CalculatorPanel/Readout/ButtonCEffect",
+		"Mechanism/Puzzle4_WindowCalculator/CalculatorPanel/Readout/ButtonDEffect",
+		"Mechanism/Puzzle4_WindowCalculator/CalculatorPanel/Readout/ButtonEEffect",
+		"Mechanism/Puzzle4_WindowCalculator/CalculatorPanel/Readout/AccumulatorReadout",
+	]:
+		_expect(stage.get_node_or_null(readout_path) is Label, failures, "Puzzle4 calculator should display window delta readout: %s." % readout_path)
+	var button_a_readout := stage.get_node_or_null("Mechanism/Puzzle4_WindowCalculator/CalculatorPanel/Readout/ButtonAEffect") as Label
+	var button_b_readout := stage.get_node_or_null("Mechanism/Puzzle4_WindowCalculator/CalculatorPanel/Readout/ButtonBEffect") as Label
+	_expect(button_a_readout != null and button_a_readout.text.contains("W+") and button_a_readout.text.contains("L+"), failures, "Calculator ButtonA readout should show horizontal/left window growth.")
+	_expect(button_b_readout != null and button_b_readout.text.contains("H+") and button_b_readout.text.contains("T+"), failures, "Calculator ButtonB readout should show vertical/top window growth.")
+	var calculator_panel_back := stage.get_node_or_null("Mechanism/Puzzle4_WindowCalculator/CalculatorPanel/PanelBack") as Polygon2D
+	var calculator_panel_bounds := _polygon_local_bounds(calculator_panel_back)
+	_expect(calculator_panel_bounds.size.y > 0.0 and calculator_panel_bounds.size.y <= 240.0, failures, "Puzzle4 calculator panel should be a grounded console, not a huge black wall slab.")
+	_expect(calculator_panel_bounds.size.x <= 1120.0, failures, "Puzzle4 calculator panel may group the buttons, but should not swallow the whole screen as a greybox backdrop.")
 	for button_name in ["ButtonA", "ButtonB", "ButtonC", "ButtonD", "ButtonE"]:
 		_expect(stage.get_node_or_null("Mechanism/Puzzle4_WindowCalculator/Buttons/%s" % button_name) is MechanismButton2D, failures, "Puzzle4 should include mechanism %s." % button_name)
 		_expect(stage.get_node_or_null("Mechanism/Puzzle4_WindowCalculator/Buttons/%s/Visual/Plate" % button_name) is Polygon2D, failures, "Puzzle4 mechanism %s should have a pressure-plate visual." % button_name)
@@ -318,19 +354,21 @@ func _test_stage3_scene_contract(failures: Array[String]) -> void:
 		_expect(area != null and area.get_node_or_null("CollisionShape2D") is CollisionShape2D, failures, "%s should have an authored CollisionShape2D." % path)
 
 	var align_x := _node_x(stage, "Mechanism/Puzzle3_WindowAlign/WindowAlignmentGate/WindowAlignTarget")
+	var align_button_x := _node_x(stage, "Mechanism/Puzzle3_WindowAlign/Puzzle3ResizeButton")
 	var calculator_x := _node_x(stage, "Mechanism/Puzzle4_WindowCalculator/WindowAlignTarget2")
 	var compression_x := _node_x(stage, "Mechanism/FinalCompression/CompressionStartTrigger")
 	var compression_respawn_x := _node_x(stage, "Mechanism/FinalCompression/CompressionRespawnPoint")
 	var release_x := _node_x(stage, "Mechanism/FinalCompression/CompressionReleaseSwitch")
 	var door_x := _node_x(stage, "Mechanism/Stage4Door")
 	_expect(align_x < calculator_x and calculator_x < compression_x and compression_x < door_x, failures, "Stage3 flow should be window align -> calculator -> final compression -> Stage4Door.")
+	_expect(align_button_x < align_x, failures, "Puzzle3 resize button should sit before the first gate alignment frame trigger.")
 	_expect(calculator_x - align_x >= 800.0, failures, "Stage3 should leave a readable gap between window align and calculator beats.")
-	_expect(compression_x - calculator_x >= 800.0, failures, "Stage3 should leave a readable runway before final compression.")
+	_expect(compression_x - calculator_x >= 600.0, failures, "Stage3 should leave a readable runway before final compression.")
 	_expect(release_x - compression_x >= 520.0, failures, "Stage3 final compression should have a playable pressure span before release.")
 	_expect(compression_respawn_x < compression_x - 80.0, failures, "Stage3 final compression death respawn should be safely before the compression trigger, not on top of it.")
 	_expect(_node_position(stage, "Mechanism/FinalCompression/CompressionStartTrigger").y <= STAGE3_BUTTON_MAX_Y, failures, "Final compression start trigger should sit on a visible pedestal above the floor.")
-	_expect(_node_position(stage, "Mechanism/FinalCompression/CompressionReleaseSwitch").y <= point_c.y + 80.0, failures, "Final compression release switch should be near the upper-right end of the laser sequence, not on the entry floor.")
-	_expect(_node_position(stage, "Mechanism/FinalCompression/CompressionReleaseSwitch").y <= _node_position(stage, "Mechanism/FinalCompression/CompressionStartTrigger").y - 160.0, failures, "Final compression release should require climbing, not remain on the start plane.")
+	_expect(_node_position(stage, "Mechanism/FinalCompression/CompressionReleaseSwitch").y <= point_c.y + 40.0, failures, "Final compression release switch should sit at the upper-right end of the laser sequence, not below it.")
+	_expect(_node_position(stage, "Mechanism/FinalCompression/CompressionReleaseSwitch").y <= _node_position(stage, "Mechanism/FinalCompression/CompressionStartTrigger").y - 300.0, failures, "Final compression release should require a real lower-left to upper-right climb, not remain near the start plane.")
 	_expect(_flat_final_compression_floor_samples(stage) <= 1, failures, "Final compression should break the continuous floor into a left-lower to right-upper route, not a flat hallway.")
 	_expect(_node_x(stage, "Mechanism/DialogueTriggers/T03_SqueezeFirst") >= compression_x, failures, "Compression dialogue should trigger in the final compression section, not at the old early squeeze.")
 	_expect(_node_x(stage, "Mechanism/FinalCompression/CompressionReleaseSwitch") < door_x, failures, "Final compression release should happen before Stage4Door.")
@@ -518,15 +556,29 @@ func _test_stage3_mechanism_trigger_runtime(failures: Array[String]) -> void:
 	root.add_child(player_body)
 	await process_frame
 
-	_expect(window_manager.call("get_alignment_zone_rect", &"stage3_window_align") == STAGE3_ALIGN_TARGET_RECT, failures, "Stage3 alignment gate should create a 1280x720 root-window overlay target.")
+	_expect(window_manager.call("get_alignment_zone_rect", &"stage3_window_align") == Rect2i(), failures, "Stage3 first gate should not create its root overlay frame before the resize button and door-front trigger.")
+	var puzzle3_button := stage.get_node_or_null("Mechanism/Puzzle3_WindowAlign/Puzzle3ResizeButton")
+	if puzzle3_button != null:
+		puzzle3_button.call("_on_body_entered", player_body)
+	await process_frame
+	var puzzle3_resized_rect := bounds_manager.get_target_rect()
+	_expect(puzzle3_resized_rect.size == STAGE3_PUZZLE3_RESIZED_SIZE, failures, "Puzzle3 single button should resize the game window before the first gate frame appears.")
+	var puzzle3_frame_trigger := stage.get_node_or_null("Mechanism/Puzzle3_WindowAlign/FrameSpawnTrigger")
+	if puzzle3_frame_trigger != null:
+		puzzle3_frame_trigger.emit_signal("body_entered", player_body)
+	await process_frame
+	var puzzle3_frame_rect: Rect2i = window_manager.call("get_alignment_zone_rect", &"stage3_window_align")
+	_expect(puzzle3_frame_rect.size == puzzle3_resized_rect.size, failures, "Stage3 first gate random overlay frame should use the button-resized window size.")
 	var puzzle3_target := stage.get_node_or_null("Mechanism/Puzzle3_WindowAlign/WindowAlignmentGate/WindowAlignTarget")
 	var puzzle3_gate := stage.get_node_or_null("Mechanism/Puzzle3_WindowAlign/WindowAlignmentGate/GateBody")
 	if puzzle3_target != null:
 		puzzle3_target.set("stable_alignment_seconds", 0.0)
-		puzzle3_target.call("set_test_window_rect", window_manager.call("get_alignment_zone_rect", &"stage3_window_align"))
+		puzzle3_target.call("set_test_window_rect", puzzle3_frame_rect)
 		puzzle3_target.call("update_alignment")
 		await process_frame
 	_expect(puzzle3_gate != null and not bool(puzzle3_gate.call("is_closed")), failures, "Stage3 alignment gate should open when the game window rect matches the main-window overlay frame.")
+	_expect(window_manager.call("get_alignment_zone_rect", &"stage3_window_align") == Rect2i(), failures, "Stage3 first gate alignment frame should hide after the gate opens.")
+	_expect(bounds_manager.get_target_rect() == base_rect, failures, "Stage3 first gate should restore its temporary resize after opening so the calculator starts from the base window.")
 	var puzzle3_panel_group := stage.get_node_or_null("Mechanism/Puzzle3_WindowAlign/WindowAlignmentGate/GateBody/PanelGroup") as Node2D
 	_expect(puzzle3_panel_group != null and puzzle3_panel_group.position != Vector2.ZERO, failures, "Stage3 alignment gate should visibly slide its segmented panels open after alignment.")
 
@@ -564,6 +616,8 @@ func _test_stage3_mechanism_trigger_runtime(failures: Array[String]) -> void:
 		button_e.call("_on_body_entered", player_body)
 	await process_frame
 	var preview_rect := bounds_manager.get_target_rect()
+	var accumulator_readout := stage.get_node_or_null("Mechanism/Puzzle4_WindowCalculator/CalculatorPanel/Readout/AccumulatorReadout") as Label
+	_expect(accumulator_readout != null and accumulator_readout.text.contains("H+240"), failures, "Stage3 calculator readout should show the current accumulated vertical window growth after B+C+E.")
 	_expect(preview_rect == STAGE3_CALCULATOR_TARGET_RECT and preview_rect.size.y == base_rect.size.y + 240, failures, "Stage3 calculator B+C+E should preview a 1280x960 height expansion from the 1280x720 base.")
 	_expect(window_manager.call("get_alignment_zone_rect", &"stage3_calculator_align") == STAGE3_CALCULATOR_TARGET_RECT, failures, "Stage3 calculator preview should create a 1280x960 root-window alignment frame.")
 	_expect(button_b != null and bool(button_b.call("is_latched")), failures, "Stage3 calculator ButtonB should latch its visual state after being pressed.")
@@ -586,8 +640,15 @@ func _test_stage3_mechanism_trigger_runtime(failures: Array[String]) -> void:
 	var compression_trigger := stage.get_node_or_null("Mechanism/FinalCompression/CompressionStartTrigger")
 	stage.set("final_compression_duration_seconds", 0.0)
 	stage.set("final_compression_steps", 1)
+	stage.set("final_compression_preview_hold_seconds", 0.05)
 	if compression_trigger != null:
 		compression_trigger.call("_on_body_entered", player_body)
+	await process_frame
+	var preview_compression_rect := bounds_manager.get_target_rect()
+	_expect(preview_compression_rect.size == STAGE3_FINAL_PREVIEW_SIZE, failures, "Stage3 final compression should first expand to a 1920x1080 preview window before squeezing. got=%s" % preview_compression_rect)
+	var pcam := stage.get_node_or_null("CameraZone/PhantomCamera2D") as Node2D
+	_expect(pcam != null and pcam.get("follow_offset") == Vector2(260, -120), failures, "Stage3 final compression should bias the camera right/up so the player reads as lower-left during the chase.")
+	await create_timer(0.08).timeout
 	await process_frame
 	var squeezed_rect := bounds_manager.get_target_rect()
 	_expect(squeezed_rect == STAGE3_FINAL_COMPRESSED_RECT, failures, "Stage3 final compression should shrink from committed 1280x960 to observation-window scale 320x180. got=%s" % squeezed_rect)
@@ -597,6 +658,17 @@ func _test_stage3_mechanism_trigger_runtime(failures: Array[String]) -> void:
 	_expect(respawn_point != null and compression_respawn_position == respawn_point.global_position, failures, "Stage3 should respawn compression deaths at the authored point before the trigger.")
 	var pressure_indicators := stage.get_node_or_null("Mechanism/FinalCompression/PressureIndicators") as CanvasItem
 	_expect(pressure_indicators != null and pressure_indicators.visible, failures, "Stage3 compression should show pressure indicators while the squeeze is active.")
+	if compression_trigger != null:
+		compression_trigger.call("_on_body_exited", player_body)
+	stage.call("reset_final_compression_for_retry")
+	await process_frame
+	if compression_trigger != null:
+		compression_trigger.call("_on_body_entered", player_body)
+	await process_frame
+	_expect(bounds_manager.get_target_rect().size == STAGE3_FINAL_PREVIEW_SIZE, failures, "Stage3 final compression retry after death/reset should again begin with the 1920x1080 preview.")
+	await create_timer(0.08).timeout
+	await process_frame
+	_expect(bounds_manager.get_target_rect() == STAGE3_FINAL_COMPRESSED_RECT, failures, "Stage3 final compression retry should squeeze back to the same small pressure rect.")
 	var release_switch := stage.get_node_or_null("Mechanism/FinalCompression/CompressionReleaseSwitch")
 	if release_switch != null:
 		release_switch.call("_on_body_entered", player_body)
@@ -736,11 +808,35 @@ func _flat_final_compression_floor_samples(stage: Node) -> int:
 	if tile_map == null:
 		return 999
 	var samples := 0
-	for x in [3560.0, 3680.0, 3800.0, 3920.0, 4040.0]:
+	for x in [3280.0, 3480.0, 3680.0, 3880.0, 4080.0]:
 		var cell := tile_map.local_to_map(tile_map.to_local(Vector2(x, STAGE3_MAIN_FLOOR_Y)))
 		if tile_map.get_cell_source_id(cell) != -1:
 			samples += 1
 	return samples
+
+
+func _count_eye_platforms_with_id(root_node: Node, expected_id: String) -> int:
+	if root_node == null:
+		return 0
+	var count := 0
+	for child in root_node.get_children():
+		if child is EyeTeleportPlatform and String(child.get("teleport_point_id")) == expected_id:
+			count += 1
+		count += _count_eye_platforms_with_id(child, expected_id)
+	return count
+
+
+func _polygon_local_bounds(polygon_node: Polygon2D) -> Rect2:
+	if polygon_node == null or polygon_node.polygon.is_empty():
+		return Rect2()
+	var min_point := polygon_node.polygon[0]
+	var max_point := polygon_node.polygon[0]
+	for point in polygon_node.polygon:
+		min_point.x = min(min_point.x, point.x)
+		min_point.y = min(min_point.y, point.y)
+		max_point.x = max(max_point.x, point.x)
+		max_point.y = max(max_point.y, point.y)
+	return Rect2(min_point, max_point - min_point)
 
 
 func _count_descendants_of_type(root_node: Node, type_name: String) -> int:

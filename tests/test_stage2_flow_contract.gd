@@ -63,7 +63,8 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(stage2_script.contains("BossDefeatedFlag") and stage2_script.contains("boss_defeated"), failures, "Stage2 script should persist a boss_defeated stage flag.")
 	_expect(stage2_script.contains("ApplyBossDefeatedState"), failures, "Stage2 enter should apply completed boss state when returning from Stage3.")
 	_expect(stage2_script.contains("quick_save"), failures, "Stage2 boss defeat should quick-save immediately so returning from Stage3 does not restart the fight.")
-	_expect(stage2_script.contains("ResolveCrystalFirstSafeSpawnPosition") and stage2_script.contains("crystal_ani"), failures, "Stage2 should use the T04_CrystalFirst safe spawn for post-tunnel and crystal tutorial respawns.")
+	_expect(stage2_script.contains("ResolveCrystalFirstSafeSpawnPosition") and stage2_script.contains("DialogueTriggers/T04_CrystalFirst"), failures, "Stage2 should use the T04_CrystalFirst safe spawn for post-tunnel and crystal-section respawns.")
+	_expect(stage2_script.contains("ConnectCheckpointCameraSafety") and stage2_script.contains("ForceCameraPauseOffForStage2Flow"), failures, "Stage2 checkpoints should force camera pause/cooldown off when the player crosses them.")
 	_expect(not stage2_script.contains("door_id") and not stage2_script.contains("target_door_id") and not stage2_script.contains("target_stage_id"), failures, "Stage2 script should not assign door routing; exported door fields own routing.")
 	_test_regular_door_names(failures)
 
@@ -93,6 +94,7 @@ func _test_stage2_scene_contract(failures: Array[String]) -> void:
 	for point_name in ["CrystalPointA_SafeLeft", "CrystalPointB_BlockedByCrystal", "CrystalPointC_SafeRight"]:
 		_expect(stage_source.contains('[node name="%s"' % point_name), failures, "Stage2 crystal puzzle should include teleport point: %s." % point_name)
 	_expect(stage_source.contains('[node name="PolygonCrystalB"') and stage_source.contains('[node name="CrystalPointB_BlockedByCrystal"') and stage_source.contains("position = Vector2(2260, 500)"), failures, "Stage2 B crystal should be co-located with the B teleport point.")
+	_test_crystal_route_collapse(failures)
 	_expect(not stage_source.contains("FloatingPlatforms"), failures, "Stage2 should not have static floating-platform terrain.")
 	_expect(stage_source.contains('[node name="CanvasModulate"'), failures, "Stage2 should have a CanvasModulate.")
 	_expect(stage_source.contains('[node name="TileMapLayer"'), failures, "Stage2 should have substantial TileMap collision terrain.")
@@ -116,6 +118,28 @@ func _test_boss_arena_scene_contract(failures: Array[String]) -> void:
 	var stage2_scene := _read_text(STAGE2_SCENE)
 	var stage2_end_door := _node_block(stage2_scene, '[node name="Door2"')
 	_expect(stage2_end_door.contains('door_id = &"stage2_end"') and stage2_end_door.contains("target_stage_id = 3") and stage2_end_door.contains('target_door_id = &"stage3_enter"'), failures, "Stage2 authored Door2/stage2_end should be the unique forward door to Stage3.")
+
+
+func _test_crystal_route_collapse(failures: Array[String]) -> void:
+	var packed := load(STAGE2_SCENE) as PackedScene
+	_expect(packed != null, failures, "Stage2 scene should load for crystal route terrain contract.")
+	if packed == null:
+		return
+	var stage := packed.instantiate()
+	var terrain := stage.get_node_or_null("TileMapLayer") as TileMapLayer
+	_expect(terrain != null, failures, "Stage2 should expose TileMapLayer for crystal route terrain.")
+	if terrain == null:
+		stage.queue_free()
+		return
+
+	for x in range(65, 76):
+		for y in range(18, 21):
+			_expect(terrain.get_cell_source_id(Vector2i(x, y)) == -1, failures, "Stage2 crystal route should have a collapsed floor gap at TileMap cell (%s,%s)." % [x, y])
+	for x in range(58, 64):
+		_expect(terrain.get_cell_source_id(Vector2i(x, 18)) != -1, failures, "Stage2 crystal route should keep the left entry ledge at x=%s." % x)
+	for x in range(77, 83):
+		_expect(terrain.get_cell_source_id(Vector2i(x, 18)) != -1, failures, "Stage2 crystal route should keep the right exit ledge at x=%s." % x)
+	stage.queue_free()
 
 
 func _test_regular_door_names(failures: Array[String]) -> void:

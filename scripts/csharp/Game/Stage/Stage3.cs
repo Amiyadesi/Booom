@@ -22,12 +22,30 @@ public partial class Stage3 : BaseStage
     private const string Puzzle3WindowAlignPath = "Mechanism/Puzzle3_WindowAlign";
     private const string Puzzle4WindowCalculatorPath = "Mechanism/Puzzle4_WindowCalculator";
     private const string CompressionRespawnPointPath = $"{FinalCompressionPath}/CompressionRespawnPoint";
+    private const string Puzzle3ResizeButtonPath = $"{Puzzle3WindowAlignPath}/Puzzle3ResizeButton";
+    private const string Puzzle3FrameTriggerPath = $"{Puzzle3WindowAlignPath}/FrameSpawnTrigger";
+    private const string Puzzle3WindowAlignTargetPath = $"{Puzzle3WindowAlignPath}/WindowAlignmentGate/WindowAlignTarget";
+    private const string CalculatorFrameTriggerPath = $"{Puzzle4WindowCalculatorPath}/CalculatorGateFrameTrigger";
+    private const string CalculatorWindowAlignTargetPath = $"{Puzzle4WindowCalculatorPath}/WindowAlignTarget2";
+    private const string Stage3CameraPath = "CameraZone/PhantomCamera2D";
+    private const int Puzzle3ResizeToken = -30031;
     private static readonly StringName CalculatorAlignmentZoneId = new("stage3_calculator_align");
+    private static readonly StringName Puzzle3AlignmentZoneId = new("stage3_window_align");
     private const float DeathSnarkChance = 0.4f;
+
+    [ExportGroup("Puzzle3 Window Align")]
+    [Export] public int puzzle3_resize_left = 80;
+    [Export] public int puzzle3_resize_top = 0;
+    [Export] public int puzzle3_resize_right = 80;
+    [Export] public int puzzle3_resize_bottom = 0;
+    [Export(PropertyHint.Range, "0,256,1,suffix:px")] public int puzzle3_alignment_frame_safe_margin = 64;
 
     [ExportGroup("Final Compression")]
     [Export(PropertyHint.Range, "0.1,30.0,0.1,suffix:s")] public double final_compression_duration_seconds = 24.0;
     [Export(PropertyHint.Range, "1,128,1")] public int final_compression_steps = 48;
+    [Export] public Vector2I final_compression_preview_size = new(1920, 1080);
+    [Export(PropertyHint.Range, "0.0,3.0,0.05,suffix:s")] public double final_compression_preview_hold_seconds = 0.6;
+    [Export] public Vector2 final_compression_camera_follow_offset = new(260.0f, -120.0f);
     [Export] public int final_compression_left = -480;
     [Export] public int final_compression_top = -390;
     [Export] public int final_compression_right = -480;
@@ -38,8 +56,17 @@ public partial class Stage3 : BaseStage
     private bool _playerDeathConnected;
     private bool _deathDialogueCheckRunning;
     private bool _compressionRespawnOverrideActive;
+    private bool _puzzle3ResizeApplied;
+    private bool _puzzle3AlignmentFrameVisible;
+    private bool _puzzle3Solved;
+    private bool _calculatorFrameGenerated;
+    private bool _calculatorFrameVisible;
+    private bool _calculatorSuccessPending;
+    private bool _calculatorSolved;
+    private bool _finalCompressionCameraBiasActive;
     private int _finalCompressionWindowToken;
     private int _finalCompressionVersion;
+    private Vector2 _stage3CameraRestFollowOffset = Vector2.Zero;
     private readonly RandomNumberGenerator _rng = new();
     private bool IsFinalCompressionActive => _finalCompressionWindowToken != 0;
 
@@ -55,9 +82,13 @@ public partial class Stage3 : BaseStage
         base.enter(spawnDoorId, restoreSavedPosition);
         SetNodeEnabled($"{FinalCompressionPath}/PressureHazards", false);
         SetNodeEnabled($"{FinalCompressionPath}/PressureIndicators", false);
+        ClearPuzzle3AlignmentFrame(restoreWindow: true);
+        ClearCalculatorAlignmentFrame(restoreWindow: true);
         SetButtonLatched($"{FinalCompressionPath}/CompressionStartTrigger", false);
         SetButtonLatched($"{FinalCompressionPath}/CompressionReleaseSwitch", false);
+        SetButtonLatched(Puzzle3ResizeButtonPath, false);
         SetCalculatorButtonsLatched(false);
+        UpdateCalculatorReadout(NewEdges());
         RegisterCompressionRespawnProvider();
         ConnectPlayerDeathSignal();
         CallDeferred(nameof(request_stage3_arrival_dialogue));
@@ -65,6 +96,8 @@ public partial class Stage3 : BaseStage
 
     public override void exit()
     {
+        ClearPuzzle3AlignmentFrame(restoreWindow: true);
+        ClearCalculatorAlignmentFrame(restoreWindow: true);
         EndFinalCompressionTemporaryWindowEffect();
         ClearCompressionRespawnProvider();
         base.exit();
@@ -72,6 +105,8 @@ public partial class Stage3 : BaseStage
 
     public override void _ExitTree()
     {
+        ClearPuzzle3AlignmentFrame(restoreWindow: true);
+        ClearCalculatorAlignmentFrame(restoreWindow: true);
         EndFinalCompressionTemporaryWindowEffect();
         ClearCompressionRespawnProvider();
     }
@@ -104,8 +139,11 @@ public partial class Stage3 : BaseStage
 
         ConnectMechanismTrigger($"{FinalCompressionPath}/CompressionStartTrigger", OnFinalCompressionStarted);
         ConnectMechanismTrigger($"{FinalCompressionPath}/CompressionReleaseSwitch", OnFinalCompressionReleased);
-        ConnectWindowAlignTarget($"{Puzzle3WindowAlignPath}/WindowAlignmentGate/WindowAlignTarget", OnPuzzle3Aligned);
-        ConnectWindowAlignTarget($"{Puzzle4WindowCalculatorPath}/WindowAlignTarget2", OnPuzzle4Aligned);
+        ConnectMechanismTrigger(Puzzle3ResizeButtonPath, OnPuzzle3ResizeButtonPressed);
+        ConnectPuzzle3FrameTrigger();
+        ConnectCalculatorFrameTrigger();
+        ConnectWindowAlignTarget(Puzzle3WindowAlignTargetPath, OnPuzzle3Aligned);
+        ConnectWindowAlignTarget(CalculatorWindowAlignTargetPath, OnPuzzle4Aligned);
         ConnectCalculatorButtons();
         _mechanismSignalsConnected = true;
     }
@@ -140,6 +178,28 @@ public partial class Stage3 : BaseStage
         }
 
         button.TriggeredEvent += (_, _) => action();
+    }
+
+    private void ConnectPuzzle3FrameTrigger()
+    {
+        var area = GetNodeOrNull<Area2D>(Puzzle3FrameTriggerPath);
+        if (area == null)
+        {
+            return;
+        }
+
+        area.BodyEntered += OnPuzzle3FrameTriggerEntered;
+    }
+
+    private void ConnectCalculatorFrameTrigger()
+    {
+        var area = GetNodeOrNull<Area2D>(CalculatorFrameTriggerPath);
+        if (area == null)
+        {
+            return;
+        }
+
+        area.BodyEntered += OnCalculatorFrameTriggerEntered;
     }
 
     private void ConnectWindowAlignTarget(string nodePath, Action action)
@@ -182,6 +242,8 @@ public partial class Stage3 : BaseStage
         calculator.Connect(new StringName("calculation_applied"), Callable.From<Dictionary>(OnCalculatorApplied));
         calculator.Connect(new StringName("calculation_failed"), Callable.From(OnCalculatorFailed));
         calculator.Connect(new StringName("calculation_reset"), Callable.From(OnCalculatorReset));
+        calculator.Connect(new StringName("input_changed"), Callable.From<Dictionary, Array<StringName>>(OnCalculatorInputChanged));
+        calculator.Connect(new StringName("countdown_changed"), Callable.From<Dictionary, Array<StringName>, double>(OnCalculatorCountdownChanged));
     }
 
     private void OnFinalCompressionStarted()
@@ -193,6 +255,7 @@ public partial class Stage3 : BaseStage
 
         _finalCompressionWindowToken = (int)GetInstanceId();
         _compressionRespawnOverrideActive = true;
+        BeginFinalCompressionCameraBias();
         _ = RunFinalCompressionAsync(++_finalCompressionVersion);
 
         ForceGameCameraPause(true);
@@ -203,19 +266,38 @@ public partial class Stage3 : BaseStage
         SetNodeEnabled($"{FinalCompressionPath}/PressureIndicators", true);
         SetButtonLatched($"{FinalCompressionPath}/CompressionStartTrigger", true);
         SetButtonLatched($"{FinalCompressionPath}/CompressionReleaseSwitch", false);
+        PulseNodeVisual($"{FinalCompressionPath}/CompressionCorridor", new Vector2(1.02f, 0.96f), 0.08, 0.20);
+        PulseNodeVisual($"{FinalCompressionPath}/CompressionUnderframe", new Vector2(1.0f, 1.035f), 0.08, 0.24);
     }
 
     private void OnFinalCompressionReleased()
     {
         EndFinalCompressionTemporaryWindowEffect(markReleased: true);
+        AudioCues.Play(AudioCue.WindowAlignSuccess);
+        PulseStageWindowVignette(0.34, 0.10, 0.22);
+        PulseNodeVisual($"{FinalCompressionPath}/CompressionUnderframe", new Vector2(1.015f, 0.98f), 0.06, 0.18);
     }
 
     private void OnPuzzle3Aligned()
     {
+        if (_puzzle3Solved)
+        {
+            return;
+        }
+
+        _puzzle3Solved = true;
         GetNodeOrNull<Node>($"{Puzzle3WindowAlignPath}/WindowAlignmentGate")?.Call("open");
         SetNodeEnabled($"{Puzzle3WindowAlignPath}/AlignCompleteGlow", true);
+        HideAlignmentZone(Puzzle3AlignmentZoneId);
+        _puzzle3AlignmentFrameVisible = false;
+        CallDeferred(nameof(FinishPuzzle3AlignmentAfterGateSnap));
         AudioCues.Play(AudioCue.WindowAlignSuccess);
         PulseStageWindowVignette(0.36, 0.10, 0.22);
+    }
+
+    public void FinishPuzzle3AlignmentAfterGateSnap()
+    {
+        ClearPuzzle3AlignmentFrame(restoreWindow: true);
     }
 
     private void OnPuzzle4Aligned()
@@ -226,6 +308,9 @@ public partial class Stage3 : BaseStage
             calculator.commit_current_edges_permanent();
         }
         HideAlignmentZone(CalculatorAlignmentZoneId);
+        _calculatorFrameVisible = false;
+        _calculatorSuccessPending = false;
+        _calculatorSolved = true;
         SetNodeEnabled($"{Puzzle4WindowCalculatorPath}/CalculatorGate", false);
         SetNodeEnabled($"{Puzzle4WindowCalculatorPath}/CalculatorCompleteGlow", true);
         SetCalculatorButtonsLatched(true);
@@ -235,14 +320,26 @@ public partial class Stage3 : BaseStage
 
     private void OnCalculatorApplied(Dictionary edges)
     {
-        ShowAlignmentZone(CalculatorAlignmentZoneId, ResolveCalculatorAlignmentRect());
+        UpdateCalculatorReadout(edges);
+        _calculatorSuccessPending = true;
+        EnsureCalculatorAlignmentFrameVisible();
         AudioCues.Play(AudioCue.WindowResize);
         PulseStageWindowVignette(0.46, 0.14, 0.26);
     }
 
+    private void OnCalculatorInputChanged(Dictionary edges, Array<StringName> pressedButtons)
+    {
+        UpdateCalculatorReadout(edges, pressedButtons, null);
+    }
+
+    private void OnCalculatorCountdownChanged(Dictionary edges, Array<StringName> pressedButtons, double remainingSeconds)
+    {
+        UpdateCalculatorReadout(edges, pressedButtons, remainingSeconds);
+    }
+
     private Rect2I ResolveCalculatorAlignmentRect()
     {
-        var target = GetNodeOrNull<WindowAlignTarget>($"{Puzzle4WindowCalculatorPath}/WindowAlignTarget2");
+        var target = GetNodeOrNull<WindowAlignTarget>(CalculatorWindowAlignTargetPath);
         if (target != null)
         {
             return target.target_rect;
@@ -253,17 +350,178 @@ public partial class Stage3 : BaseStage
 
     private void OnCalculatorFailed()
     {
-        HideAlignmentZone(CalculatorAlignmentZoneId);
+        _calculatorSuccessPending = false;
+        EnsureCalculatorAlignmentFrameVisible();
         FlashCalculatorButtonsError();
         SetCalculatorButtonsLatched(false);
         AudioCues.Play(AudioCue.BossPreAttack);
         PulseStageWindowVignette(0.58, 0.16, 0.22);
+        PulseNodeVisual($"{Puzzle4WindowCalculatorPath}/CalculatorPanel", new Vector2(1.012f, 0.965f), 0.05, 0.14);
     }
 
     private void OnCalculatorReset()
     {
-        HideAlignmentZone(CalculatorAlignmentZoneId);
+        _calculatorSuccessPending = false;
+        if (_calculatorFrameGenerated)
+        {
+            ShowAlignmentZone(CalculatorAlignmentZoneId, ResolveCalculatorAlignmentRect());
+            _calculatorFrameVisible = true;
+        }
         SetCalculatorButtonsLatched(false);
+        UpdateCalculatorReadout(NewEdges());
+    }
+
+    private void OnPuzzle3ResizeButtonPressed()
+    {
+        if (_puzzle3Solved || _puzzle3ResizeApplied)
+        {
+            return;
+        }
+
+        var manager = ResolveWindowBoundsManager();
+        if (manager == null)
+        {
+            return;
+        }
+
+        manager.begin_temporary_edges(Puzzle3ResizeEdges(), Puzzle3ResizeToken);
+        _puzzle3ResizeApplied = true;
+        SetButtonLatched(Puzzle3ResizeButtonPath, true);
+        AudioCues.Play(AudioCue.WindowResize);
+        PulseStageWindowVignette(0.34, 0.09, 0.20);
+    }
+
+    private void OnPuzzle3FrameTriggerEntered(Node2D body)
+    {
+        if (!BodyIsPlayer(body) || _puzzle3Solved)
+        {
+            return;
+        }
+
+        ShowPuzzle3RandomAlignmentFrame();
+    }
+
+    private void ShowPuzzle3RandomAlignmentFrame()
+    {
+        if (_puzzle3AlignmentFrameVisible)
+        {
+            return;
+        }
+
+        var currentRect = ResolveWindowBoundsManager()?.get_target_rect();
+        if (currentRect == null)
+        {
+            return;
+        }
+
+        var frameSize = _puzzle3ResizeApplied
+            ? currentRect.Value.Size
+            : SizeWithEdges(currentRect.Value.Size, Puzzle3ResizeEdges());
+        var frameRect = RandomAlignmentRectWithSize(frameSize);
+        var target = GetNodeOrNull<WindowAlignTarget>(Puzzle3WindowAlignTargetPath);
+        if (target != null)
+        {
+            target.target_rect = frameRect;
+        }
+
+        ShowAlignmentZone(Puzzle3AlignmentZoneId, frameRect);
+        _puzzle3AlignmentFrameVisible = true;
+    }
+
+    private void OnCalculatorFrameTriggerEntered(Node2D body)
+    {
+        if (!BodyIsPlayer(body) || _calculatorSolved)
+        {
+            return;
+        }
+
+        EnsureCalculatorAlignmentFrameVisible();
+    }
+
+    private void EnsureCalculatorAlignmentFrameVisible()
+    {
+        if (_calculatorSolved)
+        {
+            return;
+        }
+
+        if (!_calculatorFrameGenerated)
+        {
+            var currentRect = ResolveWindowBoundsManager()?.get_target_rect();
+            if (currentRect == null)
+            {
+                return;
+            }
+
+            var frameSize = SizeWithEdges(currentRect.Value.Size, ResolveCalculatorSuccessEdges());
+            var frameRect = RandomAlignmentRectWithSize(frameSize);
+            var target = GetNodeOrNull<WindowAlignTarget>(CalculatorWindowAlignTargetPath);
+            if (target != null)
+            {
+                target.target_rect = frameRect;
+            }
+
+            _calculatorFrameGenerated = true;
+        }
+
+        ShowAlignmentZone(CalculatorAlignmentZoneId, ResolveCalculatorAlignmentRect());
+        _calculatorFrameVisible = true;
+    }
+
+    private void ClearCalculatorAlignmentFrame(bool restoreWindow)
+    {
+        HideAlignmentZone(CalculatorAlignmentZoneId);
+        _calculatorFrameGenerated = false;
+        _calculatorFrameVisible = false;
+        _calculatorSuccessPending = false;
+        _calculatorSolved = false;
+        if (restoreWindow)
+        {
+            GetNodeOrNull<WindowCalculator>($"{Puzzle4WindowCalculatorPath}/WindowCalculator")?.restore_current_edges();
+        }
+    }
+
+    private Rect2I RandomAlignmentRectWithSize(Vector2I size)
+    {
+        var screen = DisplayServer.ScreenGetUsableRect();
+        if (screen.Size == Vector2I.Zero)
+        {
+            screen = new Rect2I(Vector2I.Zero, new Vector2I(2560, 1440));
+        }
+
+        var margin = Mathf.Max(puzzle3_alignment_frame_safe_margin, 0);
+        var minX = screen.Position.X + margin;
+        var minY = screen.Position.Y + margin;
+        var maxX = screen.End.X - size.X - margin;
+        var maxY = screen.End.Y - size.Y - margin;
+        if (maxX < minX)
+        {
+            minX = screen.Position.X;
+            maxX = screen.Position.X;
+        }
+        if (maxY < minY)
+        {
+            minY = screen.Position.Y;
+            maxY = screen.Position.Y;
+        }
+
+        return new Rect2I(
+            new Vector2I(_rng.RandiRange(minX, maxX), _rng.RandiRange(minY, maxY)),
+            size);
+    }
+
+    private void ClearPuzzle3AlignmentFrame(bool restoreWindow)
+    {
+        HideAlignmentZone(Puzzle3AlignmentZoneId);
+        _puzzle3AlignmentFrameVisible = false;
+        if (!restoreWindow || !_puzzle3ResizeApplied)
+        {
+            return;
+        }
+
+        ResolveWindowBoundsManager()?.end_temporary_edges(Puzzle3ResizeToken);
+        _puzzle3ResizeApplied = false;
+        SetButtonLatched(Puzzle3ResizeButtonPath, false);
     }
 
     private void ConnectPlayerDeathSignal()
@@ -401,11 +659,21 @@ public partial class Stage3 : BaseStage
 
         _finalCompressionWindowToken = 0;
         ForceGameCameraPause(false);
+        EndFinalCompressionCameraBias();
         AudioCues.StopLoop(FinalCompressionLoopKey, 0.12f);
         SetNodeEnabled($"{FinalCompressionPath}/PressureHazards", false);
         SetNodeEnabled($"{FinalCompressionPath}/PressureIndicators", false);
-        SetButtonLatched($"{FinalCompressionPath}/CompressionStartTrigger", false);
-        SetButtonLatched($"{FinalCompressionPath}/CompressionReleaseSwitch", markReleased && wasActive);
+        ResetButton($"{FinalCompressionPath}/CompressionStartTrigger");
+        ResetButton($"{FinalCompressionPath}/CompressionReleaseSwitch");
+        if (markReleased && wasActive)
+        {
+            SetButtonLatched($"{FinalCompressionPath}/CompressionReleaseSwitch", true);
+        }
+    }
+
+    public void reset_final_compression_for_retry()
+    {
+        EndFinalCompressionTemporaryWindowEffect();
     }
 
     private async Task RunFinalCompressionAsync(int version)
@@ -418,7 +686,19 @@ public partial class Stage3 : BaseStage
 
         var steps = Mathf.Max(final_compression_steps, 1);
         var waitSeconds = Math.Max(final_compression_duration_seconds, 0.0) / steps;
+        var previewEdges = FinalCompressionPreviewEdges(manager.get_target_rect());
         var finalEdges = FinalCompressionSqueezeEdges();
+        manager.begin_temporary_edges(previewEdges, _finalCompressionWindowToken);
+        var holdSeconds = Math.Max(final_compression_preview_hold_seconds, 0.0);
+        if (holdSeconds > 0.0)
+        {
+            await ToSignal(GetTree().CreateTimer(holdSeconds), SceneTreeTimer.SignalName.Timeout);
+        }
+        else
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+
         for (var step = 1; step <= steps; step++)
         {
             if (!IsFinalCompressionActive || version != _finalCompressionVersion)
@@ -427,7 +707,7 @@ public partial class Stage3 : BaseStage
             }
 
             var ratio = (float)step / steps;
-            manager.begin_temporary_edges(ScaleEdges(finalEdges, ratio), _finalCompressionWindowToken);
+            manager.begin_temporary_edges(InterpolateEdges(previewEdges, finalEdges, ratio), _finalCompressionWindowToken);
             if (waitSeconds > 0.0)
             {
                 await ToSignal(GetTree().CreateTimer(waitSeconds), SceneTreeTimer.SignalName.Timeout);
@@ -448,6 +728,23 @@ public partial class Stage3 : BaseStage
         }
     }
 
+    private void PulseNodeVisual(string nodePath, Vector2 targetScale, double attackSeconds, double releaseSeconds)
+    {
+        if (GetNodeOrNull<Node2D>(nodePath) is not { } node || !IsInsideTree())
+        {
+            return;
+        }
+
+        var restScale = node.Scale;
+        var tween = CreateTween();
+        tween.TweenProperty(node, Node2D.PropertyName.Scale.ToString(), targetScale, attackSeconds)
+            .SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(node, Node2D.PropertyName.Scale.ToString(), restScale, releaseSeconds)
+            .SetTrans(Tween.TransitionType.Back)
+            .SetEase(Tween.EaseType.Out);
+    }
+
     private void ForceGameCameraPause(bool paused)
     {
         var game = GetTree()?.GetFirstNodeInGroup("game");
@@ -455,6 +752,74 @@ public partial class Stage3 : BaseStage
         {
             game.Call("force_camera_pause", paused);
         }
+    }
+
+    private void BeginFinalCompressionCameraBias()
+    {
+        if (_finalCompressionCameraBiasActive)
+        {
+            return;
+        }
+
+        var camera = GetNodeOrNull<Node>(Stage3CameraPath);
+        if (camera == null)
+        {
+            return;
+        }
+
+        _stage3CameraRestFollowOffset = camera.Get("follow_offset").AsVector2();
+        camera.Set("follow_offset", final_compression_camera_follow_offset);
+        _finalCompressionCameraBiasActive = true;
+    }
+
+    private void EndFinalCompressionCameraBias()
+    {
+        if (!_finalCompressionCameraBiasActive)
+        {
+            return;
+        }
+
+        GetNodeOrNull<Node>(Stage3CameraPath)?.Set("follow_offset", _stage3CameraRestFollowOffset);
+        _finalCompressionCameraBiasActive = false;
+    }
+
+    private Dictionary Puzzle3ResizeEdges()
+    {
+        return new Dictionary
+        {
+            ["left"] = puzzle3_resize_left,
+            ["top"] = puzzle3_resize_top,
+            ["right"] = puzzle3_resize_right,
+            ["bottom"] = puzzle3_resize_bottom,
+        };
+    }
+
+    private Dictionary ResolveCalculatorSuccessEdges()
+    {
+        var calculator = GetNodeOrNull<WindowCalculator>($"{Puzzle4WindowCalculatorPath}/WindowCalculator");
+        return calculator?.get_success_edges() ?? NewEdges();
+    }
+
+    private static Vector2I SizeWithEdges(Vector2I baseSize, Dictionary edges)
+    {
+        return new Vector2I(
+            Mathf.Max(1, baseSize.X + EdgeValue(edges, "left") + EdgeValue(edges, "right")),
+            Mathf.Max(1, baseSize.Y + EdgeValue(edges, "top") + EdgeValue(edges, "bottom")));
+    }
+
+    private Dictionary FinalCompressionPreviewEdges(Rect2I currentRect)
+    {
+        var widthDelta = final_compression_preview_size.X - currentRect.Size.X;
+        var heightDelta = final_compression_preview_size.Y - currentRect.Size.Y;
+        var left = Mathf.FloorToInt(widthDelta * 0.5f);
+        var top = Mathf.FloorToInt(heightDelta * 0.5f);
+        return new Dictionary
+        {
+            ["left"] = left,
+            ["top"] = top,
+            ["right"] = widthDelta - left,
+            ["bottom"] = heightDelta - top,
+        };
     }
 
     private Dictionary FinalCompressionSqueezeEdges()
@@ -468,6 +833,18 @@ public partial class Stage3 : BaseStage
         };
     }
 
+    private static Dictionary InterpolateEdges(Dictionary from, Dictionary to, float ratio)
+    {
+        ratio = Mathf.Clamp(ratio, 0.0f, 1.0f);
+        return new Dictionary
+        {
+            ["left"] = Mathf.RoundToInt(Mathf.Lerp(EdgeValue(from, "left"), EdgeValue(to, "left"), ratio)),
+            ["top"] = Mathf.RoundToInt(Mathf.Lerp(EdgeValue(from, "top"), EdgeValue(to, "top"), ratio)),
+            ["right"] = Mathf.RoundToInt(Mathf.Lerp(EdgeValue(from, "right"), EdgeValue(to, "right"), ratio)),
+            ["bottom"] = Mathf.RoundToInt(Mathf.Lerp(EdgeValue(from, "bottom"), EdgeValue(to, "bottom"), ratio)),
+        };
+    }
+
     private static Dictionary ScaleEdges(Dictionary edges, float ratio)
     {
         return new Dictionary
@@ -477,6 +854,65 @@ public partial class Stage3 : BaseStage
             ["right"] = Mathf.RoundToInt(edges["right"].AsInt32() * ratio),
             ["bottom"] = Mathf.RoundToInt(edges["bottom"].AsInt32() * ratio),
         };
+    }
+
+    private static Dictionary NewEdges()
+    {
+        return new Dictionary
+        {
+            ["left"] = 0,
+            ["top"] = 0,
+            ["right"] = 0,
+            ["bottom"] = 0,
+        };
+    }
+
+    private static int EdgeValue(Dictionary edges, string key)
+    {
+        return edges.TryGetValue(key, out var value) ? value.AsInt32() : 0;
+    }
+
+    private void UpdateCalculatorReadout(Dictionary edges)
+    {
+        UpdateCalculatorReadout(edges, new Array<StringName>(), null);
+    }
+
+    private void UpdateCalculatorReadout(Dictionary edges, Array<StringName> pressedButtons, double? remainingSeconds)
+    {
+        var left = EdgeValue(edges, "left");
+        var top = EdgeValue(edges, "top");
+        var right = EdgeValue(edges, "right");
+        var bottom = EdgeValue(edges, "bottom");
+        var width = left + right;
+        var height = top + bottom;
+        var buttons = FormatButtons(pressedButtons);
+        var timerText = remainingSeconds.HasValue ? $"  T{remainingSeconds.Value:0.0}" : "";
+        SetLabelText($"{Puzzle4WindowCalculatorPath}/CalculatorPanel/Readout/AccumulatorReadout",
+            $"IN {buttons}{timerText}  SUM W+{width} H+{height}  L+{left} T+{top} R+{right} B+{bottom}");
+    }
+
+    private static string FormatButtons(Array<StringName> pressedButtons)
+    {
+        if (pressedButtons.Count == 0)
+        {
+            return "-";
+        }
+
+        var parts = new string[pressedButtons.Count];
+        for (var i = 0; i < pressedButtons.Count; i++)
+        {
+            parts[i] = pressedButtons[i].ToString();
+        }
+
+        return string.Join("+", parts);
+    }
+
+    private void SetLabelText(string nodePath, string text)
+    {
+        if (GetNodeOrNull<Label>(nodePath) is { } label)
+        {
+            label.Text = text;
+        }
     }
 
     private WindowManager? ResolveWindowManager()
@@ -534,6 +970,11 @@ public partial class Stage3 : BaseStage
     private void SetButtonLatched(string nodePath, bool latched)
     {
         GetNodeOrNull<MechanismButton2D>(nodePath)?.set_latched(latched);
+    }
+
+    private void ResetButton(string nodePath)
+    {
+        GetNodeOrNull<MechanismButton2D>(nodePath)?.reset_button();
     }
 
     private void SetCalculatorButtonsLatched(bool latched)

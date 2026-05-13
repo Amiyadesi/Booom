@@ -12,7 +12,36 @@ scale = Vector2(0.5, 0.5)
 script = ExtResource("1_jpj45")
 
 [node name="Sprite2D" type="Polygon2D" parent="." unique_id=52661902]
-polygon = PackedVector2Array(0, -16, -14, 15, 14, 15)
+position = Vector2(-2, 4)
+scale = Vector2(0.45, 1)
+color = Color(0.12156863, 0.14509805, 0.16078432, 0)
+polygon = PackedVector2Array(-34, 11, 34, 11, 42, 17, 34, 22, -34, 22, -42, 17)
+
+[node name="SpikeTineA" type="Polygon2D" parent="Sprite2D" unique_id=1306364911]
+z_index = 2
+color = Color(0.18, 0.205, 0.22, 0.96)
+polygon = PackedVector2Array(-31, 11, -18, -16, -5, 11)
+
+[node name="SpikeTineB" type="Polygon2D" parent="Sprite2D" unique_id=226826331]
+z_index = 2
+color = Color(0.2, 0.228, 0.244, 0.96)
+polygon = PackedVector2Array(-17, 11, -4, -24, 9, 11)
+
+[node name="SpikeTineC" type="Polygon2D" parent="Sprite2D" unique_id=300415754]
+z_index = 2
+color = Color(0.22, 0.25, 0.265, 0.98)
+polygon = PackedVector2Array(-3, 11, 10, -29, 23, 11)
+
+[node name="SpikeTineD" type="Polygon2D" parent="Sprite2D" unique_id=630817846]
+z_index = 2
+color = Color(0.18, 0.205, 0.22, 0.96)
+polygon = PackedVector2Array(13, 11, 26, -17, 39, 11)
+
+[node name="DangerGlow" type="Line2D" parent="Sprite2D" unique_id=1685499948]
+z_index = 3
+points = PackedVector2Array(-31, 10, -18, -14, -12, -4, -4, -21, 2, -6, 10, -26, 20, -2, 26, -15, 39, 10)
+width = 1.8
+default_color = Color(0.9, 0.14, 0.1, 0.42)
 
 [node name="Hitbox" type="Area2D" parent="." unique_id=641136038]
 collision_layer = 4

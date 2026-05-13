@@ -27,6 +27,7 @@ public partial class EyeTeleportPlatform : AnimatableBody2D
     private PointLight2D? _platformLight;
     private Tween? _platformLightTween;
     private bool _isTeleporting;
+    private bool _laserVisualActive;
     private Vector2 _baseScale = Vector2.One;
 
     public override void _Ready()
@@ -40,7 +41,8 @@ public partial class EyeTeleportPlatform : AnimatableBody2D
         CollisionLayer |= 64;
         _sync_observed_state();
         SetGlowVisible(false, Colors.White);
-        SetPlatformLight(Colors.Cyan, 0.8f);
+        SetPlatformLight(Colors.Cyan, 0.58f);
+        UpdatePassiveLightState();
 
         if (_visual?.Material is ShaderMaterial material)
         {
@@ -54,6 +56,27 @@ public partial class EyeTeleportPlatform : AnimatableBody2D
             {
                 _observedState.Connect("laser_hit_visual_requested", laserVisualCallable);
             }
+            var observedCallable = Callable.From<bool>(OnObservedStateChanged);
+            if (!_observedState.IsConnected("observed_state_changed", observedCallable))
+            {
+                _observedState.Connect("observed_state_changed", observedCallable);
+            }
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!_laserVisualActive)
+        {
+            UpdatePassiveLightState();
+        }
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == CanvasItem.NotificationVisibilityChanged || what == Node.NotificationDisabled || what == Node.NotificationEnabled)
+        {
+            UpdatePassiveLightState();
         }
     }
 
@@ -70,7 +93,7 @@ public partial class EyeTeleportPlatform : AnimatableBody2D
     public async Task play_teleport_animation_async(bool is_appearing)
     {
         _isTeleporting = true;
-        AudioCues.Play(AudioCue.EyePlatformTeleport);
+        AudioCues.PlayEyePlatformTeleport();
         SpikePlatformLight();
         var tween = CreateTween();
         tween.SetParallel(true);
@@ -144,8 +167,24 @@ public partial class EyeTeleportPlatform : AnimatableBody2D
 
     private void OnLaserHitVisualRequested(bool isActive, Color laserColor)
     {
-        SetGlowVisible(isActive, laserColor);
-        SetPlatformLight(isActive ? Colors.White : Colors.Cyan, isActive ? 1.25f : 0.8f);
+        _laserVisualActive = isActive;
+        if (isActive && CanShowPlatformLight())
+        {
+            SetGlowVisible(true, laserColor);
+            SetPlatformLight(Colors.White, 1.25f);
+            return;
+        }
+
+        SetGlowVisible(false, laserColor);
+        UpdatePassiveLightState();
+    }
+
+    private void OnObservedStateChanged(bool _isObserved)
+    {
+        if (!_laserVisualActive)
+        {
+            UpdatePassiveLightState();
+        }
     }
 
     private void SetGlowVisible(bool isVisible, Color color)
@@ -156,21 +195,21 @@ public partial class EyeTeleportPlatform : AnimatableBody2D
         }
 
         _glow.Visible = isVisible;
-        _glow.Modulate = new Color(color.R, color.G, color.B, isVisible ? 0.72f : 0.0f);
+        _glow.Modulate = new Color(color.R, color.G, color.B, isVisible ? 0.62f : 0.0f);
         _glow.SelfModulate = _glow.Modulate;
     }
 
     private void SpikePlatformLight()
     {
-        if (_platformLight == null)
+        if (_platformLight == null || !CanShowPlatformLight())
         {
             return;
         }
 
         _platformLightTween?.Kill();
         _platformLightTween = CreateTween();
-        _platformLightTween.TweenProperty(_platformLight, "energy", 2.0f, 0.08f);
-        _platformLightTween.TweenProperty(_platformLight, "energy", 0.8f, 0.16f);
+        _platformLightTween.TweenProperty(_platformLight, "energy", 1.55f, 0.08f);
+        _platformLightTween.TweenProperty(_platformLight, "energy", 0.58f, 0.16f);
     }
 
     private void SetPlatformLight(Color color, float energy)
@@ -182,5 +221,23 @@ public partial class EyeTeleportPlatform : AnimatableBody2D
 
         _platformLight.Color = color;
         _platformLight.Energy = energy;
+    }
+
+    private void UpdatePassiveLightState()
+    {
+        var lightOn = CanShowPlatformLight() && (_observedState?.is_observed() ?? true);
+        if (!lightOn)
+        {
+            _platformLightTween?.Kill();
+            _platformLightTween = null;
+            SetGlowVisible(false, Colors.Cyan);
+        }
+
+        SetPlatformLight(Colors.Cyan, lightOn ? 0.58f : 0.0f);
+    }
+
+    private bool CanShowPlatformLight()
+    {
+        return Visible && ProcessMode != ProcessModeEnum.Disabled && IsInsideTree();
     }
 }

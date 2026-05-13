@@ -18,6 +18,9 @@ signal boss_death_started
 signal arena_walls_opened
 signal camera_pause_sealed(duration: float)
 
+const NORMAL_CAMERA_LIMIT_AREA := NodePath("../Area2D/CollisionShape2D")
+const PHASE3_CAMERA_LIMIT_AREA := NodePath("../BossFightArea2D/CollisionShape2D")
+
 @export var is_active: bool = false
 @export_group("Arena Opening")
 @export var open_walls_on_phase3: bool = true
@@ -25,7 +28,7 @@ signal camera_pause_sealed(duration: float)
 @export_range(0.0, 512.0, 1.0) var wall_open_distance: float = 120.0
 @export var disable_wall_collision_when_open: bool = true
 @export_group("Defeat")
-@export var post_defeat_portal_offset: Vector2 = Vector2(0.0, -96.0)
+@export_range(6.0, 7.0, 0.1, "suffix:s") var defeat_sequence_seconds: float = 6.4
 
 @onready var boss: PolygonBoss = %PolygonBoss
 @onready var boss_health_bar: ProgressBar = %BossHealthBar
@@ -34,11 +37,16 @@ signal camera_pause_sealed(duration: float)
 @onready var phase3_chase_platform_spawner: Node = get_node_or_null("Phase3ChasePlatformSpawner")
 @onready var phase3_chase_coordinator: Node = get_node_or_null("Phase3ChaseCoordinator")
 @onready var phase3_return_portal: Area2D = get_node_or_null("Phase3ReturnPortal") as Area2D
+@onready var boss_room_arrival_portal: Area2D = get_node_or_null("BossRoomArrivalPortal") as Area2D
+@onready var boss_defeat_landing_marker: Marker2D = get_node_or_null("BossDefeatLandingMarker") as Marker2D
+@onready var boss_room_return_point: Marker2D = get_node_or_null("BossRoomReturnPoint") as Marker2D
 @onready var bg_layer: CanvasLayer = get_node_or_null("BgLayer") as CanvasLayer
 @onready var bg_rect: ColorRect = get_node_or_null("BgLayer/BgRect") as ColorRect
 
 var _player: Node2D
 var _camera: Node
+var phase3_external_return_point: Node2D
+var phase3_external_arrival_portal: Node2D
 var _walls_opened := false
 var _phase3_active := false
 var _defeat_sequence_started := false
@@ -78,13 +86,50 @@ func _ready() -> void:
 		_set_portal_enabled(false)
 	if phase3_return_portal != null and phase3_return_portal.has_signal("portal_activated"):
 		phase3_return_portal.portal_activated.connect(_on_phase3_return_portal_activated)
+	if boss_room_arrival_portal != null and boss_room_arrival_portal.has_method("set_enabled"):
+		boss_room_arrival_portal.call("set_enabled", false)
 
 
 func setup(player: Node2D, camera: Node) -> void:
 	_player = player
 	_camera = camera
+	_set_stage2_camera_limit_area(NORMAL_CAMERA_LIMIT_AREA)
 	if boss != null:
 		boss.setup(player, camera)
+
+
+func set_phase3_external_return_point(point: Node2D) -> void:
+	phase3_external_return_point = point
+
+
+func set_phase3_external_arrival_portal(portal: Node2D) -> void:
+	phase3_external_arrival_portal = portal
+	if phase3_external_arrival_portal != null and phase3_external_arrival_portal.has_method("set_enabled"):
+		phase3_external_arrival_portal.call("set_enabled", false)
+
+
+func reveal_boss_room_focus(player_node: Node2D = null, camera_node: Node = null) -> void:
+	if player_node != null:
+		_player = player_node
+	if camera_node != null:
+		_camera = camera_node
+
+	process_mode = PROCESS_MODE_INHERIT
+	modulate.a = maxf(modulate.a, 0.42)
+	_set_boss_bg_visible(true)
+	if boss_hud != null:
+		boss_hud.hide()
+	if boss != null and is_instance_valid(boss):
+		boss.visible = true
+		if boss.has_method("set_activated"):
+			boss.call("set_activated", false)
+		_set_camera_follow_target(boss)
+
+	await get_tree().create_timer(1.35).timeout
+	if _player != null:
+		_set_camera_follow_target(_player)
+	if not is_active:
+		process_mode = PROCESS_MODE_DISABLED
 
 
 func activate() -> void:
@@ -174,12 +219,15 @@ func apply_defeated_state() -> void:
 	process_mode = PROCESS_MODE_INHERIT
 	modulate.a = 1.0
 	boss_hud.hide()
-	_set_boss_bg_visible(false, true)
+	_set_boss_bg_visible(false)
 	_clear_phase3_chase_minions()
 	if phase3_chase_platform_spawner != null and phase3_chase_platform_spawner.has_method("deactivate"):
 		phase3_chase_platform_spawner.call("deactivate")
-	if phase3_chase_coordinator != null and phase3_chase_coordinator.has_method("finish_chase"):
+	if phase3_chase_coordinator != null and phase3_chase_coordinator.has_method("finish_chase_without_return_portal"):
+		phase3_chase_coordinator.call("finish_chase_without_return_portal", _player, _camera)
+	elif phase3_chase_coordinator != null and phase3_chase_coordinator.has_method("finish_chase"):
 		phase3_chase_coordinator.call("finish_chase", _player, _camera)
+		_set_portal_enabled(false)
 	if open_walls_on_phase3 and not _walls_opened:
 		_walls_opened = true
 		_open_arena_walls_immediate()
@@ -190,11 +238,14 @@ func apply_defeated_state() -> void:
 		boss.process_mode = PROCESS_MODE_DISABLED
 		_set_collision_enabled_recursive(boss, false)
 	_set_portal_enabled(false)
+	if boss_room_arrival_portal != null and boss_room_arrival_portal.has_method("set_enabled"):
+		boss_room_arrival_portal.call("set_enabled", false)
 	var game := get_tree().get_first_node_in_group("game")
 	if game != null and game.has_method("force_camera_pause"):
 		game.call("force_camera_pause", false)
 	if game != null and game.has_method("set_camera_pause_cooldown_seconds"):
 		game.call("set_camera_pause_cooldown_seconds", 0.0)
+	_set_stage2_camera_limit_area(NORMAL_CAMERA_LIMIT_AREA)
 #endregion
 
 
@@ -297,6 +348,7 @@ func _begin_phase3_chase() -> void:
 	if _phase3_active:
 		return
 	_phase3_active = true
+	_set_stage2_camera_limit_area(PHASE3_CAMERA_LIMIT_AREA)
 	if phase3_chase_coordinator != null and phase3_chase_coordinator.has_method("begin_chase"):
 		phase3_chase_coordinator.call("begin_chase", _player, boss, _camera)
 	elif phase3_chase_platform_spawner != null and phase3_chase_platform_spawner.has_method("activate"):
@@ -342,29 +394,41 @@ func _play_boss_defeat_sequence() -> void:
 	if phase3_chase_platform_spawner != null and phase3_chase_platform_spawner.has_method("deactivate"):
 		phase3_chase_platform_spawner.call("deactivate")
 	_clear_phase3_chase_minions()
+	if phase3_chase_coordinator != null and phase3_chase_coordinator.has_method("finish_chase_without_return_portal"):
+		phase3_chase_coordinator.call("finish_chase_without_return_portal", _player, _camera)
+	elif phase3_chase_coordinator != null and phase3_chase_coordinator.has_method("finish_chase"):
+		phase3_chase_coordinator.call("finish_chase", _player, _camera)
+		_set_portal_enabled(false)
 
 	var defeat_position := global_position + Vector2(640.0, 180.0)
 	if boss != null and is_instance_valid(boss):
 		defeat_position = boss.global_position
+	var defeat_portal_position := _resolve_boss_death_portal_position(defeat_position)
 
 	if boss != null and is_instance_valid(boss):
 		_set_camera_follow_target(boss)
-	_play_boss_explosion(defeat_position)
-	_place_return_portal(defeat_position)
-	await get_tree().create_timer(0.34).timeout
-	if boss != null and is_instance_valid(boss):
-		boss.queue_free()
+		if boss.has_method("set_activated"):
+			boss.call("set_activated", false)
+		await _play_boss_collapse_twitch(defeat_portal_position)
 
-	if phase3_chase_coordinator != null and phase3_chase_coordinator.has_method("finish_chase"):
-		phase3_chase_coordinator.call("finish_chase", _player, _camera)
-	elif _player != null:
-		_set_camera_follow_target(_player)
+	_play_boss_explosion(defeat_portal_position)
+	await get_tree().create_timer(1.25).timeout
+	if boss != null and is_instance_valid(boss):
+		boss.visible = false
+		boss.process_mode = PROCESS_MODE_DISABLED
+		_set_collision_enabled_recursive(boss, false)
+	_set_boss_bg_visible(false)
 
 	if game != null and game.has_method("set_camera_pause_cooldown_seconds"):
 		game.call("set_camera_pause_cooldown_seconds", 0.0)
 
-	_set_boss_bg_visible(false)
+	_place_return_portal(defeat_portal_position)
 	_set_portal_enabled(true)
+	if phase3_return_portal != null and phase3_return_portal.has_method("play_spawn_feedback"):
+		phase3_return_portal.call("play_spawn_feedback")
+	await get_tree().create_timer(maxf(0.1, defeat_sequence_seconds - 4.95)).timeout
+	if _player != null:
+		_set_camera_follow_target(_player)
 	boss_defeated.emit()
 
 
@@ -376,16 +440,37 @@ func _clear_phase3_chase_minions() -> void:
 func _place_return_portal(origin: Vector2) -> void:
 	if phase3_return_portal == null:
 		return
-	phase3_return_portal.global_position = origin + post_defeat_portal_offset
+	phase3_return_portal.global_position = origin
 
 
 func _on_phase3_return_portal_activated(_target_stage_id: int, _target_door_id: StringName) -> void:
 	_set_portal_enabled(false)
-	if _player != null and phase3_chase_coordinator != null and phase3_chase_coordinator.has_method("return_player_to_return_point"):
-		phase3_chase_coordinator.call("return_player_to_return_point", _player, _camera)
-		return
 	if _player != null:
+		var return_position := _get_phase3_return_point_position()
+		_teleport_player_to_return_point(return_position)
+		_set_stage2_camera_limit_area(NORMAL_CAMERA_LIMIT_AREA)
 		_set_camera_follow_target(_player)
+		_play_arrival_portal_collapse(return_position)
+
+
+func _play_arrival_portal_collapse(return_position: Vector2) -> void:
+	var arrival_portal := phase3_external_arrival_portal
+	if arrival_portal == null or not is_instance_valid(arrival_portal):
+		arrival_portal = boss_room_arrival_portal
+	if arrival_portal == null:
+		return
+	arrival_portal.global_position = return_position
+	if arrival_portal.has_method("set_enabled"):
+		arrival_portal.call("set_enabled", true)
+	arrival_portal.set_deferred("monitoring", false)
+	arrival_portal.set_deferred("monitorable", false)
+	var shape := arrival_portal.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if shape != null:
+		shape.set_deferred("disabled", true)
+	if arrival_portal.has_method("play_collapse_feedback"):
+		arrival_portal.call("play_collapse_feedback")
+	else:
+		arrival_portal.visible = false
 
 
 func _play_boss_explosion(origin: Vector2) -> void:
@@ -430,6 +515,62 @@ func _set_portal_enabled(enabled: bool) -> void:
 		shape.set_deferred("disabled", not enabled)
 
 
+func _play_boss_collapse_twitch(defeat_portal_position: Vector2) -> void:
+	if boss == null or not is_instance_valid(boss):
+		return
+	var fall_start := boss.global_position
+	var minimum_fall_height := 220.0
+	if fall_start.y > defeat_portal_position.y - minimum_fall_height:
+		fall_start = Vector2(defeat_portal_position.x, defeat_portal_position.y - minimum_fall_height)
+	boss.global_position = fall_start
+	var fall_tween := create_tween()
+	fall_tween.set_parallel()
+	fall_tween.tween_property(boss, "global_position", defeat_portal_position, 1.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	fall_tween.tween_property(boss, "rotation", 0.10, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await fall_tween.finished
+	if boss == null or not is_instance_valid(boss):
+		return
+	boss.global_position = defeat_portal_position
+	var base_scale := boss.scale
+	var twitch := create_tween()
+	twitch.tween_property(boss, "scale", base_scale * Vector2(1.18, 0.72), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	twitch.tween_property(boss, "scale", base_scale * Vector2(0.76, 1.22), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	twitch.tween_property(boss, "scale", base_scale * Vector2(1.08, 0.82), 0.13).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	twitch.tween_property(boss, "scale", base_scale * Vector2(0.10, 0.02), 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	await twitch.finished
+
+
+func _resolve_boss_death_portal_position(defeat_position: Vector2) -> Vector2:
+	if _player != null and is_instance_valid(_player):
+		return Vector2(defeat_position.x, _player.global_position.y)
+	if boss_defeat_landing_marker != null:
+		return Vector2(defeat_position.x, boss_defeat_landing_marker.global_position.y)
+	return defeat_position
+
+
+func _get_phase3_return_point_position() -> Vector2:
+	if phase3_external_return_point != null and is_instance_valid(phase3_external_return_point):
+		return phase3_external_return_point.global_position
+	if boss_room_return_point != null:
+		return boss_room_return_point.global_position
+	return global_position + Vector2(640.0, 500.0)
+
+
+func _teleport_player_to_return_point(return_position: Vector2) -> void:
+	if _player == null:
+		return
+	_player.global_position = return_position
+	_player.reset_physics_interpolation()
+	_reset_body_velocity(_player)
+
+
+func _reset_body_velocity(node: Node2D) -> void:
+	if node is CharacterBody2D:
+		(node as CharacterBody2D).velocity = Vector2.ZERO
+	elif _object_has_property(node, "velocity"):
+		node.set("velocity", Vector2.ZERO)
+
+
 func _set_camera_follow_target(target: Node) -> void:
 	if _camera == null or target == null:
 		return
@@ -438,6 +579,13 @@ func _set_camera_follow_target(target: Node) -> void:
 		return
 	if _object_has_property(_camera, "follow_target"):
 		_camera.set("follow_target", target)
+
+
+func _set_stage2_camera_limit_area(limit_path: NodePath) -> void:
+	if _camera == null:
+		return
+	if _object_has_property(_camera, "limit_target"):
+		_camera.set("limit_target", limit_path)
 
 
 func _object_has_property(object: Object, property_name: String) -> bool:

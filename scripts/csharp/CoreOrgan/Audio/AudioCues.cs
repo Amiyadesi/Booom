@@ -135,6 +135,16 @@ public static class AudioCues
         return stream == null ? null : NathanHoad.SoundManager.PlaySoundWithPitch(stream, pitch, overrideBus);
     }
 
+    public static AudioStreamPlayer? PlayEyePlatformTeleport(string overrideBus = "")
+    {
+        var player = Play(AudioCue.EyePlatformTeleport, overrideBus);
+        if (player != null)
+        {
+            player.VolumeDb -= 6.0f;
+        }
+        return player;
+    }
+
     public static AudioStreamPlayer? PlayFootstepMetal(string overrideBus = "")
     {
         var index = (int)(GD.Randi() % MetalFootstepCues.Length);

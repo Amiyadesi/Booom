@@ -131,13 +131,16 @@ func _test_mechanism_button_visual_feedback(failures: Array[String]) -> void:
 		"Visual/Base",
 		"Visual/Plate",
 		"Visual/StatusLight",
-		"Visual/CableGlow",
 		"Visual/HazardChevronLeft",
 		"Visual/HazardChevronRight",
 	]:
 		_expect(button.get_node_or_null(path) != null, failures, "MechanismButton2D should expose authored pressure-plate visual part: %s." % path)
+	_expect(button.get_node_or_null("Visual/CableGlow") == null, failures, "MechanismButton2D should not restore the removed CableGlow visual; the authored button shell owns readability.")
 
 	var plate := button.get_node_or_null("Visual/Plate") as Node2D
+	var shape := button.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	var rect_shape := shape.shape as RectangleShape2D if shape != null else null
+	_expect(rect_shape != null and rect_shape.size.x >= 96.0 and rect_shape.size.y >= 32.0, failures, "MechanismButton2D should have a generous foot trigger area so stage buttons can be stepped on reliably.")
 	var normal_y := plate.position.y if plate != null else 0.0
 	var body := CharacterBody2D.new()
 	body.add_to_group("player")
@@ -227,8 +230,12 @@ func _test_window_calculator_edges(failures: Array[String]) -> void:
 
 	var manager := WindowBoundsManager.new()
 	var calculator := WindowCalculator.new()
+	var input_changed_count := [0]
 	manager.animation_duration = 0.0
 	calculator.required_combination = [&"B", &"C", &"E"]
+	calculator.input_changed.connect(func(edges: Dictionary, pressed_buttons: Array) -> void:
+		input_changed_count[0] += 1
+	)
 	root.add_child(manager)
 	root.add_child(calculator)
 	await process_frame
@@ -236,6 +243,7 @@ func _test_window_calculator_edges(failures: Array[String]) -> void:
 	var base_rect := manager.get_target_rect()
 
 	calculator.press_button(&"A")
+	_expect(input_changed_count[0] == 1, failures, "WindowCalculator should emit input_changed after the first button so scene readouts can update immediately.")
 	calculator.press_button(&"D")
 	calculator.press_button(&"E")
 	var wrong_rect := manager.get_target_rect()
@@ -244,6 +252,7 @@ func _test_window_calculator_edges(failures: Array[String]) -> void:
 	_expect(calculator.has_uncommitted_preview(), failures, "Wrong WindowCalculator preview should remain pending so death/next calculation can restore it.")
 	calculator.press_button(&"B")
 	_expect(manager.get_target_rect() == base_rect, failures, "Starting the next WindowCalculator input should first restore the previous wrong preview.")
+	_expect(input_changed_count[0] >= 4, failures, "WindowCalculator should emit input_changed when a new attempt starts after restoring a wrong preview.")
 	var after_restart_edges := calculator.get_current_edges()
 	_expect(int(after_restart_edges.get("top", 0)) == 80 and int(after_restart_edges.get("bottom", 0)) == 0, failures, "After restoring a wrong preview, the new button press should become the first input of the next calculation.")
 	calculator.press_button(&"C")

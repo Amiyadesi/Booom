@@ -22,7 +22,6 @@ public partial class Stage1 : BaseStage
     private const double SlowIntroSweepSeconds = 5.2;
     private const double FastIntroSweepSeconds = 0.75;
     private const double IntroStartAnimationMaxWaitSeconds = 6.25;
-    private const string ObservationBurstSceneUid = "uid://bi3y88skgxsgu";
     private static readonly StringName FirstPauseSeenFlag = new("first_pause_seen");
     private static readonly StringName AfterSpikeSeenFlag = new("after_spike_seen");
     private static readonly StringName PlatformTeleSeenFlag = new("platfrom_tele_seen");
@@ -49,7 +48,6 @@ public partial class Stage1 : BaseStage
     private Area2D? _afterSpikeArea;
     private Marker2D? _aniMarkPoint;
     private CanvasModulate? _canvasModulate;
-    private PackedScene? _observationBurstScene;
     private EyeObservedState? _stage1EyeState;
     private EyeTeleportPoint? _weaponPointNearDoor;
     private EyeTeleportPoint? _weaponPointInside;
@@ -249,8 +247,6 @@ public partial class Stage1 : BaseStage
 
     public void start_observation_burst()
     {
-        var origin = player?.GlobalPosition ?? _aniMarkPoint?.GlobalPosition ?? GlobalPosition;
-        SpawnObservationBurst(origin);
     }
 
     public void finish_intro_lock()
@@ -817,7 +813,6 @@ public partial class Stage1 : BaseStage
     private async Task PlayWeaponPickupBeatAsync()
     {
         SetPlayerInputEnabled(false);
-        SpawnObservationBurst(player?.GlobalPosition ?? GlobalPosition);
         player?.flash_white();
         await ToSignal(GetTree().CreateTimer(0.32), SceneTreeTimer.SignalName.Timeout);
         SetPlayerInputEnabled(true);
@@ -847,38 +842,6 @@ public partial class Stage1 : BaseStage
     private void CompletePlayerIntroObservationAnimation()
     {
         player?.complete_intro_observation_animation();
-    }
-
-    private void SpawnObservationBurst(Vector2 globalPosition)
-    {
-        _observationBurstScene ??= ResourceLoader.Load<PackedScene>(ObservationBurstSceneUid);
-        if (_observationBurstScene == null)
-        {
-            return;
-        }
-
-        var instance = _observationBurstScene.Instantiate<Node2D>();
-        AddChild(instance);
-        instance.GlobalPosition = globalPosition;
-        if (instance is GpuParticles2D gpuParticles)
-        {
-            gpuParticles.Restart();
-            gpuParticles.Emitting = true;
-            QueueFreeVfxAfter(gpuParticles, gpuParticles.Lifetime + 0.25);
-        }
-        else
-        {
-            QueueFreeVfxAfter(instance, 1.2);
-        }
-    }
-
-    private async void QueueFreeVfxAfter(Node node, double seconds)
-    {
-        await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
-        if (GodotObject.IsInstanceValid(node))
-        {
-            node.QueueFree();
-        }
     }
 
     private void BeginSpikeCorridorFearBeat()

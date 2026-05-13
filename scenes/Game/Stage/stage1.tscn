@@ -805,6 +805,7 @@ color = Color(0.47108227, 0.52057844, 0.6643224, 1)
 [node name="LightLayer" type="Node2D" parent="." unique_id=792590943]
 
 [node name="OpeningObservationStrip" type="Node2D" parent="LightLayer" unique_id=349281298]
+visible = false
 z_index = 5
 position = Vector2(546, 277)
 
@@ -923,6 +924,7 @@ scale = Vector2(0.72, 0.72)
 text = "OBS-01"
 
 [node name="SpikeCorridorWarningStrip" type="Node2D" parent="LightLayer" unique_id=1571811545]
+visible = false
 z_index = 5
 position = Vector2(1225, 342)
 
@@ -1041,6 +1043,7 @@ scale = Vector2(0.72, 0.72)
 text = "DANGER"
 
 [node name="WeaponDoorServiceStrip" type="Node2D" parent="LightLayer" unique_id=1324462925]
+visible = false
 z_index = 5
 position = Vector2(1019, 386)
 
@@ -1163,7 +1166,7 @@ text = "ACCESS"
 position = Vector2(316, 440.00003)
 scale = Vector2(0.32, 0.445)
 color = Color(0.8156863, 0.9098039, 1, 1)
-energy = 0.6
+energy = 0.4
 texture = ExtResource("15_q3dqe")
 
 [node name="PointLight2D3" type="PointLight2D" parent="LightLayer" unique_id=246514495]

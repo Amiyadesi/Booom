@@ -12,6 +12,7 @@ public partial class PortalNode : Area2D
     [Export] public bool emit_door_travel = true;
 
     private bool _enabled;
+    private Tween? _feedbackTween;
 
     public override void _Ready()
     {
@@ -23,13 +24,74 @@ public partial class PortalNode : Area2D
     {
         _enabled = enabled;
         Visible = enabled;
-        SetDeferred(Area2D.PropertyName.Monitoring, enabled);
-        SetDeferred(Area2D.PropertyName.Monitorable, enabled);
+        SetPortalPhysicsEnabled(enabled);
         ProcessMode = enabled ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
-        SetCollisionEnabledRecursive(this, enabled);
+        if (enabled)
+        {
+            PlayAnimatedSprite("idle");
+            play_spawn_feedback();
+        }
     }
 
     public bool is_enabled() => _enabled;
+
+    public void play_spawn_feedback()
+    {
+        var visualRoot = GetNodeOrNull<Node2D>("VisualRoot");
+        if (visualRoot == null)
+        {
+            return;
+        }
+
+        _feedbackTween?.Kill();
+        visualRoot.Visible = true;
+        visualRoot.Scale = new Vector2(0.72f, 1.18f);
+        visualRoot.Modulate = new Color(1, 1, 1, 0.0f);
+        PlayAnimatedSprite("open");
+        _feedbackTween = CreateTween();
+        _feedbackTween.SetParallel(true);
+        _feedbackTween.TweenProperty(visualRoot, Node2D.PropertyName.Scale.ToString(), Vector2.One, 0.28)
+            .SetTrans(Tween.TransitionType.Back)
+            .SetEase(Tween.EaseType.Out);
+        _feedbackTween.TweenProperty(visualRoot, CanvasItem.PropertyName.Modulate.ToString(), Colors.White, 0.18);
+    }
+
+    public async void play_collapse_feedback()
+    {
+        _enabled = false;
+        SetPortalPhysicsEnabled(false);
+        ProcessMode = ProcessModeEnum.Inherit;
+        Visible = true;
+
+        var visualRoot = GetNodeOrNull<Node2D>("VisualRoot");
+        if (visualRoot == null)
+        {
+            set_enabled(false);
+            return;
+        }
+
+        _feedbackTween?.Kill();
+        visualRoot.Visible = true;
+        visualRoot.Modulate = Colors.White;
+        PlayAnimatedSprite("collapse");
+
+        var originalPosition = Position;
+        var tween = CreateTween();
+        tween.TweenProperty(this, Node2D.PropertyName.Position.ToString(), originalPosition + new Vector2(-8, 0), 0.04);
+        tween.TweenProperty(this, Node2D.PropertyName.Position.ToString(), originalPosition + new Vector2(8, 0), 0.04);
+        tween.TweenProperty(this, Node2D.PropertyName.Position.ToString(), originalPosition + new Vector2(-5, 0), 0.04);
+        tween.TweenProperty(this, Node2D.PropertyName.Position.ToString(), originalPosition, 0.05);
+        tween.Parallel().TweenProperty(visualRoot, Node2D.PropertyName.Scale.ToString(), new Vector2(0.18f, 1.45f), 0.35)
+            .SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.In);
+        tween.Parallel().TweenProperty(visualRoot, CanvasItem.PropertyName.Modulate.ToString(), new Color(1, 1, 1, 0.0f), 0.35);
+        await ToSignal(tween, Tween.SignalName.Finished);
+        if (GodotObject.IsInstanceValid(this))
+        {
+            Position = originalPosition;
+            set_enabled(false);
+        }
+    }
 
     public void activate_for_body(Node body)
     {
@@ -53,6 +115,33 @@ public partial class PortalNode : Area2D
         if (auto_travel_on_body_entered)
         {
             activate_for_body(body);
+        }
+    }
+
+    private void SetPortalPhysicsEnabled(bool enabled)
+    {
+        SetDeferred(Area2D.PropertyName.Monitoring, enabled);
+        SetDeferred(Area2D.PropertyName.Monitorable, enabled);
+        SetCollisionEnabledRecursive(this, enabled);
+    }
+
+    private void PlayAnimatedSprite(string animationName)
+    {
+        var sprite = GetNodeOrNull<AnimatedSprite2D>("VisualRoot/AnimatedSprite2D");
+        if (sprite == null)
+        {
+            return;
+        }
+
+        if (sprite.SpriteFrames != null && sprite.SpriteFrames.HasAnimation(animationName))
+        {
+            sprite.Play(animationName);
+            return;
+        }
+
+        if (sprite.SpriteFrames != null && sprite.SpriteFrames.HasAnimation("idle"))
+        {
+            sprite.Play("idle");
         }
     }
 

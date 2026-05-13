@@ -722,7 +722,7 @@ public partial class FinalBoss : Node2D
 
     public void play_teleport_vfx()
     {
-        AudioCues.Play(AudioCue.EyePlatformTeleport);
+        AudioCues.PlayEyePlatformTeleport();
         var tween = CreateTween();
         tween.TweenProperty(this, "scale", Vector2.One * 0.82f, 0.06).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.In);
         tween.TweenProperty(this, "scale", Vector2.One, 0.12).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);

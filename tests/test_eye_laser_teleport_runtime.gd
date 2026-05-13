@@ -7,6 +7,7 @@ func _init() -> void:
 	await _test_laser_teleport_requires_new_observation_cycle_before_auto_teleport(failures)
 	await _test_laser_hit_teleports_in_sequence(failures)
 	await _test_laser_hit_plays_platform_animation_and_gold_visual(failures)
+	await _test_hidden_eye_platform_turns_light_off(failures)
 	await process_frame
 
 	if failures.is_empty():
@@ -117,6 +118,30 @@ func _test_laser_hit_plays_platform_animation_and_gold_visual(failures: Array[St
 	platform.queue_free()
 	points_root.queue_free()
 	laser.queue_free()
+
+
+func _test_hidden_eye_platform_turns_light_off(failures: Array[String]) -> void:
+	var platform_scene := load("res://scenes/StageOrgan/Interactables/eye_teleport_platform.tscn") as PackedScene
+	_expect(platform_scene != null, failures, "EyeTeleportPlatform scene should load for hidden-light runtime test.")
+	if platform_scene == null:
+		return
+
+	var platform := platform_scene.instantiate()
+	root.add_child(platform)
+	await process_frame
+
+	var light := platform.get_node_or_null("PlatformLight") as PointLight2D
+	_expect(light != null and light.energy > 0.0, failures, "EyeTeleportPlatform should start with a visible passive light while observed.")
+	platform.visible = false
+	await process_frame
+	_expect(light != null and light.energy <= 0.001, failures, "EyeTeleportPlatform should turn PlatformLight off when hidden.")
+
+	platform.visible = true
+	platform.process_mode = Node.PROCESS_MODE_DISABLED
+	await process_frame
+	_expect(light != null and light.energy <= 0.001, failures, "EyeTeleportPlatform should keep PlatformLight off while disabled.")
+
+	platform.queue_free()
 
 
 func _expect(condition: bool, failures: Array[String], message: String) -> void:

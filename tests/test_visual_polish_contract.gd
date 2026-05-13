@@ -124,9 +124,14 @@ func _test_stage_lighting_and_foreground_contract(failures: Array[String]) -> vo
 	_expect(stage1.contains("Stage1LabDecor") and stage1.contains("OpeningBackWallPanel") and stage1.contains("OpeningVent") and stage1.contains("WeaponAccessBox"), failures, "Stage1 should use recognizable lab wall panels, vents, and control boxes instead of barely visible lines.")
 	_expect(stage1.contains("OpeningObservationStrip") and stage1.contains("SpikeCorridorWarningStrip") and stage1.contains("WeaponDoorServiceStrip") and stage1.contains("TubeCore") and stage1.contains("EndCapLeft") and stage1.contains("FixtureLight") and stage1.contains("LD_HousingBevel") and stage1.contains("LD_BeamWash"), failures, "Stage1 strip lights should be layered fixtures with housing, end caps, glass core, beam wash, and local light.")
 	_expect(stage1.contains("LD_OpeningObservationFrame") and stage1.contains("LD_WeaponDoorConduitBundle") and stage1.contains("LD_SpikeHazardStripe"), failures, "Stage1 decor should read as authored lab space: observation frame, weapon conduits, and hazard striping.")
-	_expect(stage2.contains("Stage2LabDecor") and stage2.contains("EntryBackWallPanel") and stage2.contains("TunnelServicePipe") and stage2.contains("CrystalWarningPlate") and stage2.contains("BossAccessControlBox"), failures, "Stage2 should include readable lab panels, pipework, warning plates, and control boxes.")
+	_expect(stage2.contains("Stage2LabDecor") and stage2.contains("EntryBackWallPanel") and stage2.contains("TunnelServicePipe") and stage2.contains("CrystalContainmentPanel") and stage2.contains("BossAccessControlBox"), failures, "Stage2 should include readable lab panels, pipework, containment panels, and control boxes.")
+	_expect(not stage2.contains("CrystalWarningPlate") and not stage2.contains("CrystalWarningSlash"), failures, "Stage2 crystal route should not restore the cheap warning-plate/slash decoration over the playable read.")
+	_expect(not stage2.contains("PARTIAL FIELD") and not stage2.contains("BOSS ACCESS") and not stage2.contains("text = \"PARTIAL\""), failures, "Stage2 should not use visible debug-like text labels in the authored level art.")
 	_expect(stage3.contains("Stage3LabDecor") and stage3.contains("Stage3LightLayer"), failures, "Stage3 should keep editable lab decor and guide-light containers without requiring specific fake-detail nodes.")
 	_expect(not stage3.contains("AlignmentWallGrid") and not stage3.contains("CalculatorRackLights") and not stage3.contains("CompressionWarningSlashA"), failures, "Stage3 should not restore dense naked Line2D/Polygon2D fake detail that reads as AI clutter.")
+	_expect(stage3.contains("CompressionUnderframe") and stage3.contains("LowerServiceTrench") and stage3.contains("UnderRouteSupportB"), failures, "Stage3 final compression should fill the lower half with quiet mechanical support structure, not leave an empty gray void.")
+	_expect(not stage3.contains("CompressionRouteStrip") and not stage3.contains("CompressionFrontRail"), failures, "Stage3 should not restore the old floating route strip/front rail that read like debug scaffolding.")
+	_expect(not _contains_large_yellow_high_alpha(stage3), failures, "Stage3 should not use large yellow/gold blocks for calculator or compression background structure.")
 	_expect(_count_occurrences(stage3, "type=\"Line2D\"") <= 26 and _count_occurrences(stage3, "type=\"Polygon2D\"") <= 24, failures, "Stage3 should keep visual guide geometry sparse enough for gameplay readability.")
 	_expect(not _contains_near_black_high_alpha(stage3) and not _contains_near_black_high_alpha(stage3_gate), failures, "Stage3 mechanisms should use dark blue-gray material colors, not high-alpha near-black slabs against the gray TileMap.")
 	_expect(stage2.contains("EntryCeilingStrip") and stage2.contains("CrystalContainmentStrip") and stage2.contains("TubeCore") and stage2.contains("EndCapRight") and stage2.contains("FixtureLight") and stage2.contains("LD_HousingBevel") and stage2.contains("LD_BeamWash"), failures, "Stage2 should use layered tube-light fixtures, not naked debug lines.")
@@ -194,6 +199,22 @@ func _contains_near_black_high_alpha(source: String) -> bool:
 		var b := float(parts[2].strip_edges())
 		var a := float(parts[3].strip_edges())
 		if r <= 0.05 and g <= 0.05 and b <= 0.05 and a >= 0.5:
+			return true
+	return false
+
+
+func _contains_large_yellow_high_alpha(source: String) -> bool:
+	var regex := RegEx.new()
+	regex.compile("Color\\(([^\\)]*)\\)")
+	for result in regex.search_all(source):
+		var parts := result.get_string(1).split(",", false)
+		if parts.size() < 4:
+			continue
+		var r := float(parts[0].strip_edges())
+		var g := float(parts[1].strip_edges())
+		var b := float(parts[2].strip_edges())
+		var a := float(parts[3].strip_edges())
+		if r >= 0.75 and g >= 0.55 and b <= 0.25 and a >= 0.4:
 			return true
 	return false
 

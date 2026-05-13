@@ -7,16 +7,18 @@ const MIN_BG_WORLD_WIDTH := 4300.0
 const MIN_BG_WORLD_HEIGHT := 480.0
 const MIN_DISTINCT_BG_ATLAS := 6
 const MAX_SINGLE_ATLAS_SHARE := 0.50
-const BRIGHT_STRIP_ATLAS := Vector2i(4, 15)
 const ALLOWED_BG_ATLAS := [
-	Vector2i(5, 15),
 	Vector2i(5, 17),
 	Vector2i(5, 18),
 	Vector2i(6, 17),
 	Vector2i(6, 18),
-	Vector2i(7, 15),
 	Vector2i(7, 17),
 	Vector2i(7, 18),
+]
+const BANNED_BRIGHT_BG_ATLAS := [
+	Vector2i(4, 15),
+	Vector2i(5, 15),
+	Vector2i(7, 15),
 ]
 const BROKEN_BG_ATLAS := [
 	Vector2i(0, 0),
@@ -73,20 +75,22 @@ func _test_stage3_bg_tilemap(failures: Array[String]) -> void:
 		atlas_counts[atlas] = int(atlas_counts.get(atlas, 0)) + 1
 		_expect(source_id == 1, failures, "Stage3 BgLayer cell %s should use the laboratory atlas source." % cell)
 		_expect(ALLOWED_BG_ATLAS.has(atlas), failures, "Stage3 BgLayer cell %s uses a non-lab atlas tile: %s." % [cell, atlas])
+		_expect(not BANNED_BRIGHT_BG_ATLAS.has(atlas), failures, "Stage3 BgLayer cell %s should not use bright/yellow guide-light atlas tile: %s." % [cell, atlas])
 		_expect(not BROKEN_BG_ATLAS.has(atlas), failures, "Stage3 BgLayer cell %s still uses the broken pre-repair atlas tile: %s." % [cell, atlas])
 
 	_expect(seen_atlas.size() >= MIN_DISTINCT_BG_ATLAS, failures, "Stage3 BgLayer should keep several lab panel variants instead of one repeated wallpaper tile.")
-	var bright_count := int(atlas_counts.get(BRIGHT_STRIP_ATLAS, 0))
-	_expect(bright_count == 0, failures, "Stage3 BgLayer should leave bright dash-light tiles for manual authoring only. got=%d" % bright_count)
+	for banned_atlas in BANNED_BRIGHT_BG_ATLAS:
+		var bright_count := int(atlas_counts.get(banned_atlas, 0))
+		_expect(bright_count == 0, failures, "Stage3 BgLayer should leave bright/yellow dash-light tiles for manual authoring only. atlas=%s got=%d" % [banned_atlas, bright_count])
 	for atlas in atlas_counts.keys():
 		var share := float(atlas_counts[atlas]) / float(used_cells.size())
 		_expect(share <= MAX_SINGLE_ATLAS_SHARE, failures, "Stage3 BgLayer atlas tile %s should not dominate the wall. share=%.2f" % [atlas, share])
 
 	for required_atlas in [
-		Vector2i(5, 15),
+		Vector2i(5, 17),
+		Vector2i(5, 18),
 		Vector2i(6, 17),
 		Vector2i(6, 18),
-		Vector2i(7, 15),
 		Vector2i(7, 17),
 		Vector2i(7, 18),
 	]:

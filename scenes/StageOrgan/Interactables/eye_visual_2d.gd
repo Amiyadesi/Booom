@@ -7,10 +7,10 @@ class_name EyeVisual2D
 ## 2. 每一帧计算瞳孔位置，使其看向玩家。
 
 @export var eye_state_path: NodePath
-@export var max_pupil_offset: float = 0.18
-@export var open_amount_open: float = 0.48
-@export var open_amount_closed: float = 0.0
-@export var lerp_speed: float = 8.0
+@export var max_pupil_offset: float = 0.14
+@export var open_amount_open: float = 0.62
+@export var open_amount_closed: float = 0.03
+@export var lerp_speed: float = 9.5
 
 var _eye_state: Node
 var _player: Node2D
@@ -60,6 +60,6 @@ func _on_visual_update_requested(eye_open: bool) -> void:
 		
 		# 辅助颜色反馈
 		if eye_open:
-			tween.parallel().tween_property(self, "modulate", Color.WHITE, 0.2)
+			tween.parallel().tween_property(self, "modulate", Color(0.86, 0.98, 1.0, 1.0), 0.2)
 		else:
-			tween.parallel().tween_property(self, "modulate", Color(0.6, 0.6, 0.7, 1.0), 0.2)
+			tween.parallel().tween_property(self, "modulate", Color(0.34, 0.39, 0.45, 1.0), 0.2)

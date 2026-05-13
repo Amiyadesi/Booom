@@ -38,6 +38,7 @@ public partial class MechanismButton2D : Area2D
     [Export] public bool player_only = true;
     [Export] public StringName required_group = new("");
     [Export] public bool enabled = true;
+    [Export] public bool timed_visual_releases_pressed = false;
     [Export] public NodePath visual_root_path = new("Visual");
     [Export] public NodePath plate_path = new("Visual/Plate");
     [Export] public NodePath status_light_path = new("Visual/StatusLight");
@@ -59,8 +60,11 @@ public partial class MechanismButton2D : Area2D
     private ulong _activationExpiresAtMsec;
     private readonly Dictionary<ulong, Node> _pressingBodies = new();
     private Vector2 _plateRestPosition;
+    private Vector2 _plateRestScale = Vector2.One;
+    private Vector2 _visualRootRestScale = Vector2.One;
     private Tween? _plateTween;
     private Tween? _errorTween;
+    private Tween? _feedbackTween;
 
     public override void _Ready()
     {
@@ -70,6 +74,11 @@ public partial class MechanismButton2D : Area2D
         if (ResolveNodePath<Node2D>(plate_path) is { } plate)
         {
             _plateRestPosition = plate.Position;
+            _plateRestScale = plate.Scale;
+        }
+        if (ResolveNodePath<Node2D>(visual_root_path) is { } visualRoot)
+        {
+            _visualRootRestScale = visualRoot.Scale;
         }
         ApplyVisualState();
     }
@@ -116,6 +125,7 @@ public partial class MechanismButton2D : Area2D
         _errorTween?.Kill();
         _errorTween = null;
         ApplyStatusColor(error_color);
+        PulseVisualRoot(new Vector2(1.06f, 0.92f), 0.05, 0.11);
         if (!IsInsideTree())
         {
             return;
@@ -246,10 +256,16 @@ public partial class MechanismButton2D : Area2D
         if (activation_mode == ActivationMode.TIMED)
         {
             SetProcess(false);
+            if (timed_visual_releases_pressed)
+            {
+                _isPressed = false;
+                _pressingBodies.Clear();
+            }
         }
 
         ActivationEndedEvent?.Invoke(this);
         EmitSignal(SignalName.activation_ended, this);
+        ApplyVisualState();
     }
 
     private bool _accepts_body(Node? body)
@@ -291,15 +307,24 @@ public partial class MechanismButton2D : Area2D
         }
 
         var target = _plateRestPosition + (pressed ? pressed_offset : Vector2.Zero);
+        var targetScale = pressed
+            ? new Vector2(_plateRestScale.X * 1.06f, _plateRestScale.Y * 0.88f)
+            : _plateRestScale;
         _plateTween?.Kill();
         _plateTween = null;
         if (!IsInsideTree() || press_duration <= 0.0)
         {
             plate.Position = target;
+            plate.Scale = targetScale;
             return;
         }
 
-        plate.Position = target;
+        _plateTween = CreateTween();
+        _plateTween.SetParallel(true);
+        _plateTween.SetTrans(Tween.TransitionType.Cubic);
+        _plateTween.SetEase(pressed ? Tween.EaseType.Out : Tween.EaseType.InOut);
+        _plateTween.TweenProperty(plate, Node2D.PropertyName.Position.ToString(), target, press_duration);
+        _plateTween.TweenProperty(plate, Node2D.PropertyName.Scale.ToString(), targetScale, press_duration);
     }
 
     private void ApplyStatusColor(Color color)
@@ -329,6 +354,23 @@ public partial class MechanismButton2D : Area2D
                 item.Modulate = color;
                 break;
         }
+    }
+
+    private void PulseVisualRoot(Vector2 targetScale, double attackSeconds, double releaseSeconds)
+    {
+        if (ResolveNodePath<Node2D>(visual_root_path) is not { } visualRoot || !IsInsideTree())
+        {
+            return;
+        }
+
+        _feedbackTween?.Kill();
+        _feedbackTween = CreateTween();
+        _feedbackTween.TweenProperty(visualRoot, Node2D.PropertyName.Scale.ToString(), targetScale, attackSeconds)
+            .SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.Out);
+        _feedbackTween.TweenProperty(visualRoot, Node2D.PropertyName.Scale.ToString(), _visualRootRestScale, releaseSeconds)
+            .SetTrans(Tween.TransitionType.Back)
+            .SetEase(Tween.EaseType.Out);
     }
 
     private T? ResolveNodePath<T>(NodePath path) where T : Node
