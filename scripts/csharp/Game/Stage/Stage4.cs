@@ -14,7 +14,22 @@ public partial class Stage4 : BaseStage
     private const string Phase2WindowTug = "phase2_window_tug";
     private const string Phase3CameraDetach = "phase3_camera_detach";
     private const string FinalBossArenaPath = "Mechanism/FinalBossArena";
+    private const string BreakWindowPath = "StageUI/BreakWindow";
     private const float Phase2WindowCounterObservationCost = 0.5f;
+
+    [ExportGroup("Phase 3 Broken Window")]
+    [Export] public Vector2I phase3_forced_window_size = new(320, 180);
+    [Export] public double phase3_forced_window_seconds = 0.28;
+    [Export] public double phase3_crack_seconds = 0.22;
+    [Export] public double phase3_blackout_attack_seconds = 0.08;
+    [Export] public double phase3_blackout_hold_seconds = 0.16;
+    [Export] public double phase3_blackout_release_seconds = 0.14;
+    [Export] public double phase3_deep_black_seconds = 0.18;
+    [Export] public double phase3_break_seconds = 0.52;
+    [Export] public float phase3_crack_width = 0.002f;
+    [Export] public float phase3_glass_transparency = 0.15f;
+    [Export] public float phase3_point_jitter = 0.36f;
+    [Export] public float phase3_deep_black_transparency = 0.78f;
 
     private FinalBoss? _finalBoss;
     private Area2D? _bossStartTrigger;
@@ -22,12 +37,17 @@ public partial class Stage4 : BaseStage
     private Node? _victoryBeacon;
     private GameDoor? _victoryDoor;
     private ProgressBar? _bossHealthBar;
+    private ColorRect? _breakWindow;
+    private ShaderMaterial? _breakWindowMaterial;
+    private Tween? _breakWindowTween;
     private Node? _phantomCamera2D;
     private bool _bossAwake;
     private bool _phase3Detached;
     private bool _playerDeathConnected;
     private bool _bossStartPendingAfterUnlockDialogue;
     private Variant _previousWindowUnresizable;
+    private Rect2I _phase3OriginalWindowRect;
+    private bool _phase3OriginalWindowRectCaptured;
 
     public override void _Ready()
     {
@@ -38,7 +58,9 @@ public partial class Stage4 : BaseStage
         _victoryBeacon = GetNodeOrNull<Node>($"{FinalBossArenaPath}/VictoryBeacon");
         _victoryDoor = GetNodeOrNull<GameDoor>($"{FinalBossArenaPath}/VictoryDoor");
         _bossHealthBar = GetNodeOrNull<ProgressBar>("StageUI/BossHealthBar");
+        _breakWindow = GetNodeOrNull<ColorRect>(BreakWindowPath);
         _phantomCamera2D = GetNodeOrNull<Node>("CameraZone/PhantomCamera2D") ?? FindChild("PhantomCamera2D", true, false);
+        PrepareBreakWindowMaterial();
 
         if (_finalBoss != null)
         {
@@ -103,8 +125,9 @@ public partial class Stage4 : BaseStage
         }
 
         _phase3Detached = true;
-        ForceStage4CameraPauseOff();
-        SetStage4CameraFollowTarget();
+        ForceStage4CameraPauseOn();
+        ApplyPhase3BrokenWindowStart();
+        PlayPhase3BreakWindowSequence();
 
         var window = GetWindow();
         _previousWindowUnresizable = window.Get("unresizable");
@@ -126,6 +149,9 @@ public partial class Stage4 : BaseStage
         }
 
         _phase3Detached = false;
+        _breakWindowTween?.Kill();
+        ResetBreakWindowMaterial();
+        RestorePhase3BrokenWindow();
         ForceStage4CameraPauseOff();
         SetStage4CameraFollowTarget();
         var window = GetWindow();
@@ -440,9 +466,170 @@ public partial class Stage4 : BaseStage
         }
     }
 
+    private void ForceStage4CameraPauseOn()
+    {
+        var game = GetTree()?.GetFirstNodeInGroup("game");
+        if (game != null && game.HasMethod("force_camera_pause"))
+        {
+            game.Call("force_camera_pause", true);
+        }
+    }
+
+    private void PrepareBreakWindowMaterial()
+    {
+        if (_breakWindow?.Material is ShaderMaterial sourceMaterial)
+        {
+            _breakWindowMaterial = sourceMaterial.Duplicate(true) as ShaderMaterial;
+            if (_breakWindowMaterial != null)
+            {
+                _breakWindowMaterial.ResourceLocalToScene = true;
+                _breakWindow.Material = _breakWindowMaterial;
+            }
+        }
+
+        ResetBreakWindowMaterial();
+    }
+
+    private void ResetBreakWindowMaterial()
+    {
+        _breakWindowTween?.Kill();
+        SetBreakWindowShaderParameter("impact_point", new Vector2(0.5f, 0.5f));
+        SetBreakWindowShaderParameter("break_progress", 0.0f);
+        SetBreakWindowShaderParameter("crack_width", 0.0f);
+        SetBreakWindowShaderParameter("transparency", 0.0f);
+        SetBreakWindowShaderParameter("point_jitter", 0.0f);
+        SetBreakWindowShaderParameter("blackout_alpha", 0.0f);
+        SetBreakWindowShaderParameter("deep_black_alpha", 0.0f);
+        if (_breakWindow != null)
+        {
+            _breakWindow.Visible = false;
+        }
+    }
+
+    private void SetBreakWindowShaderParameter(string parameter, Variant value)
+    {
+        _breakWindowMaterial?.SetShaderParameter(parameter, value);
+    }
+
+    private void PlayPhase3BreakWindowSequence()
+    {
+        if (_breakWindow == null || _breakWindowMaterial == null)
+        {
+            return;
+        }
+
+        ResetBreakWindowMaterial();
+        _breakWindow.Visible = true;
+        _breakWindowMaterial.Set("shader_parameter/impact_point", ResolveBreakWindowImpactPoint());
+
+        _breakWindowTween = CreateTween();
+        _breakWindowTween.TweenProperty(_breakWindowMaterial, "shader_parameter/crack_width", phase3_crack_width, Math.Max(phase3_crack_seconds, 0.01))
+            .SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.Out);
+        _breakWindowTween.TweenProperty(_breakWindowMaterial, "shader_parameter/blackout_alpha", 1.0f, Math.Max(phase3_blackout_attack_seconds, 0.01));
+        _breakWindowTween.TweenInterval(Math.Max(phase3_blackout_hold_seconds, 0.0));
+        _breakWindowTween.TweenProperty(_breakWindowMaterial, "shader_parameter/blackout_alpha", 0.0f, Math.Max(phase3_blackout_release_seconds, 0.01));
+        _breakWindowTween.Parallel().TweenProperty(_breakWindowMaterial, "shader_parameter/deep_black_alpha", phase3_deep_black_transparency, Math.Max(phase3_deep_black_seconds, 0.01));
+        _breakWindowTween.TweenProperty(_breakWindowMaterial, "shader_parameter/transparency", phase3_glass_transparency, 0.12);
+        var breakDuration = Math.Max(phase3_break_seconds, 0.01);
+        _breakWindowTween.TweenProperty(_breakWindowMaterial, "shader_parameter/break_progress", 1.0f, breakDuration)
+            .SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.Out);
+        _breakWindowTween.Parallel().TweenProperty(_breakWindowMaterial, "shader_parameter/point_jitter", phase3_point_jitter, breakDuration * 0.6);
+    }
+
+    private Vector2 ResolveBreakWindowImpactPoint()
+    {
+        var viewport = GetViewport();
+        if (_finalBoss == null || viewport == null)
+        {
+            return new Vector2(0.5f, 0.5f);
+        }
+
+        var viewportSize = viewport.GetVisibleRect().Size;
+        if (viewportSize.X <= 0.0f || viewportSize.Y <= 0.0f)
+        {
+            viewportSize = GetWindow()?.Size ?? new Vector2I(1280, 720);
+        }
+        if (viewportSize.X <= 0.0f || viewportSize.Y <= 0.0f)
+        {
+            return new Vector2(0.5f, 0.5f);
+        }
+
+        var canvasPosition = viewport.CanvasTransform * _finalBoss.GlobalPosition;
+        return new Vector2(canvasPosition.X / viewportSize.X, canvasPosition.Y / viewportSize.Y);
+    }
+
+    private void ApplyPhase3BrokenWindowStart()
+    {
+        var manager = ResolveWindowBoundsManager();
+        if (manager == null)
+        {
+            return;
+        }
+
+        var currentRect = ResolveCurrentGameWindowRect(manager);
+        if (currentRect.Size == Vector2I.Zero)
+        {
+            return;
+        }
+
+        if (!_phase3OriginalWindowRectCaptured)
+        {
+            _phase3OriginalWindowRect = currentRect;
+            _phase3OriginalWindowRectCaptured = true;
+        }
+
+        var size = new Vector2I(Math.Max(phase3_forced_window_size.X, 1), Math.Max(phase3_forced_window_size.Y, 1));
+        var center = currentRect.Position + currentRect.Size / 2;
+        var target = new Rect2I(center - size / 2, size);
+        manager.set_base_window_rect(target, Math.Max(phase3_forced_window_seconds, 0.0));
+    }
+
+    private void RestorePhase3BrokenWindow()
+    {
+        if (!_phase3OriginalWindowRectCaptured)
+        {
+            return;
+        }
+
+        ResolveWindowBoundsManager()?.set_base_window_rect(_phase3OriginalWindowRect, 0.28);
+        _phase3OriginalWindowRect = new Rect2I();
+        _phase3OriginalWindowRectCaptured = false;
+    }
+
+    private Rect2I ResolveCurrentGameWindowRect(WindowBoundsManager manager)
+    {
+        var rect = manager.get_target_rect();
+        if (rect.Size != Vector2I.Zero)
+        {
+            return rect;
+        }
+
+        var window = ResolveWindowManager()?.get_window_by_id(WindowManager.GAME_WINDOW_ID) ?? GetWindow();
+        return window == null ? new Rect2I() : new Rect2I(window.Position, window.Size);
+    }
+
+    private WindowBoundsManager? ResolveWindowBoundsManager()
+    {
+        foreach (var node in GetTree().GetNodesInGroup(WindowBoundsManager.GROUP_NAME))
+        {
+            if (node is WindowBoundsManager manager && manager.window_id == WindowManager.GAME_WINDOW_ID)
+            {
+                return manager;
+            }
+        }
+
+        return GetTree()?.GetFirstNodeInGroup(WindowBoundsManager.GROUP_NAME) as WindowBoundsManager;
+    }
+
+    private WindowManager? ResolveWindowManager()
+    {
+        return GetTree()?.GetFirstNodeInGroup(WindowManager.GROUP_NAME) as WindowManager;
+    }
+
     public void reset_final_boss_for_retry()
     {
-        restore_phase3_camera_detach();
         SetBossWindowExpandSuppressed(false);
         _bossAwake = false;
         _bossStartPendingAfterUnlockDialogue = false;
@@ -455,6 +642,7 @@ public partial class Stage4 : BaseStage
             _finalBoss.ProcessMode = ProcessModeEnum.Disabled;
             OnFinalBossHealthChanged(_finalBoss.current_health, _finalBoss.max_health);
         }
+        restore_phase3_camera_detach();
         if (_bossHealthBar != null)
         {
             _bossHealthBar.Visible = false;

@@ -45,7 +45,7 @@ projectile_scene = ExtResource("4_projectile")
 [node name="MainViewportVisibility" type="Node2D" parent="." unique_id=1683585574]
 unique_name_in_owner = true
 script = ExtResource("3_visibility")
-rect = Rect2(-80, -80, 160, 160)
+rect = Rect2(-96, -96, 192, 192)
 shape_mode = 2
 curve_segments = 8
 

@@ -7,6 +7,17 @@
 [ext_resource type="Texture2D" uid="uid://dhf1gu5akfv4y" path="res://assets/LaboratoryTileset.png" id="5_tileset"]
 [ext_resource type="Script" uid="uid://bhexx6mj1xv3q" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="6_pcam"]
 [ext_resource type="Script" uid="uid://8umksf8e80fw" path="res://addons/phantom_camera/scripts/resources/tween_resource.gd" id="7_tween"]
+[ext_resource type="Shader" uid="uid://dqb45nx7rd0rr" path="res://scenes/Game/Stage/break_window.gdshader" id="8_break"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_break_window"]
+shader = ExtResource("8_break")
+shader_parameter/break_progress = 0.0
+shader_parameter/impact_point = Vector2(0.5, 0.5)
+shader_parameter/point_jitter = 0.0
+shader_parameter/crack_width = 0.0
+shader_parameter/transparency = 0.0
+shader_parameter/blackout_alpha = 0.0
+shader_parameter/deep_black_alpha = 0.0
 
 [sub_resource type="TileMapPattern" id="TileMapPattern_4kt5n"]
 tile_data = PackedInt32Array(0, 1, 0, 1, 196609, 0, 2, 1, 0, 3, 65537, 0, 4, 131073, 0, 5, 196609, 0, 6, 131073, 0)
@@ -81,6 +92,16 @@ offset_bottom = 42.0
 max_value = 240.0
 value = 240.0
 show_percentage = false
+
+[node name="BreakWindow" type="ColorRect" parent="StageUI" unique_id=1099122114]
+visible = false
+material = SubResource("ShaderMaterial_break_window")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="CameraZone" type="Node" parent="." unique_id=1261943251]
 
