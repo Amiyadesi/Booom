@@ -24,6 +24,16 @@ public sealed partial class MainOverlayClickThrough : Node
         rootWindow.TransparentBg = false;
     }
 
+    public void EnableInteractiveTransparentOverlay(Window rootWindow)
+    {
+        _mainWindowHandle = GlobalClickThroughApi.GetGodotWindowHandle(rootWindow);
+        ConfigureRootOverlay(rootWindow);
+        GlobalClickThroughApi.SetClickThrough(_mainWindowHandle, false);
+        _isEnabled = false;
+        rootWindow.MousePassthrough = false;
+        rootWindow.Unfocusable = false;
+    }
+
     public bool IsEnabled() => _isEnabled;
 
     private static void ConfigureRootOverlay(Window rootWindow)

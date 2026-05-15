@@ -708,30 +708,6 @@ public partial class Stage2 : BaseStage
         if (HasDialogueSeen(T04CrystalFirst) && !HasDialogueSeen(T05CrystalMemory))
         {
             RequestStage2DialogueOnce(T05CrystalMemory);
-            return;
-        }
-
-        if (stageDeathCount == 4)
-        {
-            RequestStage2DialogueOnce(D01Death4Encourage);
-            return;
-        }
-
-        if (stageDeathCount == 5)
-        {
-            RequestStage2DialogueOnce(D01Death5Encourage);
-            return;
-        }
-
-        if (stageDeathCount <= 6 || _rng.Randf() > DeathSnarkChance)
-        {
-            return;
-        }
-
-        var title = DeathSnarkTitles[_rng.RandiRange(0, DeathSnarkTitles.Length - 1)];
-        if (RequestStage2Dialogue(title, rememberOnce: false))
-        {
-            IncrementStageFlagCounter(DeathSnarkCountFlag);
         }
     }
 

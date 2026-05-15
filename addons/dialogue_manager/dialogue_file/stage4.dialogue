@@ -1,14 +1,16 @@
 import "res://addons/dialogue_manager/dialogue_file/global.dialogue" as global
 
 ~ stage4_t01_arrival
-澄息: 这里不像实验室的尽头。
-澄息: 更像是有人把所有窗口都折到了同一个角落里。
+澄息: 这里...好闭塞，有股压迫感
 => END
 
 ~ stage4_t02_window_expand_unlock
 澄息: 窗口的边缘……这次在听我们的话。
 澄息: 按住 F，把视野撑开。撑不住就松开。
 => END
+
+~ meat_boss
+澄息:
 
 ~ stage4_t03_boss_awake
 澄息: 它在躲开我们的视线。

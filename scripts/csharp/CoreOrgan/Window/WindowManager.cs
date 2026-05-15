@@ -47,6 +47,7 @@ public partial class WindowManager : Node
     private readonly System.Collections.Generic.Dictionary<string, Rect2I> _alignmentZoneRectsById = new();
     private MainOverlayClickThrough? _overlayClickThrough;
     private Node? _gameInstance;
+    private Rect2I _lastLegalGameWindowRect;
 
     public override void _Ready()
     {
@@ -57,6 +58,11 @@ public partial class WindowManager : Node
         {
             CallDeferred(MethodName.instantiate_game_window);
         }
+    }
+
+    public override void _Process(double delta)
+    {
+        EnforceGameWindowNotMinimized();
     }
 
     public override void _ExitTree()
@@ -90,7 +96,7 @@ public partial class WindowManager : Node
             AlwaysOnTop = true,
             Unresizable = true,
             MaximizeDisabled = true,
-            MinimizeDisabled = false,
+            MinimizeDisabled = true,
             TransparentBg = false,
             Visible = false,
         };
@@ -101,6 +107,23 @@ public partial class WindowManager : Node
         gameWindow.Visible = true;
         _ = PlayBootIntroAsync(gameWindow);
         return gameWindow;
+    }
+
+    public void set_root_overlay_click_through(bool enabled)
+    {
+        if (_overlayClickThrough == null)
+        {
+            return;
+        }
+
+        if (enabled)
+        {
+            _overlayClickThrough.EnableOverlayClickThrough(GetWindow());
+        }
+        else
+        {
+            _overlayClickThrough.EnableInteractiveTransparentOverlay(GetWindow());
+        }
     }
 
     private async Task PlayBootIntroAsync(Window gameWindow)
@@ -352,6 +375,32 @@ public partial class WindowManager : Node
         var window = get_window_by_id(windowId);
         unregister_window(windowId);
         window?.QueueFree();
+    }
+
+    private void EnforceGameWindowNotMinimized()
+    {
+        var gameWindow = get_window_by_id(GAME_WINDOW_ID);
+        if (gameWindow == null)
+        {
+            return;
+        }
+
+        gameWindow.MinimizeDisabled = true;
+        if (gameWindow.Mode == Window.ModeEnum.Minimized)
+        {
+            gameWindow.Mode = Window.ModeEnum.Windowed;
+            if (_lastLegalGameWindowRect.Size != Vector2I.Zero)
+            {
+                gameWindow.Position = _lastLegalGameWindowRect.Position;
+                gameWindow.Size = _lastLegalGameWindowRect.Size;
+            }
+            return;
+        }
+
+        if (gameWindow.Visible && gameWindow.Size.X > 0 && gameWindow.Size.Y > 0)
+        {
+            _lastLegalGameWindowRect = new Rect2I(gameWindow.Position, gameWindow.Size);
+        }
     }
 
     private void unregister_window(StringName windowId)

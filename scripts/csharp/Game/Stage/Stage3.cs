@@ -595,22 +595,8 @@ public partial class Stage3 : BaseStage
 
     private void TryRequestDeathDialogue(int stageDeathCount)
     {
-        if (stageDeathCount == 2)
-        {
-            RequestStage3DialogueOnce(D01Die2);
-            return;
-        }
-
-        if (stageDeathCount == 3)
-        {
-            RequestStage3DialogueOnce(D01Die3);
-            return;
-        }
-
-        if (stageDeathCount > 5 && _rng.Randf() <= DeathSnarkChance)
-        {
-            RequestStage3Dialogue(D02Die5Snark, rememberOnce: false);
-        }
+        // Stage3 death encouragement titles are currently not authored in the dialogue file.
+        // Keep this hook quiet until those lines exist, otherwise DialogueManager throws a hard key error.
     }
 
     private bool RequestStage3DialogueOnce(string title)

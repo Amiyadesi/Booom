@@ -105,7 +105,6 @@ public partial class Stage4 : BaseStage
         _phase3Detached = true;
         ForceStage4CameraPauseOff();
         SetStage4CameraFollowTarget();
-        SetBossWindowExpandSuppressed(true);
 
         var window = GetWindow();
         _previousWindowUnresizable = window.Get("unresizable");
@@ -236,10 +235,6 @@ public partial class Stage4 : BaseStage
         {
             SetBossWindowExpandSuppressed(false);
             RequestStage4DialogueOnce(T04WindowTug);
-        }
-        else if (phase == Phase3CameraDetach)
-        {
-            SetBossWindowExpandSuppressed(true);
         }
         else
         {
@@ -408,7 +403,7 @@ public partial class Stage4 : BaseStage
         }
         ForceStage4CameraPauseOff();
         SetStage4CameraFollowTarget();
-        if (!_finalBoss.force_phase2_window_counter())
+        if (!_finalBoss.counter_phase2_pressure())
         {
             return;
         }

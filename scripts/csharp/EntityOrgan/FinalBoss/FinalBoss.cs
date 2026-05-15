@@ -34,12 +34,16 @@ public partial class FinalBoss : Node2D
     [Export] public float phase1_shoot_interval = 2.0f;
     [Export] public float phase1_laser_interval = 5.0f;
     [Export] public float phase1_hurt_teleport_seconds = 0.5f;
+    [Export] public int phase1_required_observations = 7;
+    [Export] public float phase1_seen_confirm_seconds = 0.18f;
 
     [ExportGroup("Phase 2")]
     [Export] public float phase2_projectile_speed = 260.0f;
     [Export] public float phase2_shoot_interval = 1.65f;
     [Export] public float phase2_roam_speed = 145.0f;
     [Export] public float phase2_roam_margin = 96.0f;
+    [Export] public float phase2_view_avoid_margin = 128.0f;
+    [Export] public float phase2_view_flee_boost_seconds = 1.15f;
     [Export] public float window_crush_cooldown = 8.0f;
     [Export] public float window_crush_hold_seconds = 4.0f;
     [Export] public float phase2_counter_relief_seconds = 2.4f;
@@ -62,8 +66,6 @@ public partial class FinalBoss : Node2D
     [Export] public float phase3_still_seconds = 2.0f;
     [Export] public float phase3_lock_seconds = 3.5f;
     [Export] public float phase3_fling_restore_seconds = 1.2f;
-    [Export] public float phase3_window_expand_rate = 12.0f;
-    [Export] public float phase3_window_expand_observation_cost_per_second = 0.18f;
     [Export] public float phase3_min_window_size = 180.0f;
     [Export] public float phase3_boss_radius = 64.0f;
     [Export] public int phase3_max_player_deaths = 5;
@@ -77,6 +79,9 @@ public partial class FinalBoss : Node2D
     [Export] public int phase3_window_hit_shrink_pixels = 28;
     [Export] public float phase3_window_hit_cooldown_seconds = 0.12f;
     [Export(PropertyHint.Range, "4,64,1")] public int phase3_laser_hit_samples = 24;
+    [Export] public float phase3_mouse_projectile_click_radius = 42.0f;
+    [Export] public float phase3_mouse_defense_observation_cost_per_second = 0.16f;
+    [Export] public float phase3_mouse_defense_line_width = 5.0f;
 
     [ExportGroup("Attacks")]
     [Export] public float projectile_spawn_offset = 76.0f;
@@ -84,6 +89,12 @@ public partial class FinalBoss : Node2D
     [Export] public float projectile_lead_seconds = 0.12f;
     [Export] public float laser_sweep_seconds = 1.2f;
     [Export] public float laser_sweep_arc_degrees = 78.0f;
+
+    [ExportGroup("Phantom")]
+    [Export] public PackedScene? phantom_scene;
+    [Export] public float phantom_summon_chance = 0.28f;
+    [Export] public float phantom_cooldown_seconds = 5.0f;
+    [Export] public float phantom_seen_kill_seconds = 1.0f;
 
     public int current_health;
 
@@ -95,6 +106,9 @@ public partial class FinalBoss : Node2D
     private bool _defeated;
     private int _visibilityStateOverride = -1;
     private int _currentPointIndex;
+    private int _phase1ObservationCount;
+    private float _phase1SeenTimer;
+    private bool _phase1SeenArmed = true;
     private float _shootTimer;
     private float _laserTimer;
     private float _hurtAccumulator;
@@ -110,13 +124,13 @@ public partial class FinalBoss : Node2D
     private float _laserSweepTimer;
     private float _laserSweepStartAngle;
     private Vector2 _phase2RoamDirection = Vector2.Zero;
+    private float _phase2FleeBoostRemaining;
     private Vector2 _phase3FleeDirection = Vector2.Right;
     private Phase3MotionState _phase3MotionState = Phase3MotionState.Fleeing;
     private float _phase3StateTimer;
     private float _phase3LockTimer;
     private bool _phase3WindowFlung;
     private float _phase3FlingRestoreTimer;
-    private float _phase3WindowExpandAccumulator;
     private int _phase3DeathCount;
     private bool _phase3FailureTriggered;
     private float _phase3LockShootTimer;
@@ -139,7 +153,17 @@ public partial class FinalBoss : Node2D
     private Node? _mainViewportVisibility;
     private Polygon2D? _outerRing;
     private Polygon2D? _core;
+    private ShaderMaterial? _coreShaderMaterial;
+    private float _coreShaderBaseSpeed = 0.005f;
+    private Tween? _coreGlitchTween;
     private LaserBeam2D? _bossLaser;
+    private FinalBossPhantom? _activePhantom;
+    private float _phantomCooldownRemaining;
+    private Line2D? _mouseDefenseLine;
+    private bool _mouseDefenseActive;
+    private Vector2 _mouseDefensePosition;
+    private bool _mouseDefensePowered;
+    private bool _rootOverlayInteractive;
 
     public override void _Ready()
     {
@@ -148,6 +172,7 @@ public partial class FinalBoss : Node2D
         _mainViewportVisibility = GetNodeOrNull<Node>("%MainViewportVisibility");
         _outerRing = GetNodeOrNull<Polygon2D>("Body/Visuals/OuterRing");
         _core = GetNodeOrNull<Polygon2D>("Body/Visuals/Core");
+        PrepareCoreShaderMaterial();
         _bossLaser = GetNodeOrNull<LaserBeam2D>("BossLaserBeam");
         if (_bossLaser != null)
         {
@@ -161,10 +186,15 @@ public partial class FinalBoss : Node2D
         {
             projectile_scene = GD.Load<PackedScene>("res://scenes/EntityOrgan/Boss/polygon_boss_projectile_2d.tscn");
         }
+        if (phantom_scene == null)
+        {
+            phantom_scene = GD.Load<PackedScene>("res://scenes/EntityOrgan/FinalBoss/final_boss_phantom.tscn");
+        }
 
         ResolveSpawnPoints();
         MoveToCurrentSpawnPoint();
         ResetPhase1Timers();
+        SetProcessInput(true);
         EmitSignal(SignalName.health_changed, current_health, max_health);
         EmitSignal(SignalName.phase_changed, _phase);
     }
@@ -172,6 +202,37 @@ public partial class FinalBoss : Node2D
     public override void _PhysicsProcess(double delta)
     {
         TickBoss((float)delta);
+    }
+
+    public override void _Input(InputEvent @event)
+    {
+        if (_phase != Phase3CameraDetach || _phase3FailureTriggered)
+        {
+            return;
+        }
+
+        if (@event is InputEventMouseMotion motion)
+        {
+            _mouseDefensePosition = motion.Position;
+            return;
+        }
+
+        if (@event is not InputEventMouseButton button || button.ButtonIndex != MouseButton.Left)
+        {
+            return;
+        }
+
+        _mouseDefensePosition = button.Position;
+        _mouseDefenseActive = button.Pressed;
+        if (button.Pressed)
+        {
+            DestroyPhase3ProjectileNearMouse(_mouseDefensePosition);
+        }
+    }
+
+    public override void _ExitTree()
+    {
+        SetRootOverlayInteractive(false);
     }
 
     private void ApplyBossLaserMaterial()
@@ -197,6 +258,48 @@ public partial class FinalBoss : Node2D
         line.Material = material;
     }
 
+    private void PrepareCoreShaderMaterial()
+    {
+        if (_core?.Material is not ShaderMaterial sourceMaterial)
+        {
+            return;
+        }
+
+        _coreShaderMaterial = sourceMaterial.Duplicate(true) as ShaderMaterial;
+        if (_coreShaderMaterial == null)
+        {
+            return;
+        }
+
+        _coreShaderMaterial.ResourceLocalToScene = true;
+        _core.Material = _coreShaderMaterial;
+        var speed = _coreShaderMaterial.GetShaderParameter("speed");
+        if (speed.VariantType != Variant.Type.Nil)
+        {
+            _coreShaderBaseSpeed = (float)speed.AsDouble();
+        }
+    }
+
+    private void PulseCoreGlitchSpeed()
+    {
+        if (_coreShaderMaterial == null)
+        {
+            return;
+        }
+
+        _coreGlitchTween?.Kill();
+        SetCoreShaderSpeed(_coreShaderBaseSpeed * 4.0f);
+        _coreGlitchTween = CreateTween();
+        _coreGlitchTween.TweenMethod(Callable.From<float>(SetCoreShaderSpeed), _coreShaderBaseSpeed * 4.0f, _coreShaderBaseSpeed, 0.38)
+            .SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.Out);
+    }
+
+    private void SetCoreShaderSpeed(float speed)
+    {
+        _coreShaderMaterial?.SetShaderParameter("speed", speed);
+    }
+
     public void debug_physics_tick(float delta)
     {
         TickBoss(delta);
@@ -218,22 +321,9 @@ public partial class FinalBoss : Node2D
 
     public bool counter_phase2_pressure()
     {
-        return CounterPhase2Pressure(force: false);
-    }
-
-    public bool force_phase2_window_counter()
-    {
-        return CounterPhase2Pressure(force: true);
-    }
-
-    private bool CounterPhase2Pressure(bool force)
-    {
         if (!is_phase2_pressure_active())
         {
-            if (!force || _phase != Phase2WindowTug)
-            {
-                return false;
-            }
+            return false;
         }
 
         ClearWindowCrush();
@@ -248,7 +338,7 @@ public partial class FinalBoss : Node2D
 
     public bool receive_hit(Area2D? hitbox)
     {
-        if (_defeated || _phase == Phase3CameraDetach || !IsVisibleToMainViewport())
+        if (_defeated || _phase == Phase3CameraDetach || !IsPlayerAttack(hitbox))
         {
             return false;
         }
@@ -284,6 +374,7 @@ public partial class FinalBoss : Node2D
         }
 
         var visible = IsVisibleToMainViewport();
+        TickPhantom(delta);
         if (_phase == Phase3CameraDetach)
         {
             TickLaserSweep(delta);
@@ -292,7 +383,11 @@ public partial class FinalBoss : Node2D
             return;
         }
 
-        if (visible)
+        if (_phase == Phase1Tracking)
+        {
+            _offscreenRegenAccumulator = 0.0f;
+        }
+        else if (visible)
         {
             ApplyPassiveDamage(delta);
         }
@@ -322,25 +417,47 @@ public partial class FinalBoss : Node2D
     {
         TickSpreadBullets(delta, phase1_shoot_interval, phase1_projectile_speed);
         TickLaserAttack(delta, phase1_laser_interval);
+        TickPhase1Observation(delta, visible);
+    }
 
-        if (visible)
+    private void TickPhase1Observation(float delta, bool visible)
+    {
+        if (!visible)
         {
-            _hurtAccumulator += delta;
-            if (_hurtAccumulator >= phase1_hurt_teleport_seconds)
+            _phase1SeenTimer = 0.0f;
+            if (!_phase1SeenArmed)
             {
-                TeleportToNextPoint();
-                _hurtAccumulator = 0.0f;
+                _phase1SeenArmed = true;
             }
+            return;
         }
-        else
+
+        if (!_phase1SeenArmed)
         {
-            _hurtAccumulator = 0.0f;
+            return;
+        }
+
+        _phase1SeenTimer += delta;
+        if (_phase1SeenTimer < Math.Max(phase1_seen_confirm_seconds, 0.0f))
+        {
+            return;
+        }
+
+        _phase1SeenArmed = false;
+        _phase1SeenTimer = 0.0f;
+        ApplyPhase1ObservationDamage();
+        if (_phase == Phase1Tracking)
+        {
+            TeleportToNextPoint();
         }
     }
 
     private void PerformPhase2WindowTug(float delta)
     {
-        TickRoamMovement(delta, phase2_roam_speed, phase2_roam_margin, 1.0f, ref _phase2RoamDirection);
+        HandlePhase2ViewAvoidance(delta);
+        var fleeMultiplier = _phase2FleeBoostRemaining > 0.0f ? 1.75f : 1.0f;
+        TickRoamMovement(delta, phase2_roam_speed, phase2_roam_margin, fleeMultiplier, ref _phase2RoamDirection);
+        _phase2FleeBoostRemaining = Math.Max(_phase2FleeBoostRemaining - delta, 0.0f);
         TickSpreadBullets(delta, phase2_shoot_interval, phase2_projectile_speed);
         TickLaserAttack(delta, phase1_laser_interval * 0.85f);
 
@@ -372,6 +489,37 @@ public partial class FinalBoss : Node2D
         if (_gravityActive)
         {
             ApplyGravityToPlayer(delta);
+        }
+    }
+
+    private void HandlePhase2ViewAvoidance(float delta)
+    {
+        var viewRect = ResolveMainViewportWorldRect();
+        if (viewRect.Size == Vector2.Zero)
+        {
+            return;
+        }
+
+        if (!viewRect.Grow(Mathf.Max(phase2_view_avoid_margin, 0.0f)).HasPoint(GlobalPosition))
+        {
+            return;
+        }
+
+        var away = (GlobalPosition - viewRect.GetCenter()).Normalized();
+        _phase2RoamDirection = away == Vector2.Zero ? RandomDirection() : away;
+        _phase2FleeBoostRemaining = Math.Max(_phase2FleeBoostRemaining, phase2_view_flee_boost_seconds);
+
+        if (_windowCrushHoldRemaining <= 0.0f && !_gravityActive && _windowCrushTimer <= 1.0f)
+        {
+            PerformWindowCrush();
+            _windowCrushTimer = window_crush_cooldown;
+            return;
+        }
+
+        if (CanStartGravityPressure() && _gravityTimer <= 1.0f)
+        {
+            StartGravity();
+            _gravityTimer = gravity_cooldown;
         }
     }
 
@@ -413,7 +561,7 @@ public partial class FinalBoss : Node2D
             TickLaserAttack(delta, phase1_laser_interval * 0.72f);
         }
 
-        HandlePhase3WindowExpand(delta);
+        TickPhase3MouseDefense(delta);
         TickPhase3WindowAttackHits(delta);
         TickPhase3FlingRestore(delta);
         CheckPhase3FailureConditions();
@@ -515,8 +663,7 @@ public partial class FinalBoss : Node2D
 
         var screenRect = ResolveScreenRect();
         var margin = Mathf.Max(phase3_roam_margin, Phase3EffectiveBossRadius());
-        var min = new Vector2(screenRect.Position.X + margin, screenRect.Position.Y + margin);
-        var max = new Vector2(screenRect.End.X - margin, screenRect.End.Y - margin);
+        var (min, max) = ResolveInsetScreenBounds(screenRect, margin);
         var nextPosition = _phase3BossScreenPosition + _phase3FleeDirection.Normalized() * phase3_flee_speed * speedMultiplier * delta;
         var bounced = false;
         if (nextPosition.X < min.X || nextPosition.X > max.X)
@@ -544,6 +691,28 @@ public partial class FinalBoss : Node2D
             Mathf.Clamp(nextPosition.Y, min.Y, max.Y));
     }
 
+    private static (Vector2 Min, Vector2 Max) ResolveInsetScreenBounds(Rect2I rect, float requestedMargin)
+    {
+        var position = new Vector2(rect.Position.X, rect.Position.Y);
+        var size = new Vector2(Mathf.Max(rect.Size.X, 0), Mathf.Max(rect.Size.Y, 0));
+        var margin = Mathf.Max(requestedMargin, 0.0f);
+        var insetX = Mathf.Min(margin, Mathf.Max(size.X * 0.5f - 1.0f, 0.0f));
+        var insetY = Mathf.Min(margin, Mathf.Max(size.Y * 0.5f - 1.0f, 0.0f));
+        var min = position + new Vector2(insetX, insetY);
+        var max = position + size - new Vector2(insetX, insetY);
+
+        if (min.X > max.X)
+        {
+            min.X = max.X = position.X + size.X * 0.5f;
+        }
+        if (min.Y > max.Y)
+        {
+            min.Y = max.Y = position.Y + size.Y * 0.5f;
+        }
+
+        return (min, max);
+    }
+
     private float Phase3EffectiveBossRadius()
     {
         return Math.Max(phase3_boss_radius, 1.0f) * Mathf.Max(phase3_main_window_visual_scale, 0.1f);
@@ -563,7 +732,7 @@ public partial class FinalBoss : Node2D
 
     private void FireSpreadBullets(float speed)
     {
-        var direction = GetDirectionToPlayer(projectile_lead_seconds);
+        var direction = ResolveAttackDirection(projectile_lead_seconds);
         if (direction == Vector2.Zero)
         {
             direction = Vector2.Left;
@@ -574,6 +743,8 @@ public partial class FinalBoss : Node2D
             var spread = Mathf.DegToRad(projectile_spread_degrees * i * 0.5f);
             SpawnProjectile(direction.Rotated(spread), speed);
         }
+        _activePhantom?.fire_spread_at_player(speed);
+        TrySummonPhantom();
     }
 
     private void SpawnProjectile(Vector2 direction, float speed)
@@ -631,7 +802,7 @@ public partial class FinalBoss : Node2D
             return;
         }
 
-        var centerDirection = GetDirectionToPlayer(0.0f);
+        var centerDirection = ResolveAttackDirection(0.0f);
         if (centerDirection == Vector2.Zero)
         {
             centerDirection = Vector2.Left;
@@ -639,10 +810,11 @@ public partial class FinalBoss : Node2D
 
         _laserSweepActive = true;
         _laserSweepTimer = laser_sweep_seconds;
-        _laserSweepStartAngle = centerDirection.Angle() - Mathf.DegToRad(laser_sweep_arc_degrees) * 0.5f;
         _laserSweepDirection = centerDirection;
         _bossLaser.set_source(GlobalPosition, centerDirection);
         _bossLaser.set_active(true);
+        _activePhantom?.fire_laser_at_player(laser_sweep_seconds);
+        TrySummonPhantom();
         AudioCues.Play(AudioCue.BossLaser);
     }
 
@@ -653,12 +825,9 @@ public partial class FinalBoss : Node2D
             return;
         }
 
-        _laserSweepTimer -= delta;
-        var progress = 1.0f - Mathf.Clamp(_laserSweepTimer / Math.Max(laser_sweep_seconds, 0.001f), 0.0f, 1.0f);
-        var angle = _laserSweepStartAngle + Mathf.DegToRad(laser_sweep_arc_degrees) * progress;
-        _laserSweepDirection = Vector2.Right.Rotated(angle);
         _bossLaser.set_source(GlobalPosition, _laserSweepDirection);
         _bossLaser.set_active(true);
+        _laserSweepTimer -= delta;
         if (_laserSweepTimer <= 0.0f)
         {
             StopLaserSweep();
@@ -776,12 +945,6 @@ public partial class FinalBoss : Node2D
 
     private void TickPhase3GravityPressure(float delta)
     {
-        if (IsWindowExpandInputPressed())
-        {
-            StopGravity();
-            return;
-        }
-
         StartGravity();
         if (_gravityActive)
         {
@@ -808,6 +971,12 @@ public partial class FinalBoss : Node2D
         return subWindow == null
             ? new Rect2I()
             : new Rect2I(subWindow.Position, subWindow.Size);
+    }
+
+    private Rect2I ResolvePhase3SubWindowTargetRect()
+    {
+        var rect = ResolveWindowBoundsManager()?.get_target_rect() ?? new Rect2I();
+        return rect.Size == Vector2I.Zero ? GetPhase3SubWindowScreenRect() : rect;
     }
 
     private Vector2 GetBossScreenPosition()
@@ -916,15 +1085,28 @@ public partial class FinalBoss : Node2D
 
     private void TickPhase3LaserWindowHit(Rect2 hitRect)
     {
-        if (!_laserSweepActive || _bossLaser == null)
+        if (_laserSweepActive && _bossLaser != null)
+        {
+            var direction = _laserSweepDirection == Vector2.Zero ? Vector2.Left : _laserSweepDirection.Normalized();
+            var screenRect = ResolveScreenRect();
+            var length = Mathf.Max(screenRect.Size.X, screenRect.Size.Y) * 1.8f;
+            var end = GlobalPosition + direction * length;
+            if (SegmentIntersectsRect(GlobalPosition, end, hitRect)
+                && !IsPhase3LaserBlockedByMouse(GlobalPosition, end))
+            {
+                DamagePhase3SubWindow(phase3_window_hit_shrink_pixels);
+            }
+        }
+
+        if (_activePhantom == null || !_activePhantom.is_laser_active())
         {
             return;
         }
 
-        var direction = _laserSweepDirection == Vector2.Zero ? Vector2.Left : _laserSweepDirection.Normalized();
-        var screenRect = ResolveScreenRect();
-        var length = Mathf.Max(screenRect.Size.X, screenRect.Size.Y) * 1.8f;
-        if (SegmentIntersectsRect(GlobalPosition, GlobalPosition + direction * length, hitRect))
+        var phantomStart = _activePhantom.get_laser_start();
+        var phantomEnd = _activePhantom.get_laser_end();
+        if (SegmentIntersectsRect(phantomStart, phantomEnd, hitRect)
+            && !IsPhase3LaserBlockedByMouse(phantomStart, phantomEnd))
         {
             DamagePhase3SubWindow(phase3_window_hit_shrink_pixels);
         }
@@ -946,7 +1128,7 @@ public partial class FinalBoss : Node2D
 
     private Rect2 GetPhase3SubWindowMainWindowRect()
     {
-        var screenRect = GetPhase3SubWindowScreenRect();
+        var screenRect = ResolvePhase3SubWindowTargetRect();
         if (screenRect.Size == Vector2I.Zero)
         {
             return new Rect2();
@@ -975,6 +1157,24 @@ public partial class FinalBoss : Node2D
         }
 
         return false;
+    }
+
+    private static bool SegmentsIntersect(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
+    {
+        var denominator = Cross(b - a, d - c);
+        if (Mathf.IsZeroApprox(denominator))
+        {
+            return false;
+        }
+
+        var t = Cross(c - a, d - c) / denominator;
+        var u = Cross(c - a, b - a) / denominator;
+        return t >= 0.0f && t <= 1.0f && u >= 0.0f && u <= 1.0f;
+    }
+
+    private static float Cross(Vector2 a, Vector2 b)
+    {
+        return a.X * b.Y - a.Y * b.X;
     }
 
     private void DestroyPhase3Projectile(Node projectile)
@@ -1018,35 +1218,96 @@ public partial class FinalBoss : Node2D
         _phase3Projectiles.Clear();
     }
 
-    private void HandlePhase3WindowExpand(float delta)
+    private void TickPhase3MouseDefense(float delta)
     {
-        if (!IsWindowExpandInputPressed())
+        var line = ResolveMouseDefenseLine();
+        if (line == null)
         {
             return;
         }
 
-        var playerComponent = ResolvePlayerComponent();
-        if (playerComponent != null
-            && !playerComponent.spend_observation(Math.Max(phase3_window_expand_observation_cost_per_second, 0.0f) * delta))
+        if (_phase != Phase3CameraDetach || _phase3FailureTriggered || !_mouseDefenseActive)
         {
-            AudioCues.Play(AudioCue.PlayerHurt);
+            _mouseDefensePowered = false;
+            line.Visible = false;
             return;
         }
 
-        _phase3WindowExpandAccumulator += Math.Max(phase3_window_expand_rate, 0.0f) * delta;
-        var amount = Mathf.FloorToInt(_phase3WindowExpandAccumulator);
-        if (amount <= 0)
+        var player = ResolvePlayerComponent();
+        var cost = Math.Max(phase3_mouse_defense_observation_cost_per_second, 0.0f) * delta;
+        if (player != null && cost > 0.0f && !player.spend_observation(cost))
         {
+            _mouseDefenseActive = false;
+            _mouseDefensePowered = false;
+            line.Visible = false;
             return;
         }
 
-        _phase3WindowExpandAccumulator -= amount;
-        AdjustSubWindowEdges(amount, 0.06);
+        var center = GetPhase3SubWindowMainWindowRect().GetCenter();
+        _mouseDefensePowered = true;
+        line.Visible = true;
+        line.ClearPoints();
+        line.AddPoint(_mouseDefensePosition);
+        line.AddPoint(center);
     }
 
-    private static bool IsWindowExpandInputPressed()
+    private Line2D? ResolveMouseDefenseLine()
     {
-        return InputMap.HasAction("window_expand") && Input.IsActionPressed("window_expand");
+        if (_mouseDefenseLine != null && GodotObject.IsInstanceValid(_mouseDefenseLine))
+        {
+            return _mouseDefenseLine;
+        }
+
+        var layer = ResolveOrCreatePhase3MainWindowLayer();
+        if (layer == null)
+        {
+            return null;
+        }
+
+        _mouseDefenseLine = new Line2D
+        {
+            Name = "MouseDefenseLine",
+            Width = Mathf.Max(phase3_mouse_defense_line_width, 1.0f),
+            DefaultColor = new Color(0.25f, 0.95f, 1.0f, 0.74f),
+            ZIndex = 1300,
+            Visible = false,
+        };
+        layer.AddChild(_mouseDefenseLine);
+        return _mouseDefenseLine;
+    }
+
+    private bool IsPhase3LaserBlockedByMouse(Vector2 start, Vector2 end)
+    {
+        if (!_mouseDefenseActive || !_mouseDefensePowered || _phase != Phase3CameraDetach)
+        {
+            return false;
+        }
+
+        var center = GetPhase3SubWindowMainWindowRect().GetCenter();
+        return SegmentsIntersect(start, end, _mouseDefensePosition, center);
+    }
+
+    private void DestroyPhase3ProjectileNearMouse(Vector2 mousePosition)
+    {
+        var radiusSquared = Mathf.Pow(Mathf.Max(phase3_mouse_projectile_click_radius, 1.0f), 2.0f);
+        for (var i = _phase3Projectiles.Count - 1; i >= 0; i--)
+        {
+            var projectile = _phase3Projectiles[i];
+            if (!GodotObject.IsInstanceValid(projectile) || projectile.IsQueuedForDeletion())
+            {
+                _phase3Projectiles.RemoveAt(i);
+                continue;
+            }
+
+            if (projectile.GlobalPosition.DistanceSquaredTo(mousePosition) > radiusSquared)
+            {
+                continue;
+            }
+
+            DestroyPhase3Projectile(projectile);
+            _phase3Projectiles.RemoveAt(i);
+            AudioCues.Play(AudioCue.Phase3Flash);
+        }
     }
 
     private void AdjustSubWindowEdges(int edgeDelta, double duration)
@@ -1077,6 +1338,7 @@ public partial class FinalBoss : Node2D
         if (_phase3FlingRestoreTimer <= 0.0f)
         {
             _phase3WindowFlung = false;
+            _phase3BossContained = false;
         }
     }
 
@@ -1087,7 +1349,7 @@ public partial class FinalBoss : Node2D
         _phase3FlingRestoreTimer = Math.Max(phase3_fling_restore_seconds, 0.1f);
         CapturePhase3WindowBaseRectIfNeeded();
 
-        var subWindowRect = GetPhase3SubWindowScreenRect();
+        var subWindowRect = ResolvePhase3SubWindowTargetRect();
         if (subWindowRect.Size == Vector2I.Zero)
         {
             return;
@@ -1119,7 +1381,13 @@ public partial class FinalBoss : Node2D
             bestPosition = candidate;
         }
 
-        ResolveWindowBoundsManager()?.move_base_window_to_position(bestPosition, 0.28);
+        var manager = ResolveWindowBoundsManager();
+        if (manager == null)
+        {
+            return;
+        }
+
+        manager.move_base_window_to_position(bestPosition, 0.55);
         AudioCues.Play(AudioCue.Phase3Flash);
         play_window_crush_vfx();
     }
@@ -1131,7 +1399,7 @@ public partial class FinalBoss : Node2D
             return;
         }
 
-        var subWindowRect = GetPhase3SubWindowScreenRect();
+        var subWindowRect = ResolvePhase3SubWindowTargetRect();
         if (subWindowRect.Size != Vector2I.Zero
             && (subWindowRect.Size.X <= phase3_min_window_size || subWindowRect.Size.Y <= phase3_min_window_size))
         {
@@ -1256,6 +1524,7 @@ public partial class FinalBoss : Node2D
         Scale = _phase3OriginalScale * Mathf.Max(phase3_main_window_visual_scale, 0.1f);
         SetPhase3LaserWidthScaled(true);
         GlobalPosition = ScreenToMainWindowPosition(_phase3BossScreenPosition);
+        SetRootOverlayInteractive(true);
     }
 
     private void ReturnBossToStageWindowLayer()
@@ -1284,6 +1553,22 @@ public partial class FinalBoss : Node2D
         SetPhase3LaserWidthScaled(false);
         _phase3OriginalParent = null;
         _phase3OriginalChildIndex = -1;
+        SetRootOverlayInteractive(false);
+    }
+
+    private void SetRootOverlayInteractive(bool interactive)
+    {
+        if (_rootOverlayInteractive == interactive)
+        {
+            return;
+        }
+
+        var windowManager = ResolveWindowManager();
+        if (windowManager != null && windowManager.HasMethod("set_root_overlay_click_through"))
+        {
+            windowManager.Call("set_root_overlay_click_through", !interactive);
+            _rootOverlayInteractive = interactive;
+        }
     }
 
     private void SetPhase3LaserWidthScaled(bool scaled)
@@ -1429,6 +1714,84 @@ public partial class FinalBoss : Node2D
         return (target - GlobalPosition).Normalized();
     }
 
+    private Vector2 ResolveAttackDirection(float leadSeconds)
+    {
+        if (_phase == Phase3CameraDetach && !_phase3BossContained)
+        {
+            var target = GetPhase3SubWindowMainWindowRect().GetCenter();
+            if (target != Vector2.Zero)
+            {
+                return (target - GlobalPosition).Normalized();
+            }
+        }
+
+        if (_phase == Phase2WindowTug && !IsVisibleToMainViewport())
+        {
+            var viewRect = ResolveMainViewportWorldRect();
+            if (viewRect.Size != Vector2.Zero)
+            {
+                return (viewRect.GetCenter() - GlobalPosition).Normalized();
+            }
+        }
+
+        return GetDirectionToPlayer(leadSeconds);
+    }
+
+    private Vector2 WorldToMainWindowPosition(Vector2 worldPosition)
+    {
+        var gameWindow = ResolveWindowManager()?.get_window_by_id(window_id) ?? GetWindow();
+        var viewport = GetViewport();
+        var canvasPosition = viewport != null ? viewport.CanvasTransform * worldPosition : worldPosition;
+        var windowPosition = gameWindow != null ? new Vector2(gameWindow.Position.X, gameWindow.Position.Y) : Vector2.Zero;
+        return ScreenToMainWindowPosition(windowPosition + canvasPosition);
+    }
+
+    private void ApplyPhase1ObservationDamage()
+    {
+        if (_phase != Phase1Tracking)
+        {
+            return;
+        }
+
+        var required = Math.Max(phase1_required_observations, 1);
+        _phase1ObservationCount = Math.Min(_phase1ObservationCount + 1, required);
+        var phase2Cap = Mathf.CeilToInt(max_health * Phase2HealthRatio);
+        var totalDamage = max_health - phase2Cap;
+        var targetHealth = _phase1ObservationCount >= required
+            ? phase2Cap
+            : max_health - Mathf.RoundToInt(totalDamage * (_phase1ObservationCount / (float)required));
+        current_health = Math.Min(current_health, Math.Max(targetHealth, phase2Cap));
+        _visibleDamageAccumulator = 0.0f;
+        _offscreenRegenAccumulator = 0.0f;
+        PulseCoreGlitchSpeed();
+        EmitSignal(SignalName.health_changed, current_health, max_health);
+        if (_phase1ObservationCount < required)
+        {
+            AudioCues.Play(AudioCue.BossPreAttack);
+        }
+        UpdatePhaseFromHealth();
+    }
+
+    private bool IsPlayerAttack(Area2D? hitbox)
+    {
+        if (hitbox == null)
+        {
+            return true;
+        }
+
+        if (hitbox is LaserBeam2D laser)
+        {
+            return laser.get_team() == LaserBeam2D.PLAYER_TEAM;
+        }
+
+        if (hitbox.HasMethod("get_team"))
+        {
+            return hitbox.Call("get_team").AsStringName() == LaserBeam2D.PLAYER_TEAM;
+        }
+
+        return true;
+    }
+
     private bool IsVisibleToMainViewport()
     {
         if (_visibilityStateOverride >= 0)
@@ -1440,6 +1803,32 @@ public partial class FinalBoss : Node2D
             ? _mainViewportVisibility.Call("get_visibility_state").AsInt32()
             : VisibilityStatePartial;
         return state == VisibilityStatePartial || state == VisibilityStateFull;
+    }
+
+    private Rect2 ResolveMainViewportWorldRect()
+    {
+        var viewport = GetViewport();
+        if (viewport == null)
+        {
+            return new Rect2();
+        }
+
+        var rect = viewport.GetVisibleRect();
+        if ((rect.Size.X <= 0.0f || rect.Size.Y <= 0.0f) && GetWindow() != null)
+        {
+            rect = new Rect2(Vector2.Zero, GetWindow().Size);
+        }
+        if (rect.Size.X <= 0.0f || rect.Size.Y <= 0.0f)
+        {
+            return new Rect2();
+        }
+
+        var inverse = viewport.CanvasTransform.AffineInverse();
+        var a = inverse * rect.Position;
+        var b = inverse * rect.End;
+        var min = new Vector2(Mathf.Min(a.X, b.X), Mathf.Min(a.Y, b.Y));
+        var max = new Vector2(Mathf.Max(a.X, b.X), Mathf.Max(a.Y, b.Y));
+        return new Rect2(min, max - min);
     }
 
     private void ApplyPassiveDamage(float delta)
@@ -1457,6 +1846,12 @@ public partial class FinalBoss : Node2D
 
     private void ApplyOffscreenRegen(float delta)
     {
+        if (_phase == Phase1Tracking)
+        {
+            _offscreenRegenAccumulator = 0.0f;
+            return;
+        }
+
         var cap = GetPhaseHealthCap();
         if (current_health >= cap)
         {
@@ -1512,6 +1907,8 @@ public partial class FinalBoss : Node2D
         _shootTimer = 0.35f;
         _laserTimer = 1.25f;
         _hurtAccumulator = 0.0f;
+        _phase1SeenTimer = 0.0f;
+        _phase1SeenArmed = true;
         ClearWindowCrush();
         StopGravity();
 
@@ -1520,13 +1917,19 @@ public partial class FinalBoss : Node2D
             _windowCrushTimer = 3.0f;
             _gravityTimer = 5.0f;
             _phase2RoamDirection = RandomDirection();
+            _activePhantom?.set_phase(nextPhase);
         }
         else if (nextPhase == Phase3CameraDetach)
         {
+            KillActivePhantom(withFeedback: false);
             StopLaserSweep();
             ResetPhase3ContainmentState(resetDeathCount: true);
             trigger_phase3_camera_detach();
             StartPhase3Fleeing();
+        }
+        else
+        {
+            _activePhantom?.set_phase(nextPhase);
         }
 
         AudioCues.Play(nextPhase == Phase3CameraDetach ? AudioCue.Phase3Flash : AudioCue.BossPreAttack);
@@ -1626,7 +2029,6 @@ public partial class FinalBoss : Node2D
         _phase3LockTimer = 0.0f;
         _phase3WindowFlung = false;
         _phase3FlingRestoreTimer = 0.0f;
-        _phase3WindowExpandAccumulator = 0.0f;
         _phase3FailureTriggered = false;
         _phase3LockShootTimer = 0.0f;
         _phase3BossContained = false;
@@ -1635,12 +2037,150 @@ public partial class FinalBoss : Node2D
         _phase3WindowBaseRect = new Rect2I();
         _phase3WindowBaseRectCaptured = false;
         _phase3WindowHitCooldown = 0.0f;
+        _mouseDefenseActive = false;
+        _mouseDefensePowered = false;
+        _mouseDefenseLine?.Hide();
         ClearPhase3Projectiles();
         ReturnBossToStageWindowLayer();
         if (resetDeathCount)
         {
             _phase3DeathCount = 0;
         }
+    }
+
+    private void TickPhantom(float delta)
+    {
+        if (_activePhantom != null
+            && (!GodotObject.IsInstanceValid(_activePhantom) || _activePhantom.IsQueuedForDeletion()))
+        {
+            _activePhantom = null;
+            _phantomCooldownRemaining = Math.Max(_phantomCooldownRemaining, phantom_cooldown_seconds);
+        }
+
+        if (_activePhantom == null)
+        {
+            _phantomCooldownRemaining = Math.Max(_phantomCooldownRemaining - delta, 0.0f);
+        }
+    }
+
+    private void TrySummonPhantom()
+    {
+        if (_defeated || _activePhantom != null || _phantomCooldownRemaining > 0.0f)
+        {
+            return;
+        }
+        if (phantom_scene == null || _rng.Randf() > Mathf.Clamp(phantom_summon_chance, 0.0f, 1.0f))
+        {
+            return;
+        }
+
+        var instance = phantom_scene.Instantiate();
+        if (instance is not FinalBossPhantom phantom)
+        {
+            instance?.QueueFree();
+            return;
+        }
+
+        var parent = _phase3BossInMainWindow
+            ? ResolveOrCreatePhase3MainWindowLayer()
+            : GetParent() ?? GetTree()?.CurrentScene;
+        if (parent == null)
+        {
+            phantom.QueueFree();
+            return;
+        }
+
+        parent.AddChild(phantom);
+        phantom.projectile_scene = projectile_scene;
+        phantom.projectile_spawn_offset = projectile_spawn_offset;
+        phantom.projectile_spread_degrees = projectile_spread_degrees;
+        phantom.laser_seconds = laser_sweep_seconds;
+        phantom.seen_kill_seconds = phantom_seen_kill_seconds;
+        phantom.phase3_main_window_visual_scale = phase3_main_window_visual_scale;
+        phantom.PhantomDiedEvent += OnPhantomDied;
+        phantom.ProjectileSpawned += OnPhantomProjectileSpawned;
+        var spawnPosition = ResolvePhantomSpawnPosition();
+        if (_phase3BossInMainWindow)
+        {
+            spawnPosition = WorldToMainWindowPosition(spawnPosition);
+        }
+        phantom.spawn_at(spawnPosition, _phase);
+        _activePhantom = phantom;
+    }
+
+    private Vector2 ResolvePhantomSpawnPosition()
+    {
+        if (_spawnPoints.Count == 0)
+        {
+            return GlobalPosition;
+        }
+
+        if (_spawnPoints.Count == 1)
+        {
+            return _spawnPoints[0].GlobalPosition;
+        }
+
+        if (_phase == Phase1Tracking)
+        {
+            var offset = _rng.RandiRange(1, _spawnPoints.Count - 1);
+            var index = (_currentPointIndex + offset) % _spawnPoints.Count;
+            return _spawnPoints[index].GlobalPosition;
+        }
+
+        var currentNearest = 0;
+        var bestDistance = float.MaxValue;
+        for (var i = 0; i < _spawnPoints.Count; i++)
+        {
+            var distance = _spawnPoints[i].GlobalPosition.DistanceSquaredTo(GlobalPosition);
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                currentNearest = i;
+            }
+        }
+
+        var candidateIndex = _rng.RandiRange(0, _spawnPoints.Count - 2);
+        if (candidateIndex >= currentNearest)
+        {
+            candidateIndex++;
+        }
+
+        return _spawnPoints[candidateIndex].GlobalPosition;
+    }
+
+    private void OnPhantomDied(FinalBossPhantom phantom)
+    {
+        if (_activePhantom != phantom)
+        {
+            return;
+        }
+
+        phantom.PhantomDiedEvent -= OnPhantomDied;
+        phantom.ProjectileSpawned -= OnPhantomProjectileSpawned;
+        _activePhantom = null;
+        _phantomCooldownRemaining = Math.Max(phantom_cooldown_seconds, 0.0f);
+    }
+
+    private void OnPhantomProjectileSpawned(Node2D projectile)
+    {
+        if (_phase != Phase3CameraDetach || projectile == null)
+        {
+            return;
+        }
+
+        projectile.Scale *= Mathf.Max(phase3_projectile_visual_scale, 0.1f);
+        _phase3Projectiles.Add(projectile);
+    }
+
+    private void KillActivePhantom(bool withFeedback)
+    {
+        if (_activePhantom == null || !GodotObject.IsInstanceValid(_activePhantom))
+        {
+            _activePhantom = null;
+            return;
+        }
+
+        _activePhantom.kill(withFeedback);
     }
 
     private void UpdateVisualState(bool visible)
@@ -1670,6 +2210,7 @@ public partial class FinalBoss : Node2D
         _defeated = true;
         StopLaserSweep();
         StopGravity();
+        KillActivePhantom(withFeedback: false);
         ClearWindowCrush();
         RestorePhase3WindowBase(0.24);
         ClearPhase3Projectiles();
@@ -1692,11 +2233,16 @@ public partial class FinalBoss : Node2D
         current_health = max_health;
         _visibilityStateOverride = -1;
         _currentPointIndex = 0;
+        _phase1ObservationCount = 0;
+        _phase1SeenTimer = 0.0f;
+        _phase1SeenArmed = true;
         _hurtAccumulator = 0.0f;
         _visibleDamageAccumulator = 0.0f;
         _offscreenRegenAccumulator = 0.0f;
         StopLaserSweep();
         StopGravity();
+        KillActivePhantom(withFeedback: false);
+        _phantomCooldownRemaining = 0.0f;
         ClearWindowCrush();
         RestorePhase3WindowBase(0.24);
         ResetPhase3ContainmentState(resetDeathCount: true);

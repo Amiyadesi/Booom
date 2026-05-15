@@ -21,11 +21,12 @@ All generated files in this manifest are dedicated to the project as CC0-style/p
 - `assets/sfx/ui/dialogue_typewriter.wav` - synthetic short dialogue typewriter blip.
 - `assets/sfx/ambient/lab_ambient_loop.wav` - synthetic laboratory hum loop.
 - `assets/sfx/ambient/squeeze_pressure.wav` - synthetic low-pressure drone.
-- `assets/music/menu_bgm.ogg` - synthetic ambient sci-fi menu loop.
-- `assets/music/stage_bgm.ogg` - synthetic minimal puzzle loop.
-- `assets/music/boss_bgm.ogg` - synthetic tense boss loop.
-- `assets/music/chase_bgm.ogg` - synthetic fast chase loop.
-- `assets/music/final_boss_bgm.ogg` - synthetic final-boss drone loop.
+
+## User-Provided Music Assets
+
+- `assets/music/bg-ambient.mp3` - ambient/menu/stage BGM currently used by `AudioCues.MusicCue.Menu` and `MusicCue.Stage`; source/license: user-provided project asset, external source not recorded.
+- `assets/music/poly boss.mp3` - polygon boss BGM currently used by `AudioCues.MusicCue.Boss`; source/license: user-provided project asset, external source not recorded.
+- `assets/music/final boss.mp3` - final boss and chase BGM currently used by `AudioCues.MusicCue.FinalBoss` and `MusicCue.Chase`; source/license: user-provided project asset, external source not recorded.
 
 ## Replacement Rules
 

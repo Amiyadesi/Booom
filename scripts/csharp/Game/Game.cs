@@ -52,6 +52,7 @@ public partial class Game : Node2D
     private double _cameraPauseCooldownTimer = 0.0;
     private bool _stageTransitionInputLocked;
     private bool _cameraPauseAudioActive;
+    private bool _abnormalCloseSequenceRunning;
 
     public override void _Ready()
     {
@@ -712,7 +713,7 @@ public partial class Game : Node2D
         GetTree().ChangeSceneToFile(BootStrapScenePath);
     }
 
-    public void _on_close_requested()
+    public async void _on_close_requested()
     {
         if (start_with_menu && !_menuStartRequested)
         {
@@ -720,13 +721,29 @@ public partial class Game : Node2D
             return;
         }
 
-        save_progress();
-        if (current_stage?.dialogue_resource == null)
+        if (_abnormalCloseSequenceRunning)
         {
             return;
         }
 
-        _modularBalloon?.Call("start", current_stage.dialogue_resource, "global/close_win", BuildDialogueExtraStates());
+        _abnormalCloseSequenceRunning = true;
+        force_camera_pause(false);
+        save_progress();
+        GdAccess.StatsModule?.Set("clean_exit", false);
+        GdAccess.StatsModule?.Set("is_in_game_flag", false);
+        GdAccess.SaveSystem(GetTree())?.Call("save_global");
+
+        PulseWindowVignette(0.9, 0.08, 0.18);
+        SetTransitionCoverAlpha(0.0);
+        var tween = CreateTween();
+        tween.TweenMethod(Callable.From<double>(SetTransitionCoverAlpha), 0.0, 1.0, 0.22);
+        await ToSignal(tween, Tween.SignalName.Finished);
+        if (IsInsideTree())
+        {
+            await ToSignal(GetTree().CreateTimer(0.08), SceneTreeTimer.SignalName.Timeout);
+        }
+
+        GetTree().Quit();
     }
 
     private void _on_pause_setting_pressed()

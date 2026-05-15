@@ -176,4 +176,3 @@ door_id = &"stage4_enter"
 target_stage_id = 3
 target_door_id = &"stage3_end"
 spawn_offset = Vector2(0, -72)
-show_door_art = false

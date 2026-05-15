@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Godot;
 using Godot.Collections;
@@ -14,6 +15,7 @@ public partial class PlayerComponent : CharacterComponent
     private const string LaserUnlockedCustomKey = "laser_unlocked";
     private const string WindowExpandUnlockedCustomKey = "window_expand_unlocked";
     private const string MeleeWeaponItemId = "rusty_knife";
+    private static readonly Vector2I DefaultObservationWindowSize = new(1280, 720);
 
     [ExportGroup("Observation")]
     [Export(PropertyHint.Range, "0.1,20.0,0.1,suffix:s")] public float offscreen_survival_seconds = 4.5f;
@@ -694,12 +696,22 @@ public partial class PlayerComponent : CharacterComponent
         }
 
         var direction = _isObserved ? 1.0f : -1.0f;
-        _observationValue = Mathf.Clamp(_observationValue + direction * delta / duration, 0.0f, 1.0f);
+        var recoveryMultiplier = _isObserved ? ResolveObservationRecoveryAreaMultiplier() : 1.0f;
+        _observationValue = Mathf.Clamp(_observationValue + direction * delta * recoveryMultiplier / duration, 0.0f, 1.0f);
         ApplyObservationFeedback();
         if (observation_zero_kills_player && Mathf.IsZeroApprox(_observationValue))
         {
             OnDied();
         }
+    }
+
+    private float ResolveObservationRecoveryAreaMultiplier()
+    {
+        var targetSize = ResolveWindowBoundsManager()?.get_target_rect().Size ?? GetWindow()?.Size ?? DefaultObservationWindowSize;
+        var defaultArea = Math.Max(DefaultObservationWindowSize.X * DefaultObservationWindowSize.Y, 1);
+        var currentArea = Math.Max(targetSize.X * targetSize.Y, 1);
+        var areaRatio = currentArea / (float)defaultArea;
+        return Mathf.Clamp(Mathf.Sqrt(areaRatio), 0.5f, 1.6f);
     }
 
     private void SetupObservation()
