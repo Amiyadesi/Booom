@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://cqf0sm3j4ocbd"
+path="res://.godot/imported/poly boss.mp3-e679ba36cdbb9c67a359d319369f414c.mp3str"
+
+[deps]
+
+source_file="res://assets/music/poly boss.mp3"
+dest_files=["res://.godot/imported/poly boss.mp3-e679ba36cdbb9c67a359d319369f414c.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

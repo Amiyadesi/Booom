@@ -8,12 +8,15 @@ public partial class Stage5 : BaseStage
     private const string EndingDialogueTitle = "stage5_t01_ending";
     private const double EndingSettleSeconds = 0.35;
     private const double EndingCanvasFeedback = 0.42;
+    private const double ShutdownFadeSeconds = 1.45;
     private static readonly StringName EndingCompletedFlag = new("ending_completed");
 
     private Area2D? _endingTrigger;
     private CanvasLayer? _endingCanvas;
-    private Button? _returnMenuButton;
+    private Panel? _endingPanel;
+    private Control? _endingCenter;
     private Marker2D? _chengxiRestPoint;
+    private CanvasItem? _endingGlow;
     private bool _endingTriggered;
     private bool _waitingForEndingDialogue;
 
@@ -22,8 +25,10 @@ public partial class Stage5 : BaseStage
         AddToGroup("stage5");
         _endingTrigger = GetNodeOrNull<Area2D>("Mechanism/EndingTrigger");
         _endingCanvas = GetNodeOrNull<CanvasLayer>("EndingCanvas");
-        _returnMenuButton = GetNodeOrNull<Button>("EndingCanvas/Panel/Center/ReturnMenuButton");
+        _endingPanel = GetNodeOrNull<Panel>("EndingCanvas/Panel");
+        _endingCenter = GetNodeOrNull<Control>("EndingCanvas/Panel/Center");
         _chengxiRestPoint = GetNodeOrNull<Marker2D>("Mechanism/ChengxiRestPoint");
+        _endingGlow = GetNodeOrNull<CanvasItem>("Mechanism/EndingGlow");
 
         if (_endingTrigger != null)
         {
@@ -33,9 +38,9 @@ public partial class Stage5 : BaseStage
         {
             _endingCanvas.Visible = false;
         }
-        if (_returnMenuButton != null)
+        if (_endingCenter != null)
         {
-            _returnMenuButton.Pressed += ReturnToMainMenu;
+            _endingCenter.Visible = false;
         }
 
         Connect(SignalName.dialogue_finished, Callable.From<string>(OnDialogueFinished));
@@ -75,7 +80,7 @@ public partial class Stage5 : BaseStage
             return;
         }
 
-        ShowEndingCanvas();
+        _ = RunBlackoutEndingAsync();
     }
 
     private void OnDialogueFinished(string title)
@@ -86,7 +91,7 @@ public partial class Stage5 : BaseStage
         }
 
         _waitingForEndingDialogue = false;
-        ShowEndingCanvas();
+        _ = RunBlackoutEndingAsync();
     }
 
     private bool RequestStage5DialogueOnce(string title)
@@ -101,28 +106,64 @@ public partial class Stage5 : BaseStage
         return true;
     }
 
-    private void ShowEndingCanvas()
+    private async Task RunBlackoutEndingAsync()
     {
         SetPlayerControlEnabled(false);
-        AudioCues.Play(AudioCue.WindowAlignSuccess);
+        AudioCues.StopAllLoops(0.4f);
+        AudioCues.StopBgm(1.0f);
+        AudioCues.Play(AudioCue.WindowResize);
         PulseEndingFeedback();
+        await FadeEndingGlowAsync();
+        await ShowShutdownOverlayAsync();
+        GetTree().Quit();
+    }
+
+    private async Task FadeEndingGlowAsync()
+    {
+        if (_endingGlow == null || !GodotObject.IsInstanceValid(_endingGlow))
+        {
+            await ToSignal(GetTree().CreateTimer(0.25), SceneTreeTimer.SignalName.Timeout);
+            return;
+        }
+
+        var tween = CreateTween();
+        tween.TweenProperty(_endingGlow, CanvasItem.PropertyName.Modulate.ToString(), new Color(0.04f, 0.06f, 0.07f, 0.0f), 0.45)
+            .SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.In);
+        await ToSignal(tween, Tween.SignalName.Finished);
+    }
+
+    private async Task ShowShutdownOverlayAsync()
+    {
         if (_endingCanvas != null)
         {
             _endingCanvas.Visible = true;
         }
-        _returnMenuButton?.GrabFocus();
-    }
-
-    private void ReturnToMainMenu()
-    {
-        var game = GetTree().GetFirstNodeInGroup("game");
-        if (game != null && game.HasMethod("return_to_main_menu_from_ending"))
+        if (_endingCenter != null)
         {
-            game.Call("return_to_main_menu_from_ending");
+            _endingCenter.Visible = false;
+        }
+
+        if (_endingPanel == null)
+        {
+            await ToSignal(GetTree().CreateTimer(ShutdownFadeSeconds), SceneTreeTimer.SignalName.Timeout);
             return;
         }
 
-        GetTree().ChangeSceneToFile("res://scenes/Game/boot_strap.tscn");
+        _endingPanel.SelfModulate = new Color(0.0f, 0.0f, 0.0f, 0.0f);
+        await ShakeGameWindowAsync(0.22, 5);
+
+        var tween = CreateTween();
+        tween.TweenProperty(_endingPanel, CanvasItem.PropertyName.SelfModulate.ToString(), new Color(0.0f, 0.0f, 0.0f, 0.92f), ShutdownFadeSeconds)
+            .SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.In);
+        await ToSignal(tween, Tween.SignalName.Finished);
+
+        _endingPanel.SelfModulate = new Color(0.06f, 0.72f, 1.0f, 0.20f);
+        await ToSignal(GetTree().CreateTimer(0.06), SceneTreeTimer.SignalName.Timeout);
+        _endingPanel.SelfModulate = Colors.Black;
+        await ShakeGameWindowAsync(0.18, 7);
+        await ToSignal(GetTree().CreateTimer(0.35), SceneTreeTimer.SignalName.Timeout);
     }
 
     private void MarkEndingCompleted()
@@ -174,11 +215,33 @@ public partial class Stage5 : BaseStage
 
     private void PulseEndingFeedback()
     {
-        var game = GetTree()?.GetFirstNodeInGroup("game");
-        if (game != null && game.HasMethod("PulseWindowVignette"))
+        if (GetTree()?.GetFirstNodeInGroup("game") is Game game)
         {
-            game.Call("PulseWindowVignette", EndingCanvasFeedback, 0.12, 0.36);
+            game.PulseWindowVignette(EndingCanvasFeedback, 0.12, 0.36);
         }
+    }
+
+    private async Task ShakeGameWindowAsync(double seconds, int amplitude)
+    {
+        var window = GetWindow();
+        if (window == null)
+        {
+            await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+            return;
+        }
+
+        var original = window.Position;
+        var rng = new RandomNumberGenerator();
+        rng.Randomize();
+        var elapsed = 0.0;
+        while (elapsed < seconds)
+        {
+            window.Position = original + new Vector2I(rng.RandiRange(-amplitude, amplitude), rng.RandiRange(-amplitude, amplitude));
+            await ToSignal(GetTree().CreateTimer(0.035), SceneTreeTimer.SignalName.Timeout);
+            elapsed += 0.035;
+        }
+
+        window.Position = original;
     }
 
     private void SetPlayerComponentEnabled(string componentName, bool enabled)

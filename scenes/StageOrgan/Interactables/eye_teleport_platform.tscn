@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://bir2e5p4a2s5l"]
 
 [ext_resource type="Script" uid="uid://c4kw7fhu7neqg" path="res://scripts/csharp/StageOrgan/Interactables/EyeTeleportPlatform.cs" id="1_platform"]
-[ext_resource type="Shader" uid="uid://v11c4btk4al8" path="res://reousrces/shader/star.gdshader" id="2_2uf6v"]
 [ext_resource type="Script" uid="uid://w8d8sd8yydco" path="res://scripts/csharp/StageOrgan/Interactables/EyeObservedState.cs" id="2_eye_state"]
 [ext_resource type="Shader" uid="uid://dcwr52ibch71h" path="res://reousrces/shader/eyes.gdshader" id="3_eyes"]
 [ext_resource type="Script" uid="uid://dp66ds17cm8so" path="res://scenes/CoreOrgan/Visibility/main_viewport_visibility_2d.gd" id="3_visibility"]
@@ -18,31 +17,6 @@ gradient = SubResource("Gradient_iw8k1")
 fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.49875623)
-
-[sub_resource type="Gradient" id="Gradient_jlyme"]
-offsets = PackedFloat32Array(0)
-colors = PackedColorArray(1, 0.6509804, 0, 1)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_y0v04"]
-gradient = SubResource("Gradient_jlyme")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_wy4bk"]
-shader = ExtResource("2_2uf6v")
-shader_parameter/horizontalMovement = 2.98024e-08
-shader_parameter/verticalMovement = 2.98024e-08
-shader_parameter/frequencyStar = 0.0
-shader_parameter/sizeStar = 100.0
-shader_parameter/brightnessStar = 3.0
-shader_parameter/shineFrequencyStar = 8.0
-shader_parameter/transparencyStar = 0.0
-shader_parameter/starIterations = 3
-shader_parameter/gradientB = SubResource("GradientTexture2D_y0v04")
-shader_parameter/frequencyBgStar = 0.99399999016907
-shader_parameter/shineFrequencyBgStar = 5.0
-shader_parameter/transparencyBgStar = 0.0
-shader_parameter/colorBackground = Color(0.16514358, 0.16514358, 0.16514358, 1)
-shader_parameter/transparencyBackground = 0.0
-shader_parameter/seed = 0.0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_eyes"]
 shader = ExtResource("3_eyes")
@@ -84,38 +58,14 @@ texture = SubResource("GradientTexture2D_jlyme")
 texture_scale = 1.6
 
 [node name="Visual" type="Polygon2D" parent="." unique_id=854681328]
-color = Color(0.138, 0.168, 0.188, 0.94)
+color = Color(0.13725491, 0.16470589, 0.18431373, 0)
 polygon = PackedVector2Array(-54, -14, 44, -14, 60, -5, 60, 5, 44, 14, -54, 14, -64, 6, -64, -6)
 
-[node name="ShellInnerShadow" type="Polygon2D" parent="Visual"]
+[node name="ShellInnerShadow" type="Polygon2D" parent="Visual" unique_id=1706865024]
 z_index = -1
 position = Vector2(2, 0)
 color = Color(0.085, 0.112, 0.13, 0.62)
-polygon = PackedVector2Array(-38, -7, 34, -7, 44, -2, 44, 2, 34, 7, -38, 7, -46, 2, -46, -2)
-
-[node name="ShellTopRib" type="Line2D" parent="Visual"]
-z_index = 1
-points = PackedVector2Array(-48, -9, 44, -9)
-width = 2.0
-default_color = Color(0.28, 0.38, 0.42, 0.34)
-
-[node name="ShellBottomRib" type="Line2D" parent="Visual"]
-z_index = 1
-points = PackedVector2Array(-48, 9, 44, 9)
-width = 2.0
-default_color = Color(0.18, 0.24, 0.28, 0.38)
-
-[node name="SideClampLeft" type="Polygon2D" parent="Visual"]
-z_index = 2
-position = Vector2(-52, 0)
-color = Color(0.17, 0.2, 0.22, 0.88)
-polygon = PackedVector2Array(-8, -12, 8, -9, 8, 9, -8, 12, -14, 4, -14, -4)
-
-[node name="SideClampRight" type="Polygon2D" parent="Visual"]
-z_index = 2
-position = Vector2(50, 0)
-color = Color(0.17, 0.2, 0.22, 0.88)
-polygon = PackedVector2Array(8, -12, -8, -9, -8, 9, 8, 12, 14, 4, 14, -4)
+polygon = PackedVector2Array(-38, -10, 34, -10, 44, -2, 44, 2, 34, 11, -39, 11, -46, 2, -46, -2)
 
 [node name="EyeMark" type="Sprite2D" parent="." unique_id=1536306158]
 material = SubResource("ShaderMaterial_eyes")
@@ -123,10 +73,6 @@ scale = Vector2(1.22, 1.05)
 texture = SubResource("GradientTexture2D_ulp02")
 script = ExtResource("4_visual")
 eye_state_path = NodePath("../EyeObservedState")
-max_pupil_offset = 0.14
-open_amount_open = 0.62
-open_amount_closed = 0.03
-lerp_speed = 9.5
 
 [node name="EyeObservedState" type="Node2D" parent="." unique_id=469591902]
 unique_name_in_owner = true

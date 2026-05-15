@@ -204,6 +204,10 @@ public partial class WindowManager : Node
         {
             zone.QueueRedraw();
         }
+        if (zone.HasMethod("play_spawn_flash"))
+        {
+            zone.Call("play_spawn_flash");
+        }
 
         return zone;
     }

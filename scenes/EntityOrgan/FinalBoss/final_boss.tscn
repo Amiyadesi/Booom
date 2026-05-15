@@ -3,8 +3,37 @@
 [ext_resource type="Script" uid="uid://dq386ik6noqx2" path="res://scripts/csharp/EntityOrgan/FinalBoss/FinalBoss.cs" id="1_script"]
 [ext_resource type="Script" uid="uid://chrvhstr7hu8" path="res://scripts/csharp/ComponentOrgan/Combat/Hurtbox2D.cs" id="2_hurtbox"]
 [ext_resource type="Script" uid="uid://dp66ds17cm8so" path="res://scenes/CoreOrgan/Visibility/main_viewport_visibility_2d.gd" id="3_visibility"]
+[ext_resource type="Shader" uid="uid://v11c4btk4al8" path="res://reousrces/shader/star.gdshader" id="4_fng4j"]
 [ext_resource type="PackedScene" uid="uid://cg76g5k8s4yar" path="res://scenes/EntityOrgan/Boss/polygon_boss_projectile_2d.tscn" id="4_projectile"]
 [ext_resource type="PackedScene" uid="uid://dogsc4rbmfvjk" path="res://scenes/ComponentOrgan/Combat/laser_beam_2d.tscn" id="5_laser"]
+[ext_resource type="Shader" uid="uid://coa8uqb0evdqd" path="res://reousrces/shader/trippy_2d.gdshader" id="5_v4uut"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3yif0"]
+shader = ExtResource("4_fng4j")
+shader_parameter/horizontalMovement = 0.1
+shader_parameter/verticalMovement = 0.1
+shader_parameter/frequencyStar = 0.0
+shader_parameter/sizeStar = 100.0
+shader_parameter/brightnessStar = 3.0
+shader_parameter/shineFrequencyStar = 8.0
+shader_parameter/transparencyStar = 0.0
+shader_parameter/starIterations = 3
+shader_parameter/frequencyBgStar = 0.996
+shader_parameter/shineFrequencyBgStar = 1.0
+shader_parameter/transparencyBgStar = 0.0
+shader_parameter/colorBackground = Color(0.15239659, 0.3378487, 0.48490596, 1)
+shader_parameter/transparencyBackground = 0.0
+shader_parameter/seed = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dm8n4"]
+shader = ExtResource("5_v4uut")
+shader_parameter/albedo = Color(1, 1, 1, 1)
+shader_parameter/alpha_scissor_threshold = 0.5
+shader_parameter/speed = 0.005
+shader_parameter/frequency_uniform = 30.0
+shader_parameter/is_breath = false
+shader_parameter/breath_speed = 0.368
+shader_parameter/breath_freq = 0.021
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_hurtbox"]
 radius = 72.0
@@ -16,20 +45,25 @@ projectile_scene = ExtResource("4_projectile")
 [node name="MainViewportVisibility" type="Node2D" parent="." unique_id=1683585574]
 unique_name_in_owner = true
 script = ExtResource("3_visibility")
-rect = Rect2(-96, -96, 192, 192)
+rect = Rect2(-80, -80, 160, 160)
 shape_mode = 2
+curve_segments = 8
 
 [node name="Body" type="Node2D" parent="." unique_id=159914160]
 
 [node name="Visuals" type="Node2D" parent="Body" unique_id=1532976207]
 
 [node name="OuterRing" type="Polygon2D" parent="Body/Visuals" unique_id=1132976207]
+material = SubResource("ShaderMaterial_3yif0")
 color = Color(0.85, 0.14, 0.08, 0.82)
 polygon = PackedVector2Array(0, -80, 52, -58, 80, 0, 48, 60, 0, 82, -52, 58, -82, 0, -48, -60)
+uv = PackedVector2Array(0, -80, 52, -58, 80, 0, 48, 60, 0, 82, -52, 58, -82, 0, -48, -60)
 
 [node name="Core" type="Polygon2D" parent="Body/Visuals" unique_id=1232976207]
+material = SubResource("ShaderMaterial_dm8n4")
 color = Color(0.08, 0.95, 1, 0.95)
 polygon = PackedVector2Array(0, -28, 24, 0, 0, 28, -24, 0)
+uv = PackedVector2Array(0, -28, 24, 0, 0, 28, -24, 0)
 
 [node name="BulletSpawner" type="Node2D" parent="." unique_id=889364700]
 

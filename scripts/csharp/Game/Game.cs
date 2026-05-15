@@ -601,6 +601,11 @@ public partial class Game : Node2D
         _windowVignetteTween.TweenProperty(_windowVignetteMaterial, "shader_parameter/strength", 0.3f, releaseDuration);
     }
 
+    public void pulse_window_vignette(double targetStrength = 0.7, double duration = 0.3, double releaseDuration = 0.5)
+    {
+        PulseWindowVignette(targetStrength, duration, releaseDuration);
+    }
+
     public void seal_camera_pause(double seconds)
     {
         force_camera_pause(false);

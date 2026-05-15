@@ -8,8 +8,8 @@ extends BaseBalloon
 @export var will_block_other_input := true
 
 @export_group("Flow")
-@export var next_action: StringName = &"ui_accept"
-@export var skip_action: StringName = &"ui_cancel"
+@export var next_action: StringName = &"dialogue_advance"
+@export var skip_action: StringName = &"dialogue_advance"
 
 @onready var _frame: Control = $HStoryBalloonFrame
 @onready var _balloon: Control = $HStoryBalloonFrame/Balloon
@@ -29,6 +29,8 @@ func _ready() -> void:
 	super._ready()
 	_locale = TranslationServer.get_locale()
 	_balloon.gui_input.connect(_on_balloon_gui_input)
+	_continue_button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_continue_button.focus_mode = Control.FOCUS_NONE
 	_continue_button.pressed.connect(_continue)
 	_responses_menu.response_selected.connect(_on_response_selected)
 	_responses_menu.next_action = next_action
@@ -140,21 +142,13 @@ func _on_balloon_gui_input(event: InputEvent) -> void:
 	if current_line == null:
 		return
 	if _dialogue_label.is_typing:
-		var mouse_clicked := false
-		if event is InputEventMouseButton:
-			var mouse := event as InputEventMouseButton
-			mouse_clicked = mouse.button_index == MOUSE_BUTTON_LEFT and mouse.is_pressed()
-		if mouse_clicked or event.is_action_pressed(skip_action):
+		if event.is_action_pressed(skip_action):
 			get_viewport().set_input_as_handled()
 			_dialogue_label.skip_typing()
 			return
 	if not _is_waiting_for_input or current_line.responses.size() > 0:
 		return
-	var mouse_next := false
-	if event is InputEventMouseButton:
-		var mouse := event as InputEventMouseButton
-		mouse_next = mouse.button_index == MOUSE_BUTTON_LEFT and mouse.is_pressed()
-	if mouse_next or event.is_action_pressed(next_action):
+	if event.is_action_pressed(next_action):
 		get_viewport().set_input_as_handled()
 		next(current_line.next_id)
 

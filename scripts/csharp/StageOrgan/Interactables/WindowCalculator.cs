@@ -202,11 +202,17 @@ public partial class WindowCalculator : Node
 
     private void apply_failed_edges()
     {
+        var manager = ResolveManager();
         _isCalculating = false;
-        _isApplied = false;
+        _isApplied = true;
         _isFailedPreview = true;
         _isCommitted = false;
         SetProcess(false);
+        if (manager != null)
+        {
+            EndActiveTemporary(manager);
+            _temporaryToken = manager.begin_temporary_edges(_currentEdges, (int)GetInstanceId());
+        }
     }
 
     private bool CombinationMatches()

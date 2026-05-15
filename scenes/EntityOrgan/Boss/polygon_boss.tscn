@@ -1,165 +1,14 @@
 [gd_scene format=3 uid="uid://p3lemvo4fdsy"]
 
 [ext_resource type="Script" uid="uid://ba41i704rcudw" path="res://scenes/EntityOrgan/Boss/polygon_boss.gd" id="1_boss"]
-[ext_resource type="Script" uid="uid://luu0r2vyyj4l" path="res://scenes/EntityOrgan/Boss/polygon_boss_projectile_2d.gd" id="2_861cm"]
+[ext_resource type="PackedScene" uid="uid://cg76g5k8s4yar" path="res://scenes/EntityOrgan/Boss/polygon_boss_projectile_2d.tscn" id="2_1yger"]
 [ext_resource type="Script" uid="uid://chrvhstr7hu8" path="res://scripts/csharp/ComponentOrgan/Combat/Hurtbox2D.cs" id="2_hurtbox"]
 [ext_resource type="Script" uid="uid://cd7gbw6ib6t8" path="res://scripts/csharp/ComponentOrgan/Combat/Hitbox2D.cs" id="3_hitbox"]
 [ext_resource type="Script" uid="uid://b6awm08ocru6f" path="res://scenes/CoreOrgan/Visibility/main_viewport_polygon_visibility_2d.gd" id="3_visibility"]
 [ext_resource type="PackedScene" uid="uid://dogsc4rbmfvjk" path="res://scenes/ComponentOrgan/Combat/laser_beam_2d.tscn" id="4_laser"]
-[ext_resource type="PackedScene" uid="uid://6u17qorbgncg" path="res://scenes/EntityOrgan/Boss/particles/polygon_projectile_pop_particles.tscn" id="4_uhtmh"]
-[ext_resource type="Texture2D" uid="uid://ct5wpw4lr765h" path="res://assets/slash.png" id="5_nrj7e"]
-[ext_resource type="Script" uid="uid://c6vcxv0dan3kw" path="res://scripts/csharp/ComponentOrgan/Combat/LaserBeam2D.cs" id="6_mhlec"]
 [ext_resource type="PackedScene" uid="uid://minionuid" path="res://scenes/EntityOrgan/Boss/boss_minion.tscn" id="7_3eg6o"]
 [ext_resource type="PackedScene" uid="uid://dmqphma4lb8lb" path="res://scenes/EntityOrgan/Boss/particles/boss_invulnerable_sparks_particles.tscn" id="7_invulnerable_particles"]
 [ext_resource type="Script" uid="uid://bcdhbb45cpdhi" path="res://scripts/csharp/EntityOrgan/Boss/PolygonBossAudioHooks.cs" id="8_audio_hooks"]
-
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
-blend_mode = 1
-
-[sub_resource type="CircleShape2D" id="CircleShape2D_projectile"]
-radius = 24.0
-
-[sub_resource type="Curve" id="Curve_7436t"]
-_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.5346154, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
-point_count = 3
-
-[sub_resource type="CurveTexture" id="CurveTexture_waesq"]
-curve = SubResource("Curve_7436t")
-
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_p2gbq"]
-particle_flag_align_y = true
-particle_flag_disable_z = true
-particle_flag_damping_as_friction = true
-spread = 180.0
-initial_velocity_min = 55.0
-initial_velocity_max = 260.0
-angular_velocity_min = -720.0
-angular_velocity_max = 720.0
-gravity = Vector3(0, 0, 0)
-damping_min = 0.90000004
-damping_max = 0.90000004
-scale_min = 0.06
-scale_max = 0.19999999
-scale_curve = SubResource("CurveTexture_waesq")
-color = Color(0.55, 0.95, 1, 0.86)
-
-[sub_resource type="PackedScene" id="PackedScene_i4jkd"]
-_bundled = {
-"conn_count": 0,
-"conns": PackedInt32Array(),
-"editable_instances": [],
-"id_paths": [],
-"names": PackedStringArray("PolygonBossProjectile2D", "collision_layer", "collision_mask", "script", "Area2D", "Body", "material", "color", "polygon", "Polygon2D", "Core", "CollisionShape2D", "shape", "ProjectileVisibility", "Node2D", "PopParticles", "texture", "lifetime", "process_material"),
-"node_count": 6,
-"node_ids": PackedInt32Array(191764858, 1223178182, 678868430, 1906810541, 636607776, 702426527),
-"node_paths": [],
-"nodes": PackedInt32Array(-1, -1, 4, 0, -1, 3, 1, 0, 2, 1, 3, 2, 0, 0, 0, 9, 5, -1, 3, 6, 3, 7, 4, 8, 5, 0, 0, 0, 9, 10, -1, 2, 7, 6, 8, 7, 0, 0, 0, 11, 11, -1, 1, 12, 8, 0, 0, 0, 14, 13, -1, 2, 3, 9, 8, 5, 0, 0, 0, 2147483647, 15, 10, 3, 16, 11, 17, 12, 18, 13, 0),
-"variants": [20, 8, ExtResource("2_861cm"), SubResource("CanvasItemMaterial_add"), Color(0.4, 0.95, 1, 0.9), PackedVector2Array(0, -20, 18, -8, 14, 16, -10, 18, -20, -4), Color(0.05, 0.03, 0.09, 0.94), PackedVector2Array(0, -8, 8, -3, 6, 7, -5, 7, -8, -2), SubResource("CircleShape2D_projectile"), ExtResource("3_visibility"), ExtResource("4_uhtmh"), ExtResource("5_nrj7e"), 0.6900000000000001, SubResource("ParticleProcessMaterial_p2gbq")],
-"version": 3
-}
-
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_7rn8v"]
-blend_mode = 1
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_laser"]
-size = Vector2(1, 8)
-
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_22wnl"]
-blend_mode = 1
-
-[sub_resource type="Curve" id="Curve_xj7us"]
-_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
-point_count = 2
-
-[sub_resource type="CurveTexture" id="CurveTexture_22wnl"]
-curve = SubResource("Curve_xj7us")
-
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_xj7us"]
-particle_flag_align_y = true
-particle_flag_disable_z = true
-particle_flag_damping_as_friction = true
-angle_min = 1.0728835e-05
-angle_max = 1.0728835e-05
-direction = Vector3(-1, 0, 0)
-initial_velocity_min = 80.0
-initial_velocity_max = 260.0
-angular_velocity_min = -360.0
-angular_velocity_max = 360.0
-gravity = Vector3(0, 0, 0)
-damping_min = 0.90000004
-damping_max = 0.90000004
-scale_min = 0.06
-scale_max = 0.26
-scale_curve = SubResource("CurveTexture_22wnl")
-color = Color(0.75, 1, 1, 0.95)
-
-[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_xj7us"]
-load_path = "res://.godot/imported/particle_dot.png-5081c82a2eb5aa3283d8df9ab658c8d3.ctex"
-
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_muzzle_stream"]
-particle_flag_disable_z = true
-direction = Vector3(-1, 0, 0)
-spread = 42.0
-initial_velocity_min = 18.0
-initial_velocity_max = 85.0
-angular_velocity_min = -120.0
-angular_velocity_max = 120.0
-gravity = Vector3(0, 0, 0)
-scale_min = 0.35
-scale_max = 1.15
-color = Color(0.35, 0.95, 1, 0.55)
-
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_xj7us"]
-blend_mode = 1
-
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_22wnl"]
-particle_flag_align_y = true
-particle_flag_disable_z = true
-angle_min = 1.0728835e-05
-angle_max = 1.0728835e-05
-spread = 180.0
-initial_velocity_min = 55.0
-initial_velocity_max = 230.0
-gravity = Vector3(0, 0, 0)
-damping_min = 500.00003
-damping_max = 500.00003
-scale_min = 0.03
-scale_max = 0.14999999
-color = Color(0.65, 0.98, 1, 0.82)
-
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_hnbq2"]
-blend_mode = 1
-
-[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_hnbq2"]
-particle_flag_disable_z = true
-particle_flag_damping_as_friction = true
-initial_velocity_min = 145.0
-initial_velocity_max = 500.0
-angular_velocity_min = -900.0
-angular_velocity_max = 900.0
-radial_velocity_min = -50.000023
-radial_velocity_max = -50.000023
-gravity = Vector3(0, 0, 0)
-damping_min = 0.90000004
-damping_max = 0.90000004
-scale_min = 0.049999997
-scale_max = 0.19999999
-color = Color(1, 0.9, 0.45, 0.96)
-
-[sub_resource type="PackedScene" id="PackedScene_38ty5"]
-_bundled = {
-"conn_count": 0,
-"conns": PackedInt32Array(),
-"editable_instances": [],
-"id_paths": [],
-"names": PackedStringArray("LaserBeam2D", "collision_layer", "collision_mask", "monitoring", "monitorable", "script", "Area2D", "GlowLineFar", "material", "points", "width", "default_color", "texture_mode", "joint_mode", "begin_cap_mode", "end_cap_mode", "Line2D", "GlowLineNear", "CollisionShape2D", "shape", "disabled", "MuzzleFlashParticles", "emitting", "amount", "texture", "lifetime", "one_shot", "explosiveness", "randomness", "process_material", "GPUParticles2D", "MuzzleStreamParticles", "EdgeImpactParticles", "ClashParticles"),
-"node_count": 9,
-"node_ids": PackedInt32Array(1493283232, 602900329, 799656881, 286636876, 2016560380, 841400261, 136986130, 1092565461, 561143222),
-"node_paths": [],
-"nodes": PackedInt32Array(-1, -1, 6, 0, -1, 5, 1, 0, 2, 1, 3, 2, 4, 2, 5, 3, 0, 0, 0, 16, 7, -1, 8, 8, 4, 9, 5, 10, 6, 11, 7, 12, 8, 13, 9, 14, 9, 15, 9, 0, 0, 0, 16, 17, -1, 8, 8, 4, 9, 5, 10, 10, 11, 11, 12, 8, 13, 9, 14, 9, 15, 9, 0, 0, 0, 16, 16, -1, 8, 8, 4, 9, 5, 10, 12, 11, 13, 12, 8, 13, 9, 14, 9, 15, 9, 0, 0, 0, 18, 18, -1, 2, 19, 14, 20, 15, 0, 0, 0, 30, 21, -1, 9, 8, 16, 22, 2, 23, 17, 24, 18, 25, 19, 26, 15, 27, 20, 28, 21, 29, 22, 0, 0, 0, 30, 31, -1, 7, 8, 4, 22, 2, 23, 23, 24, 24, 25, 25, 28, 26, 29, 27, 0, 0, 0, 30, 32, -1, 8, 8, 28, 22, 2, 23, 29, 24, 18, 25, 30, 27, 31, 28, 32, 29, 33, 0, 0, 0, 30, 33, -1, 9, 8, 34, 22, 2, 23, 35, 24, 18, 25, 36, 26, 15, 27, 37, 28, 38, 29, 39, 0),
-"variants": [4, 16, false, ExtResource("6_mhlec"), SubResource("CanvasItemMaterial_7rn8v"), PackedVector2Array(0, 0, 1, 0), 36.0, Color(0.2, 0.95, 1, 0.12), 1, 2, 18.0, Color(0.2, 0.95, 1, 0.32), 8.0, Color(0.2, 0.95, 1, 0.92), SubResource("RectangleShape2D_laser"), true, SubResource("CanvasItemMaterial_22wnl"), 34, ExtResource("5_nrj7e"), 0.5, 0.94, 0.58, SubResource("ParticleProcessMaterial_xj7us"), 18, SubResource("CompressedTexture2D_xj7us"), 0.22, 0.38, SubResource("ParticleProcessMaterial_muzzle_stream"), SubResource("CanvasItemMaterial_xj7us"), 52, 0.16, 0.62, 0.66, SubResource("ParticleProcessMaterial_22wnl"), SubResource("CanvasItemMaterial_hnbq2"), 30, 0.48, 0.76, 0.88, SubResource("ParticleProcessMaterial_hnbq2")],
-"version": 3
-}
 
 [sub_resource type="Gradient" id="Gradient_boss_light"]
 colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
@@ -180,11 +29,14 @@ load_path = "res://.godot/imported/particle_dot.png-5081c82a2eb5aa3283d8df9ab658
 
 [node name="PolygonBoss" type="Node2D" unique_id=55358302]
 script = ExtResource("1_boss")
-projectile_scene = SubResource("PackedScene_i4jkd")
-laser_scene = SubResource("PackedScene_38ty5")
+max_health = 150
+contact_damage = 2
+phase_2_dash_combo_count = 3
+projectile_scene = ExtResource("2_1yger")
+laser_scene = ExtResource("4_laser")
 attack_cooldown_phase_3 = 1.0
 phase3_minion_scene = ExtResource("7_3eg6o")
-phase3_camera_anchor_offset = Vector2(-210, 96)
+phase3_camera_anchor_offset = Vector2(-210, 48)
 
 [node name="BossPointLight" type="PointLight2D" parent="." unique_id=1831856856]
 color = Color(0.96, 0.16, 0.45, 1)

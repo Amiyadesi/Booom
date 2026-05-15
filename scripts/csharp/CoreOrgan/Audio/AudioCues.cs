@@ -50,6 +50,8 @@ public static class AudioCues
     public const string LabAmbientLoopKey = "lab_ambient";
     public const string SqueezePressureLoopKey = "squeeze_pressure";
     private const float SilenceVolumeDb = -60.0f;
+    private const float EyePlatformTeleportVolumeDb = -12.0f;
+    private const string LoopHostName = "AudioCueLoopHost";
 
     private static readonly Dictionary<AudioCue, string> CuePaths = new()
     {
@@ -86,11 +88,11 @@ public static class AudioCues
 
     private static readonly Dictionary<MusicCue, string> MusicPaths = new()
     {
-        [MusicCue.Menu] = "res://assets/music/menu_bgm.ogg",
-        [MusicCue.Stage] = "res://assets/music/stage_bgm.ogg",
-        [MusicCue.Boss] = "res://assets/music/boss_bgm.ogg",
-        [MusicCue.Chase] = "res://assets/music/chase_bgm.ogg",
-        [MusicCue.FinalBoss] = "res://assets/music/final_boss_bgm.ogg",
+        [MusicCue.Menu] = "res://assets/music/bg-ambient.mp3",
+        [MusicCue.Stage] = "res://assets/music/bg-ambient.mp3",
+        [MusicCue.Boss] = "res://assets/music/poly boss.mp3",
+        [MusicCue.Chase] = "res://assets/music/final boss.mp3",
+        [MusicCue.FinalBoss] = "res://assets/music/final boss.mp3",
     };
 
     private static readonly AudioCue[] MetalFootstepCues =
@@ -140,7 +142,7 @@ public static class AudioCues
         var player = Play(AudioCue.EyePlatformTeleport, overrideBus);
         if (player != null)
         {
-            player.VolumeDb -= 6.0f;
+            player.VolumeDb += EyePlatformTeleportVolumeDb;
         }
         return player;
     }
@@ -194,7 +196,22 @@ public static class AudioCues
             return null;
         }
 
-        var player = NathanHoad.SoundManager.PlaySound(stream, overrideBus);
+        var host = ResolveLoopHost();
+        if (host == null)
+        {
+            return null;
+        }
+
+        var player = new AudioStreamPlayer
+        {
+            Name = $"Loop_{key}",
+            Stream = stream,
+        };
+        if (!string.IsNullOrEmpty(overrideBus))
+        {
+            player.Bus = overrideBus;
+        }
+        host.AddChild(player);
         var playback = new LoopPlayback(player);
         FadeLoopVolume(playback, fadeInSeconds);
 
@@ -208,6 +225,7 @@ public static class AudioCues
                 player.Play();
             }
         };
+        player.Play();
         return player;
     }
 
@@ -252,6 +270,7 @@ public static class AudioCues
                 if (GodotObject.IsInstanceValid(player))
                 {
                     player.Stop();
+                    player.QueueFree();
                 }
                 LoopPlayers.Remove(key);
             };
@@ -259,6 +278,7 @@ public static class AudioCues
         }
 
         player.Stop();
+        player.QueueFree();
         LoopPlayers.Remove(key);
     }
 
@@ -306,6 +326,28 @@ public static class AudioCues
             playback.FadeTween.Kill();
         }
         playback.FadeTween = null;
+    }
+
+    private static Node? ResolveLoopHost()
+    {
+        if (Engine.GetMainLoop() is not SceneTree tree || tree.Root == null)
+        {
+            return null;
+        }
+
+        var existing = tree.Root.GetNodeOrNull<Node>(LoopHostName);
+        if (existing != null && GodotObject.IsInstanceValid(existing))
+        {
+            return existing;
+        }
+
+        var host = new Node
+        {
+            Name = LoopHostName,
+            ProcessMode = Node.ProcessModeEnum.Always,
+        };
+        tree.Root.AddChild(host);
+        return host;
     }
 
     public static AudioStreamPlayer? PlayBgm(MusicCue cue, string overrideBus = "") => CrossfadeBgm(cue, 0.0f, overrideBus);

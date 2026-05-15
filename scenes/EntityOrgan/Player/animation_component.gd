@@ -13,7 +13,7 @@ class_name AnimationComponent
 ##   通过 AnimationConfig 资源实现逻辑名→实际动画名的解耦
 ##
 ## 优先级（高数字 = 高优先级）：
-##   IDLE=0, MOVE=10, FALL=20, LAND=25, JUMP=30, WALL=35, HIT=40, ATTACK=50, DASH=60, INTRO=80, REVIVE=90, DEATH=100
+##   IDLE=0, MOVE=10, FALL=20, LAND=25, JUMP=30, WALL=35, HIT=40, DASH=60, ATTACK=70, INTRO=80, REVIVE=90, DEATH=100
 ##
 ## 信号：
 ##   animation_started(anim_name, priority) - 播放新动画
@@ -34,8 +34,8 @@ enum Priority {
 	JUMP   = 30,
 	WALL   = 35,
 	HIT    = 40,
-	ATTACK = 50,
 	DASH   = 60,
+	ATTACK = 70,
 	INTRO  = 80,
 	REVIVE = 90,
 	DEATH  = 100,

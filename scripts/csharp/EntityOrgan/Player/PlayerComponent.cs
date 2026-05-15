@@ -38,6 +38,7 @@ public partial class PlayerComponent : CharacterComponent
     [Export] public int window_expand_right = 320;
     [Export] public int window_expand_top = 180;
     [Export] public int window_expand_bottom = 180;
+    [Export(PropertyHint.Range, "0.05,5.0,0.05,suffix:s")] public float window_expand_ramp_seconds = 1.2f;
 
     [ExportGroup("Offscreen Projection")]
     [Export] public bool show_offscreen_projection = true;
@@ -72,6 +73,8 @@ public partial class PlayerComponent : CharacterComponent
     private bool _laserDemoActive = false;
     private int _laserDemoVersion = 0;
     private int _windowExpandTemporaryToken;
+    private float _windowExpandProgress = 0.0f;
+    private bool _windowExpandSuppressedByBoss = false;
     private bool _stageIntroLogicLocked = false;
     private bool _introObservationAnimationActive = false;
     private float _footstepTimer = 0.0f;
@@ -1149,9 +1152,18 @@ public partial class PlayerComponent : CharacterComponent
 
     public bool is_window_expand_unlocked() => can_window_expand;
 
+    public void set_window_expand_suppressed_by_boss(bool suppressed)
+    {
+        _windowExpandSuppressedByBoss = suppressed;
+        if (suppressed)
+        {
+            EndWindowExpand();
+        }
+    }
+
     private void TickWindowExpand(float delta)
     {
-        if (!can_window_expand || is_dead || _inputLockedByDialogue || !IsWindowExpandInputPressed())
+        if (_windowExpandSuppressedByBoss || !can_window_expand || is_dead || _inputLockedByDialogue || !IsWindowExpandInputPressed())
         {
             EndWindowExpand();
             return;
@@ -1170,7 +1182,11 @@ public partial class PlayerComponent : CharacterComponent
             return;
         }
 
-        BeginWindowExpandIfNeeded(manager);
+        _windowExpandProgress = Mathf.Clamp(
+            _windowExpandProgress + delta / Mathf.Max(window_expand_ramp_seconds, 0.05f),
+            0.0f,
+            1.0f);
+        ApplyWindowExpand(manager);
     }
 
     private static bool IsWindowExpandInputPressed()
@@ -1178,14 +1194,16 @@ public partial class PlayerComponent : CharacterComponent
         return InputMap.HasAction("window_expand") && Input.IsActionPressed("window_expand");
     }
 
-    private void BeginWindowExpandIfNeeded(WindowBoundsManager manager)
+    private void ApplyWindowExpand(WindowBoundsManager manager)
     {
-        if (_windowExpandTemporaryToken != 0)
+        var edges = WindowExpandEdges(_windowExpandProgress);
+        if (_windowExpandTemporaryToken == 0)
         {
+            _windowExpandTemporaryToken = manager.begin_temporary_edges(edges, (int)GetInstanceId());
             return;
         }
 
-        _windowExpandTemporaryToken = manager.begin_temporary_edges(WindowExpandEdges(), (int)GetInstanceId());
+        manager.begin_temporary_edges(edges, _windowExpandTemporaryToken);
     }
 
     private void EndWindowExpand(WindowBoundsManager? manager = null)
@@ -1197,16 +1215,18 @@ public partial class PlayerComponent : CharacterComponent
 
         (manager ?? ResolveWindowBoundsManager())?.end_temporary_edges(_windowExpandTemporaryToken);
         _windowExpandTemporaryToken = 0;
+        _windowExpandProgress = 0.0f;
     }
 
-    private Dictionary WindowExpandEdges()
+    private Dictionary WindowExpandEdges(float scale = 1.0f)
     {
+        var clampedScale = Mathf.Clamp(scale, 0.0f, 1.0f);
         return new Dictionary
         {
-            ["left"] = window_expand_left,
-            ["top"] = window_expand_top,
-            ["right"] = window_expand_right,
-            ["bottom"] = window_expand_bottom,
+            ["left"] = Mathf.RoundToInt(window_expand_left * clampedScale),
+            ["top"] = Mathf.RoundToInt(window_expand_top * clampedScale),
+            ["right"] = Mathf.RoundToInt(window_expand_right * clampedScale),
+            ["bottom"] = Mathf.RoundToInt(window_expand_bottom * clampedScale),
         };
     }
 

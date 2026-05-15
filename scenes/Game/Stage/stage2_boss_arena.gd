@@ -424,8 +424,6 @@ func _play_boss_defeat_sequence() -> void:
 
 	_place_return_portal(defeat_portal_position)
 	_set_portal_enabled(true)
-	if phase3_return_portal != null and phase3_return_portal.has_method("play_spawn_feedback"):
-		phase3_return_portal.call("play_spawn_feedback")
 	await get_tree().create_timer(maxf(0.1, defeat_sequence_seconds - 4.95)).timeout
 	if _player != null:
 		_set_camera_follow_target(_player)
@@ -467,6 +465,7 @@ func _play_arrival_portal_collapse(return_position: Vector2) -> void:
 	var shape := arrival_portal.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if shape != null:
 		shape.set_deferred("disabled", true)
+	await get_tree().create_timer(0.28).timeout
 	if arrival_portal.has_method("play_collapse_feedback"):
 		arrival_portal.call("play_collapse_feedback")
 	else:
@@ -532,11 +531,14 @@ func _play_boss_collapse_twitch(defeat_portal_position: Vector2) -> void:
 		return
 	boss.global_position = defeat_portal_position
 	var base_scale := boss.scale
+	if boss.has_method("play_authored_collapse_twitch"):
+		boss.call("play_authored_collapse_twitch", 1.85)
 	var twitch := create_tween()
-	twitch.tween_property(boss, "scale", base_scale * Vector2(1.18, 0.72), 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	twitch.tween_property(boss, "scale", base_scale * Vector2(0.76, 1.22), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	twitch.tween_property(boss, "scale", base_scale * Vector2(1.08, 0.82), 0.13).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	twitch.tween_property(boss, "scale", base_scale * Vector2(0.10, 0.02), 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	twitch.tween_property(boss, "scale", base_scale * Vector2(1.08, 0.90), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	twitch.tween_property(boss, "scale", base_scale * Vector2(0.92, 1.07), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	twitch.tween_property(boss, "scale", base_scale * Vector2(1.04, 0.96), 0.20).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	twitch.tween_interval(0.70)
+	twitch.tween_property(boss, "scale", base_scale * Vector2(0.24, 0.08), 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	await twitch.finished
 
 

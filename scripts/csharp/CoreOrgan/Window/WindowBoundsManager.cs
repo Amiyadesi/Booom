@@ -137,6 +137,7 @@ public partial class WindowBoundsManager : Node
     }
 
     public Rect2I get_target_rect() => _targetRect;
+    public Rect2I get_base_rect() => new(_basePosition, _baseSize);
     public bool is_animating() => _animationActive;
 
     public void shift_window(Vector2I offset, double duration = -1.0)
@@ -155,6 +156,65 @@ public partial class WindowBoundsManager : Node
     public void shift_window(Vector2I offset)
     {
         shift_window(offset, -1.0);
+    }
+
+    public void adjust_base_window_by_edges(Dictionary edges, double duration = -1.0)
+    {
+        if (!_baseWindowCaptured)
+        {
+            capture_base_window();
+        }
+
+        _window = _resolve_window();
+        if (_window == null)
+        {
+            return;
+        }
+
+        var anchorRect = new Rect2I(_window.Position, _window.Size);
+        var nextRect = _rect_from_edges(_normalize_edges(edges), anchorRect);
+        _replace_base_window(nextRect, duration);
+    }
+
+    public void adjust_base_window_by_edges(Dictionary edges)
+    {
+        adjust_base_window_by_edges(edges, -1.0);
+    }
+
+    public void move_base_window_to_position(Vector2I position, double duration = -1.0)
+    {
+        if (!_baseWindowCaptured)
+        {
+            capture_base_window();
+        }
+
+        _window = _resolve_window();
+        if (_window == null)
+        {
+            return;
+        }
+
+        _replace_base_window(new Rect2I(position, _window.Size), duration);
+    }
+
+    public void move_base_window_to_position(Vector2I position)
+    {
+        move_base_window_to_position(position, -1.0);
+    }
+
+    public void set_base_window_rect(Rect2I rect, double duration = -1.0)
+    {
+        if (rect.Size == Vector2I.Zero)
+        {
+            return;
+        }
+
+        _replace_base_window(rect, duration);
+    }
+
+    public void set_base_window_rect(Rect2I rect)
+    {
+        set_base_window_rect(rect, -1.0);
     }
 
     public void restore_base_window(double duration = -1.0)
@@ -279,6 +339,23 @@ public partial class WindowBoundsManager : Node
         }
 
         _recompute_target_rect();
+    }
+
+    private void _replace_base_window(Rect2I nextRect, double duration)
+    {
+        _temporaryEdges.Clear();
+        _timedEdges.Clear();
+        SetProcess(false);
+        _basePosition = nextRect.Position;
+        _baseSize = nextRect.Size;
+        _effectAnchorPosition = _basePosition;
+        _effectAnchorSize = _baseSize;
+        _effectAnchorCaptured = false;
+        _targetRect = nextRect;
+        _baseWindowCaptured = true;
+        _resolve_controller()?.capture_base_rect(Variant.CreateFrom(_basePosition), Variant.CreateFrom(_baseSize));
+        EmitSignal(SignalName.target_rect_changed, _targetRect);
+        _apply_target_rect_with_duration(duration);
     }
 
     private void _on_timed_effect_timeout(int effectId)

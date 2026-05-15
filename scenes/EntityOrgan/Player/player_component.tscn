@@ -803,13 +803,11 @@ text = "X 5"
 
 [node name="ProgressBar" type="ColorRect" parent="CanvasLayer" unique_id=1684805166]
 material = SubResource("ShaderMaterial_mvh0m")
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchors_preset = 0
 offset_left = 63.0
 offset_top = 11.0
-offset_right = -497.0
-offset_bottom = 11.0
+offset_right = 783.0
+offset_bottom = 731.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2

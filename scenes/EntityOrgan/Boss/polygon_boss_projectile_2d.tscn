@@ -39,6 +39,8 @@ color = Color(0.55, 0.95, 1, 0.86)
 collision_layer = 20
 collision_mask = 8
 script = ExtResource("1_projectile")
+damage = 2
+max_health = 5
 
 [node name="Body" type="Polygon2D" parent="." unique_id=1223178182]
 material = SubResource("CanvasItemMaterial_add")

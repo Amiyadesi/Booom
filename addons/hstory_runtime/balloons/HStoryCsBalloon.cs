@@ -10,8 +10,8 @@ public partial class HStoryCsBalloon : CanvasLayer
     [Export] public string StartFromTitle { get; set; } = "";
     [Export] public bool AutoStart { get; set; } = false;
     [Export] public bool WillBlockOtherInput { get; set; } = true;
-    [Export] public string NextAction { get; set; } = "ui_accept";
-    [Export] public string SkipAction { get; set; } = "ui_cancel";
+    [Export] public string NextAction { get; set; } = "dialogue_advance";
+    [Export] public string SkipAction { get; set; } = "dialogue_advance";
 
     private Control _frame = null!;
     private Control _balloon = null!;
@@ -36,6 +36,8 @@ public partial class HStoryCsBalloon : CanvasLayer
         _mutationCooldown = new Timer { OneShot = true };
 
         _balloon.GuiInput += OnBalloonGuiInput;
+        _continueButton.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _continueButton.FocusMode = Control.FocusModeEnum.None;
         _continueButton.Pressed += Continue;
         _mutationCooldown.Timeout += OnMutationCooldownTimeout;
         AddChild(_mutationCooldown);
@@ -238,10 +240,7 @@ public partial class HStoryCsBalloon : CanvasLayer
 
         if ((bool)_dialogueLabel.Get("is_typing"))
         {
-            var mouseClicked = @event is InputEventMouseButton mouse
-                && mouse.ButtonIndex == MouseButton.Left
-                && mouse.IsPressed();
-            if (mouseClicked || @event.IsActionPressed(SkipAction))
+            if (@event.IsActionPressed(SkipAction))
             {
                 GetViewport().SetInputAsHandled();
                 _dialogueLabel.Call("skip_typing");
@@ -254,10 +253,7 @@ public partial class HStoryCsBalloon : CanvasLayer
             return;
         }
 
-        var mouseNext = @event is InputEventMouseButton nextMouse
-            && nextMouse.ButtonIndex == MouseButton.Left
-            && nextMouse.IsPressed();
-        if (mouseNext || @event.IsActionPressed(NextAction))
+        if (@event.IsActionPressed(NextAction))
         {
             GetViewport().SetInputAsHandled();
             _ = NextAsync(_currentLine.NextId);

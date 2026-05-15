@@ -1,9 +1,9 @@
-[gd_scene format=4 uid="uid://dssfsyh7wxs6a"]
+[gd_scene format=3 uid="uid://dssfsyh7wxs6a"]
 
 [ext_resource type="Script" uid="uid://c8ysh2tg8il77" path="res://scripts/csharp/StageOrgan/Interactables/LaserUnlockPickup.cs" id="1_script"]
 
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_glow"]
-blend_mode = 1
+[sub_resource type="CircleShape2D" id="CircleShape2D_pickup"]
+radius = 42.0
 
 [sub_resource type="Gradient" id="Gradient_pickup_light"]
 colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
@@ -16,47 +16,41 @@ fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_pickup"]
-radius = 42.0
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_glow"]
+blend_mode = 1
 
-[node name="LaserUnlockPickup" type="Area2D"]
+[node name="LaserUnlockPickup" type="Area2D" unique_id=1664475107]
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_script")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=454314945]
 shape = SubResource("CircleShape2D_pickup")
 
-[node name="VisualRoot" type="Node2D" parent="."]
+[node name="VisualRoot" type="Node2D" parent="." unique_id=239589909]
 
-[node name="UnlockPointLight" type="PointLight2D" parent="VisualRoot"]
+[node name="UnlockPointLight" type="PointLight2D" parent="VisualRoot" unique_id=305978548]
 color = Color(0.42, 0.94, 1, 1)
 energy = 0.72
 texture = SubResource("GradientTexture2D_pickup_light")
 texture_scale = 1.15
 
-[node name="Halo" type="Polygon2D" parent="VisualRoot"]
+[node name="Halo" type="Polygon2D" parent="VisualRoot" unique_id=358757643]
 material = SubResource("CanvasItemMaterial_glow")
 color = Color(0.18, 0.9, 1, 0.22)
 polygon = PackedVector2Array(0, -38, 22, -22, 38, 0, 22, 22, 0, 38, -22, 22, -38, 0, -22, -22)
 
-[node name="Shell" type="Polygon2D" parent="VisualRoot"]
+[node name="Shell" type="Polygon2D" parent="VisualRoot" unique_id=1317502523]
 color = Color(0.12, 0.22, 0.32, 0.9)
 polygon = PackedVector2Array(0, -28, 24, -10, 18, 22, -18, 22, -24, -10)
 
-[node name="Core" type="Polygon2D" parent="VisualRoot"]
+[node name="Core" type="Polygon2D" parent="VisualRoot" unique_id=845479550]
 material = SubResource("CanvasItemMaterial_glow")
 color = Color(0.45, 1, 1, 0.94)
 polygon = PackedVector2Array(0, -16, 13, 0, 0, 16, -13, 0)
 
-[node name="BeamHint" type="Line2D" parent="VisualRoot"]
+[node name="BeamHint" type="Line2D" parent="VisualRoot" unique_id=1587404418]
 material = SubResource("CanvasItemMaterial_glow")
 points = PackedVector2Array(-34, 0, 34, 0)
 width = 3.0
 default_color = Color(0.65, 1, 1, 0.62)
-
-[node name="Prompt" type="Label" parent="."]
-position = Vector2(-13, -76)
-theme_override_colors/font_color = Color(0.78, 1, 1, 0.9)
-text = "E"
-horizontal_alignment = 1

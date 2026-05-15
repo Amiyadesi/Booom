@@ -522,12 +522,37 @@ func _disable_hurtbox_for_death() -> void:
 func _update_death_animation(delta: float) -> void:
 	if not _death_animating:
 		return
-	_death_noise_seed += delta * 42.0
+	_death_noise_seed += delta * (42.0 + _death_jitter_power * 56.0)
 
 func _finish_death_sequence() -> void:
 	_death_animating = false
 	boss_defeated.emit()
 	# The arena owns the final explosion, portal, and camera handoff.
+
+func play_authored_collapse_twitch(total_seconds: float = 1.1) -> void:
+	if not _defeated:
+		return
+	if _death_tween != null and _death_tween.is_valid():
+		_death_tween.kill()
+	_death_animating = true
+	_death_jitter_power = maxf(_death_jitter_power, 1.65)
+	_death_collapse_ratio = maxf(_death_collapse_ratio, 0.78)
+	_death_noise_seed = randf() * TAU
+	_shape_mode = SHAPE_DEATH_COLLAPSE
+	_death_tween = create_tween()
+	_death_tween.tween_property(self, "_death_jitter_power", 2.45, total_seconds * 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_death_tween.parallel().tween_property(self, "_death_collapse_ratio", 0.72, total_seconds * 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_death_tween.tween_property(self, "_death_jitter_power", 1.15, total_seconds * 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_death_tween.parallel().tween_property(self, "_death_collapse_ratio", 0.52, total_seconds * 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_death_tween.tween_property(self, "_death_jitter_power", 2.85, total_seconds * 0.20).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_death_tween.parallel().tween_property(self, "_death_collapse_ratio", 0.30, total_seconds * 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_death_tween.tween_property(self, "_death_jitter_power", 0.95, total_seconds * 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_death_tween.parallel().tween_property(self, "_death_collapse_ratio", 0.14, total_seconds * 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	_death_tween.tween_property(self, "_death_jitter_power", 0.0, total_seconds * 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_death_tween.parallel().tween_property(self, "_death_collapse_ratio", 0.035, total_seconds * 0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_death_tween.tween_callback(func() -> void:
+		_death_animating = false
+	)
 #endregion
 
 #region 阶段移动
@@ -1455,8 +1480,15 @@ func _make_death_polygon(count: int) -> PackedVector2Array:
 	for i in range(base_points.size()):
 		var angle := _death_noise_seed + tick * 55.0 + float(i) * 2.399
 		var random_like := Vector2(cos(angle * 1.71), sin(angle * 2.13)).normalized()
-		var jitter := random_like * death_jitter_radius * _death_jitter_power * (0.45 + 0.55 * absf(sin(angle)))
-		points.append(base_points[i] * _death_collapse_ratio + jitter)
+		var base := base_points[i]
+		var radial := base.normalized()
+		var tangent := Vector2(-radial.y, radial.x)
+		var alternating_pull := (0.5 + 0.5 * sin(tick * 34.0 + float(i) * PI)) * _death_jitter_power
+		var pulse := 1.0 + sin(tick * 24.0 + float(i) * 0.7) * 0.14 * _death_jitter_power
+		var inset_ratio := maxf(0.025, _death_collapse_ratio - alternating_pull * 0.12)
+		var jitter := random_like * death_jitter_radius * _death_jitter_power * (0.35 + 0.65 * absf(sin(angle)))
+		jitter += tangent * death_jitter_radius * 0.26 * _death_jitter_power * sin(angle * 1.31)
+		points.append(base * inset_ratio * pulse + jitter)
 	return points
 
 func _update_hurtbox_shape() -> void:

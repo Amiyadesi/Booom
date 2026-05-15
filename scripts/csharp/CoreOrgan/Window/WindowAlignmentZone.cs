@@ -18,6 +18,7 @@ public partial class WindowAlignmentZone : Control
 
     private Rect2I _screenRect;
     private float _flickerPhase;
+    private float _spawnFlash;
 
     public override void _Ready()
     {
@@ -33,14 +34,20 @@ public partial class WindowAlignmentZone : Control
         }
 
         _flickerPhase += (float)delta * scanline_drift_speed;
+        _spawnFlash = Mathf.Max(0.0f, _spawnFlash - (float)delta / 0.55f);
         QueueRedraw();
     }
 
     public override void _Draw()
     {
         var localRect = new Rect2(Vector2.Zero, Size);
+        var flash = FlashStrength();
         DrawRect(localRect, fill_color, true);
-        DrawRect(localRect, new Color(border_color.R, border_color.G, border_color.B, border_color.A * 0.30f * HologramFlicker()), false, border_width);
+        if (flash > 0.0f)
+        {
+            DrawRect(localRect, new Color(border_color.R, border_color.G, border_color.B, 0.10f * flash), true);
+        }
+        DrawRect(localRect, new Color(border_color.R, border_color.G, border_color.B, (border_color.A * 0.30f + flash * 0.55f) * HologramFlicker()), false, border_width + flash * 2.0f);
         DrawEdgeTicks(localRect);
         DrawSurveillanceCorners(localRect);
         DrawScanlines(localRect);
@@ -80,6 +87,12 @@ public partial class WindowAlignmentZone : Control
 
     public Rect2I get_screen_rect() => _screenRect;
 
+    public void play_spawn_flash()
+    {
+        _spawnFlash = 1.0f;
+        QueueRedraw();
+    }
+
     private void DrawSurveillanceCorners(Rect2 rect)
     {
         var x0 = rect.Position.X;
@@ -87,7 +100,7 @@ public partial class WindowAlignmentZone : Control
         var x1 = rect.End.X;
         var y1 = rect.End.Y;
         var length = Mathf.Min(corner_length, Mathf.Min(rect.Size.X, rect.Size.Y) * 0.36f);
-        var color = new Color(border_color.R, border_color.G, border_color.B, border_color.A * HologramFlicker(0.4f));
+        var color = new Color(border_color.R, border_color.G, border_color.B, (border_color.A + FlashStrength() * 0.38f) * HologramFlicker(0.4f));
         var width = Mathf.Max(corner_thickness, border_width);
 
         DrawLine(new Vector2(x0, y0), new Vector2(x0 + length, y0), color, width);
@@ -103,7 +116,8 @@ public partial class WindowAlignmentZone : Control
     private void DrawScanlines(Rect2 rect)
     {
         var spacing = Mathf.Max(scanline_spacing, 4.0f);
-        var scanColor = new Color(border_color.R, border_color.G, border_color.B, scanline_alpha * HologramFlicker(0.9f));
+        var flash = FlashStrength();
+        var scanColor = new Color(border_color.R, border_color.G, border_color.B, (scanline_alpha + flash * 0.18f) * HologramFlicker(0.9f));
         for (var y = rect.Position.Y + spacing; y < rect.End.Y; y += spacing)
         {
             var localAlpha = scanColor.A * HologramFlicker(y * 0.025f);
@@ -115,7 +129,7 @@ public partial class WindowAlignmentZone : Control
     {
         var spacing = Mathf.Max(edge_tick_spacing, 16.0f);
         var length = Mathf.Min(edge_tick_length, Mathf.Min(rect.Size.X, rect.Size.Y) * 0.08f);
-        var color = new Color(border_color.R, border_color.G, border_color.B, border_color.A * 0.42f * HologramFlicker(1.3f));
+        var color = new Color(border_color.R, border_color.G, border_color.B, (border_color.A * 0.42f + FlashStrength() * 0.28f) * HologramFlicker(1.3f));
 
         for (var x = rect.Position.X + spacing; x < rect.End.X - spacing * 0.5f; x += spacing)
         {
@@ -134,5 +148,10 @@ public partial class WindowAlignmentZone : Control
     {
         var wave = 0.5f + 0.5f * Mathf.Sin(_flickerPhase * Mathf.Tau + offset);
         return Mathf.Clamp(1.0f - scanline_flicker_amount * wave, 0.35f, 1.0f);
+    }
+
+    private float FlashStrength()
+    {
+        return _spawnFlash * _spawnFlash;
     }
 }

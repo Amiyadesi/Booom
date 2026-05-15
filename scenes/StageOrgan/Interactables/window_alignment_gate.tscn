@@ -11,8 +11,8 @@ target_path = NodePath("WindowAlignTarget")
 [node name="WindowAlignTarget" type="Node2D" parent="."]
 position = Vector2(-240, -170)
 script = ExtResource("2_align_target")
-position_tolerance = 28
-size_tolerance = 28
+position_tolerance = 64
+size_tolerance = 64
 alignment_zone_id = &"stage3_window_align"
 window_id = &"game"
 latch_when_aligned = true

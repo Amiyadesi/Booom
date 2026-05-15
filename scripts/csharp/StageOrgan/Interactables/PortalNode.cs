@@ -28,7 +28,6 @@ public partial class PortalNode : Area2D
         ProcessMode = enabled ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
         if (enabled)
         {
-            PlayAnimatedSprite("idle");
             play_spawn_feedback();
         }
     }
@@ -47,7 +46,7 @@ public partial class PortalNode : Area2D
         visualRoot.Visible = true;
         visualRoot.Scale = new Vector2(0.72f, 1.18f);
         visualRoot.Modulate = new Color(1, 1, 1, 0.0f);
-        PlayAnimatedSprite("open");
+        PlayOpenThenIdle();
         _feedbackTween = CreateTween();
         _feedbackTween.SetParallel(true);
         _feedbackTween.TweenProperty(visualRoot, Node2D.PropertyName.Scale.ToString(), Vector2.One, 0.28)
@@ -143,6 +142,30 @@ public partial class PortalNode : Area2D
         {
             sprite.Play("idle");
         }
+    }
+
+    private async void PlayOpenThenIdle()
+    {
+        var sprite = GetNodeOrNull<AnimatedSprite2D>("VisualRoot/AnimatedSprite2D");
+        if (sprite == null)
+        {
+            return;
+        }
+
+        if (sprite.SpriteFrames == null || !sprite.SpriteFrames.HasAnimation("open"))
+        {
+            PlayAnimatedSprite("idle");
+            return;
+        }
+
+        sprite.Play("open");
+        await ToSignal(sprite, AnimatedSprite2D.SignalName.AnimationFinished);
+        if (!GodotObject.IsInstanceValid(sprite) || !_enabled)
+        {
+            return;
+        }
+
+        PlayAnimatedSprite("idle");
     }
 
     private BaseStage? FindOwningStage()

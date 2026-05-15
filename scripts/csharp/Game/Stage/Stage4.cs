@@ -25,7 +25,7 @@ public partial class Stage4 : BaseStage
     private Node? _phantomCamera2D;
     private bool _bossAwake;
     private bool _phase3Detached;
-    private bool _phase2CounterQueued;
+    private bool _playerDeathConnected;
     private bool _bossStartPendingAfterUnlockDialogue;
     private Variant _previousWindowUnresizable;
 
@@ -71,6 +71,7 @@ public partial class Stage4 : BaseStage
     {
         base.enter(spawnDoorId, restoreSavedPosition);
         SetStage4CameraFollowTarget();
+        ConnectPlayerDeathSignal();
 
         AudioCues.CrossfadeBgm(MusicCue.Stage, 1.0f);
         CallDeferred(nameof(request_stage4_arrival_dialogue));
@@ -79,13 +80,14 @@ public partial class Stage4 : BaseStage
     public override void exit()
     {
         restore_phase3_camera_detach();
+        SetBossWindowExpandSuppressed(false);
         base.exit();
     }
 
     public override void _Process(double delta)
     {
         base._Process(delta);
-        TickPhase2WindowCounter();
+        TickPhase2WindowCounter((float)delta);
     }
 
     public void request_stage4_arrival_dialogue()
@@ -101,15 +103,9 @@ public partial class Stage4 : BaseStage
         }
 
         _phase3Detached = true;
-        var game = GetTree().GetFirstNodeInGroup("game");
-        if (game != null && game.HasMethod("force_camera_pause"))
-        {
-            game.Call("force_camera_pause", true);
-        }
-        if (_phantomCamera2D != null)
-        {
-            _phantomCamera2D.Set("follow_mode", 0);
-        }
+        ForceStage4CameraPauseOff();
+        SetStage4CameraFollowTarget();
+        SetBossWindowExpandSuppressed(true);
 
         var window = GetWindow();
         _previousWindowUnresizable = window.Get("unresizable");
@@ -131,11 +127,7 @@ public partial class Stage4 : BaseStage
         }
 
         _phase3Detached = false;
-        var game = GetTree().GetFirstNodeInGroup("game");
-        if (game != null && game.HasMethod("force_camera_pause"))
-        {
-            game.Call("force_camera_pause", false);
-        }
+        ForceStage4CameraPauseOff();
         SetStage4CameraFollowTarget();
         var window = GetWindow();
         if (_previousWindowUnresizable.VariantType != Variant.Type.Nil)
@@ -159,6 +151,7 @@ public partial class Stage4 : BaseStage
         {
             player = enteredPlayer;
         }
+        ConnectPlayerDeathSignal();
 
         UnlockWindowExpandAndQueueBossStart();
     }
@@ -211,6 +204,7 @@ public partial class Stage4 : BaseStage
 
         _bossAwake = true;
         _bossStartPendingAfterUnlockDialogue = false;
+        SetBossWindowExpandSuppressed(false);
         _bossStartTrigger?.SetDeferred(Area2D.PropertyName.Monitoring, false);
         if (_finalBoss != null)
         {
@@ -240,17 +234,23 @@ public partial class Stage4 : BaseStage
     {
         if (phase == Phase2WindowTug)
         {
+            SetBossWindowExpandSuppressed(false);
             RequestStage4DialogueOnce(T04WindowTug);
         }
         else if (phase == Phase3CameraDetach)
         {
-            _phase2CounterQueued = false;
+            SetBossWindowExpandSuppressed(true);
+        }
+        else
+        {
+            SetBossWindowExpandSuppressed(false);
         }
     }
 
     private void OnFinalBossDefeated()
     {
         restore_phase3_camera_detach();
+        SetBossWindowExpandSuppressed(false);
         AudioCues.CrossfadeBgm(MusicCue.Stage, 1.0f);
         if (_victoryBeacon is CanvasItem victoryCanvas)
         {
@@ -350,10 +350,9 @@ public partial class Stage4 : BaseStage
 
     private void PulseStageWindowVignette(double strength, double attackSeconds, double releaseSeconds)
     {
-        var game = GetTree()?.GetFirstNodeInGroup("game");
-        if (game != null && game.HasMethod("PulseWindowVignette"))
+        if (GetTree()?.GetFirstNodeInGroup("game") is Game game)
         {
-            game.Call("PulseWindowVignette", strength, attackSeconds, releaseSeconds);
+            game.PulseWindowVignette(strength, attackSeconds, releaseSeconds);
         }
     }
 
@@ -362,16 +361,34 @@ public partial class Stage4 : BaseStage
         return body == player || body.IsInGroup("player") || body.Name == "PlayerComponent";
     }
 
-    private void TickPhase2WindowCounter()
+    private void ConnectPlayerDeathSignal()
+    {
+        if (player == null || _playerDeathConnected || !player.HasSignal("died"))
+        {
+            return;
+        }
+
+        var callable = Callable.From(OnPlayerDied);
+        if (!player.IsConnected("died", callable))
+        {
+            player.Connect("died", callable);
+        }
+        _playerDeathConnected = true;
+    }
+
+    private void OnPlayerDied()
+    {
+        _finalBoss?.notify_phase3_player_death();
+    }
+
+    private void TickPhase2WindowCounter(float delta)
     {
         if (!_bossAwake || _phase3Detached || _finalBoss == null || player == null)
         {
-            _phase2CounterQueued = false;
             return;
         }
         if (_finalBoss.get_current_phase() != Phase2WindowTug)
         {
-            _phase2CounterQueued = false;
             return;
         }
         if (!InputMap.HasAction("window_expand"))
@@ -379,26 +396,19 @@ public partial class Stage4 : BaseStage
             return;
         }
 
-        if (Input.IsActionJustPressed("window_expand"))
-        {
-            _phase2CounterQueued = true;
-        }
-        if (!_phase2CounterQueued)
+        if (!Input.IsActionPressed("window_expand") || !_finalBoss.is_phase2_pressure_active())
         {
             return;
         }
 
-        _phase2CounterQueued = false;
-        if (!_finalBoss.is_phase2_pressure_active())
-        {
-            return;
-        }
-        if (!player.spend_observation(Phase2WindowCounterObservationCost))
+        if (!player.spend_observation(Phase2WindowCounterObservationCost * Mathf.Max(delta, 0.0f)))
         {
             AudioCues.Play(AudioCue.PlayerHurt);
             return;
         }
-        if (!_finalBoss.counter_phase2_pressure())
+        ForceStage4CameraPauseOff();
+        SetStage4CameraFollowTarget();
+        if (!_finalBoss.force_phase2_window_counter())
         {
             return;
         }
@@ -415,5 +425,51 @@ public partial class Stage4 : BaseStage
 
         _phantomCamera2D.Set("follow_target", player);
         _phantomCamera2D.Set("follow_mode", 2);
+    }
+
+    private void SetBossWindowExpandSuppressed(bool suppressed)
+    {
+        player?.set_window_expand_suppressed_by_boss(suppressed);
+    }
+
+    private void ForceStage4CameraPauseOff()
+    {
+        var game = GetTree()?.GetFirstNodeInGroup("game");
+        if (game != null && game.HasMethod("force_camera_pause"))
+        {
+            game.Call("force_camera_pause", false);
+        }
+        if (game != null && game.HasMethod("set_camera_pause_cooldown_seconds"))
+        {
+            game.Call("set_camera_pause_cooldown_seconds", 0.0);
+        }
+    }
+
+    public void reset_final_boss_for_retry()
+    {
+        restore_phase3_camera_detach();
+        SetBossWindowExpandSuppressed(false);
+        _bossAwake = false;
+        _bossStartPendingAfterUnlockDialogue = false;
+        _bossStartTrigger?.SetDeferred(Area2D.PropertyName.Monitoring, true);
+        _bossStartTrigger?.SetDeferred(Area2D.PropertyName.Monitorable, true);
+
+        if (_finalBoss != null)
+        {
+            _finalBoss.reset_for_retry();
+            _finalBoss.ProcessMode = ProcessModeEnum.Disabled;
+            OnFinalBossHealthChanged(_finalBoss.current_health, _finalBoss.max_health);
+        }
+        if (_bossHealthBar != null)
+        {
+            _bossHealthBar.Visible = false;
+        }
+        if (_victoryBeacon is CanvasItem victoryCanvas)
+        {
+            victoryCanvas.Visible = false;
+        }
+        SetVictoryExitDoorAvailable(false);
+        AudioCues.CrossfadeBgm(MusicCue.Stage, 0.8f);
+        PulseStageWindowVignette(0.62, 0.16, 0.42);
     }
 }
