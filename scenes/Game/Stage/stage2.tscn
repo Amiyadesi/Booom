@@ -717,7 +717,7 @@ points = PackedVector2Array(1990, 625, 2550, 625)
 default_color = Color(0.01, 0.018, 0.03, 0.18)
 
 [node name="CanvasModulate" type="CanvasModulate" parent="." unique_id=516914408]
-color = Color(0.47108227, 0.52057844, 0.6643224, 1)
+color = Color(0.26493192, 0.30447775, 0.41663414, 1)
 
 [node name="Stage2LabDecor" type="Node2D" parent="." unique_id=1811371518]
 z_index = -1
@@ -835,4 +835,5 @@ default_color = Color(0.95, 0.18, 0.12, 0.34)
 [node name="PointLight2D" type="PointLight2D" parent="LightLayer" unique_id=769968167]
 position = Vector2(512, 527)
 scale = Vector2(0.4, 0.6)
+energy = 0.3
 texture = ExtResource("16_kw455")
