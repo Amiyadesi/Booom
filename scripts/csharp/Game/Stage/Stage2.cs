@@ -15,13 +15,12 @@ public partial class Stage2 : BaseStage
     private const string T09BossFall = "stage2_t09_boss_fall";
     private const string D01Death4Encourage = "stage2_d01_death4_encourage";
     private const string D01Death5Encourage = "stage2_d01_death5_encourage";
-    private const string D03BossVictoryPride = "stage2_d03_boss_victory_pride";
     private const string StageDeathCountFlag = "stage2_death_count";
     private const string DeathSnarkCountFlag = "stage2_d02_death_snark_count";
     private const string BossDefeatedFlag = "boss_defeated";
     private const string CrystalBDestroyedFlag = "stage2_polygon_crystal_b_destroyed";
     private const string LaserTunnelCheckpointId = "stage2_after_laser_tunnel";
-    private const string CrystalFirstSafeSpawnPath = "DialogueTriggers/T04_CrystalFirst/SafeSpawn";
+    private const string LaserTunnelSafeSpawnPath = "Mechanism/CheckpointAfterLaserTunnel/SafeSpawn";
     private const string PolygonCrystalBPath = "Mechanism/PolygonCrystalB";
     private const float DeathSnarkChance = 0.4f;
     private const float LaserUnlockHintSeconds = 3.0f;
@@ -138,6 +137,7 @@ public partial class Stage2 : BaseStage
         {
             game.Call("clear_phase3_respawn_provider", _bossArena);
         }
+        AudioCues.CrossfadeBgm(MusicCue.Stage, 0.8f);
         base.exit();
     }
 
@@ -150,6 +150,7 @@ public partial class Stage2 : BaseStage
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
         SetPlayerGameplayLocked(false);
+        AudioCues.CrossfadeBgm(MusicCue.Boss, 0.8f);
         _bossArena?.Call("activate");
     }
 
@@ -265,7 +266,7 @@ public partial class Stage2 : BaseStage
             return;
         }
 
-        var checkpointPosition = ResolveCrystalFirstSafeSpawnPosition(player.GlobalPosition);
+        var checkpointPosition = ResolveLaserTunnelSafeSpawnPosition(player.GlobalPosition);
         GdAccess.SetPlayerSavedPosition(checkpointPosition);
         EnableLaserTunnelCheckpoint();
         GdAccess.LevelModule?.Call(
@@ -275,9 +276,9 @@ public partial class Stage2 : BaseStage
             checkpointPosition);
     }
 
-    private Vector2 ResolveCrystalFirstSafeSpawnPosition(Vector2 fallback)
+    private Vector2 ResolveLaserTunnelSafeSpawnPosition(Vector2 fallback)
     {
-        var safeSpawn = GetNodeOrNull<Node2D>(CrystalFirstSafeSpawnPath);
+        var safeSpawn = GetNodeOrNull<Node2D>(LaserTunnelSafeSpawnPath);
         return safeSpawn?.GlobalPosition ?? fallback;
     }
 
@@ -392,7 +393,6 @@ public partial class Stage2 : BaseStage
             return;
         }
 
-        ConnectSignalIfNeeded(_bossArena, "boss_death_started", Callable.From(OnBossDeathStarted));
         ConnectSignalIfNeeded(_bossArena, "boss_defeated", Callable.From(OnBossDefeated));
         _bossArenaSignalsConnected = true;
     }
@@ -446,16 +446,12 @@ public partial class Stage2 : BaseStage
         }
     }
 
-    private void OnBossDeathStarted()
-    {
-        RequestStage2DialogueOnce(D03BossVictoryPride);
-    }
-
     private void OnBossDefeated()
     {
         SetStageFlag(new StringName(BossDefeatedFlag), true);
         MarkCrystalBDestroyed(quickSave: false);
         GdAccess.SaveSystem(GetTree())?.Call("quick_save");
+        AudioCues.CrossfadeBgm(MusicCue.Stage, 1.0f);
         RequestStage2DialogueOnce(T09BossFall);
     }
 
@@ -522,6 +518,7 @@ public partial class Stage2 : BaseStage
         _bossSequenceStarted = true;
         DisableBossArenaTrigger();
         _bossArena?.Call("apply_defeated_state");
+        AudioCues.CrossfadeBgm(MusicCue.Stage, 0.8f);
     }
 
     private void DisableBossArenaTrigger()
@@ -705,10 +702,25 @@ public partial class Stage2 : BaseStage
             return;
         }
 
-        if (HasDialogueSeen(T04CrystalFirst) && !HasDialogueSeen(T05CrystalMemory))
+        if (HasDialogueSeen(T04CrystalFirst)
+            && !HasDialogueSeen(T05CrystalMemory)
+            && !IsCrystalBDestroyed()
+            && IsLastDeathFromPolygonCrystalB())
         {
             RequestStage2DialogueOnce(T05CrystalMemory);
         }
+    }
+
+    private bool IsLastDeathFromPolygonCrystalB()
+    {
+        if (player == null)
+        {
+            return false;
+        }
+
+        var sourcePath = player.get_last_death_source_path();
+        var sourceName = player.get_last_death_source_name();
+        return sourceName == "PolygonCrystalB" || sourcePath.Contains(PolygonCrystalBPath);
     }
 
     public bool should_suppress_death_dialogue()

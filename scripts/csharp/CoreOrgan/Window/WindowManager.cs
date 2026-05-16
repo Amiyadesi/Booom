@@ -366,7 +366,7 @@ public partial class WindowManager : Node
     {
         GameEvents.EmitWindowCloseRequested(windowId);
         EmitSignal(SignalName.managed_window_close_requested, windowId);
-        if (windowId == GAME_WINDOW_ID && _gameInstance != null && _gameInstance.HasMethod("_on_close_requested"))
+        if (_gameInstance != null && _gameInstance.HasMethod("_on_close_requested"))
         {
             _gameInstance.Call("_on_close_requested");
             return;

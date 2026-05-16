@@ -31,6 +31,7 @@ public partial class Stage3 : BaseStage
     private const string CalculatorFrameTriggerPath = $"{Puzzle4WindowCalculatorPath}/CalculatorGateFrameTrigger";
     private const string CalculatorWindowAlignTargetPath = $"{Puzzle4WindowCalculatorPath}/WindowAlignTarget2";
     private const string Stage3CameraPath = "CameraZone/PhantomCamera2D";
+    private const string CameraPausePointPath = "CameraPausePoint";
     private const int Puzzle3ResizeToken = -30031;
     private static readonly StringName CalculatorAlignmentZoneId = new("stage3_calculator_align");
     private static readonly StringName Puzzle3AlignmentZoneId = new("stage3_window_align");
@@ -49,6 +50,7 @@ public partial class Stage3 : BaseStage
     [Export] public Vector2I final_compression_preview_size = new(1920, 1080);
     [Export(PropertyHint.Range, "0.0,3.0,0.05,suffix:s")] public double final_compression_preview_hold_seconds = 0.6;
     [Export] public Vector2 final_compression_camera_follow_offset = new(260.0f, -120.0f);
+    [Export(PropertyHint.Range, "0.0,3.0,0.05,suffix:s")] public double final_compression_camera_lock_seconds = 0.45;
     [Export] public int final_compression_left = -480;
     [Export] public int final_compression_top = -390;
     [Export] public int final_compression_right = -480;
@@ -70,6 +72,7 @@ public partial class Stage3 : BaseStage
     private int _finalCompressionWindowToken;
     private int _finalCompressionVersion;
     private Vector2 _stage3CameraRestFollowOffset = Vector2.Zero;
+    private Tween? _finalCompressionCameraTween;
     private readonly RandomNumberGenerator _rng = new();
     private bool IsFinalCompressionActive => _finalCompressionWindowToken != 0;
 
@@ -272,9 +275,9 @@ public partial class Stage3 : BaseStage
         _finalCompressionWindowToken = (int)GetInstanceId();
         _compressionRespawnOverrideActive = true;
         BeginFinalCompressionCameraBias();
+        BeginFinalCompressionCameraLock();
         _ = RunFinalCompressionAsync(++_finalCompressionVersion);
 
-        ForceGameCameraPause(true);
         AudioCues.StartLoop(AudioCue.SqueezePressureLoop, FinalCompressionLoopKey, "", 0.12f);
         AudioCues.Play(AudioCue.WindowResize);
         PulseStageWindowVignette(0.54, 0.18, 0.28);
@@ -675,7 +678,7 @@ public partial class Stage3 : BaseStage
         }
 
         _finalCompressionWindowToken = 0;
-        ForceGameCameraPause(false);
+        EndFinalCompressionCameraLock();
         EndFinalCompressionCameraBias();
         AudioCues.StopLoop(FinalCompressionLoopKey, 0.12f);
         SetNodeEnabled($"{FinalCompressionPath}/PressureHazards", false);
@@ -703,8 +706,9 @@ public partial class Stage3 : BaseStage
 
         var steps = Mathf.Max(final_compression_steps, 1);
         var waitSeconds = Math.Max(final_compression_duration_seconds, 0.0) / steps;
-        var previewEdges = FinalCompressionPreviewEdges(manager.get_target_rect());
-        var finalEdges = FinalCompressionSqueezeEdges();
+        var anchorRect = manager.get_target_rect();
+        var previewEdges = FinalCompressionPreviewEdges(anchorRect);
+        var finalEdges = FinalCompressionUpperRightSqueezeEdges(anchorRect);
         manager.begin_temporary_edges(previewEdges, _finalCompressionWindowToken);
         var holdSeconds = Math.Max(final_compression_preview_hold_seconds, 0.0);
         if (holdSeconds > 0.0)
@@ -788,6 +792,50 @@ public partial class Stage3 : BaseStage
         _finalCompressionCameraBiasActive = true;
     }
 
+    private void BeginFinalCompressionCameraLock()
+    {
+        ForceGameCameraPause(true);
+
+        var camera = ResolveGameCamera();
+        var pausePoint = GetNodeOrNull<Node2D>(CameraPausePointPath);
+        if (camera == null || pausePoint == null)
+        {
+            return;
+        }
+
+        _finalCompressionCameraTween?.Kill();
+        _finalCompressionCameraTween = null;
+        var duration = Math.Max(final_compression_camera_lock_seconds, 0.0);
+        if (!IsInsideTree() || duration <= 0.0)
+        {
+            camera.GlobalPosition = pausePoint.GlobalPosition;
+            return;
+        }
+
+        _finalCompressionCameraTween = CreateTween();
+        _finalCompressionCameraTween.TweenProperty(camera, "global_position", pausePoint.GlobalPosition, duration)
+            .SetTrans(Tween.TransitionType.Cubic)
+            .SetEase(Tween.EaseType.Out);
+    }
+
+    private void EndFinalCompressionCameraLock()
+    {
+        _finalCompressionCameraTween?.Kill();
+        _finalCompressionCameraTween = null;
+        ForceGameCameraPause(false);
+    }
+
+    private Camera2D? ResolveGameCamera()
+    {
+        var game = GetTree()?.GetFirstNodeInGroup("game");
+        if (game == null || !game.HasMethod("get_game_camera_node"))
+        {
+            return null;
+        }
+
+        return game.Call("get_game_camera_node").AsGodotObject() as Camera2D;
+    }
+
     private void EndFinalCompressionCameraBias()
     {
         if (!_finalCompressionCameraBiasActive)
@@ -840,13 +888,44 @@ public partial class Stage3 : BaseStage
 
     private Dictionary FinalCompressionSqueezeEdges()
     {
-        return new Dictionary
+        var manager = ResolveWindowBoundsManager();
+        return manager != null ? FinalCompressionUpperRightSqueezeEdges(manager.get_target_rect()) : NewEdges();
+    }
+
+    private Dictionary FinalCompressionUpperRightSqueezeEdges(Rect2I anchorRect)
+    {
+        var finalSize = SizeWithEdges(anchorRect.Size, new Dictionary
         {
             ["left"] = final_compression_left,
             ["top"] = final_compression_top,
             ["right"] = final_compression_right,
             ["bottom"] = final_compression_bottom,
+        });
+        var lost = anchorRect.Size - finalSize;
+        var screenTop = ResolveScreenTop();
+        var targetRect = new Rect2I(
+            new Vector2I(anchorRect.Position.X + lost.X, Math.Max(screenTop, anchorRect.Position.Y - lost.Y)),
+            finalSize);
+        return EdgesForTargetRect(anchorRect, targetRect);
+    }
+
+    private static Dictionary EdgesForTargetRect(Rect2I anchorRect, Rect2I targetRect)
+    {
+        var left = anchorRect.Position.X - targetRect.Position.X;
+        var top = anchorRect.Position.Y - targetRect.Position.Y;
+        return new Dictionary
+        {
+            ["left"] = left,
+            ["top"] = top,
+            ["right"] = targetRect.Size.X - anchorRect.Size.X - left,
+            ["bottom"] = targetRect.Size.Y - anchorRect.Size.Y - top,
         };
+    }
+
+    private static int ResolveScreenTop()
+    {
+        var screenIndex = DisplayServer.WindowGetCurrentScreen();
+        return DisplayServer.ScreenGetPosition(screenIndex).Y;
     }
 
     private static Dictionary InterpolateEdges(Dictionary from, Dictionary to, float ratio)

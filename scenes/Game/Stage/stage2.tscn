@@ -584,7 +584,7 @@ monitoring = false
 script = ExtResource("12_checkpoint")
 checkpoint_id = &"stage2_after_laser_tunnel"
 level_id = 2
-safe_spawn_path = NodePath("../../DialogueTriggers/T04_CrystalFirst/SafeSpawn")
+safe_spawn_path = NodePath("SafeSpawn")
 
 [node name="SafeSpawn" type="Marker2D" parent="Mechanism/CheckpointAfterLaserTunnel" unique_id=1836782265]
 position = Vector2(0, 52)
@@ -718,7 +718,7 @@ points = PackedVector2Array(1990, 625, 2550, 625)
 default_color = Color(0.01, 0.018, 0.03, 0.18)
 
 [node name="CanvasModulate" type="CanvasModulate" parent="." unique_id=516914408]
-color = Color(0.26493192, 0.30447775, 0.41663414, 1)
+color = Color(0.36046872, 0.40752858, 0.5382834, 1)
 
 [node name="Stage2LabDecor" type="Node2D" parent="." unique_id=1811371518]
 z_index = -1

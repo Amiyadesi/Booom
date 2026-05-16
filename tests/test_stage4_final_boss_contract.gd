@@ -130,7 +130,10 @@ func _test_stage4_script_and_dialogue_contract(failures: Array[String]) -> void:
 	_expect(source.contains("phase3_forced_window_size = new(320, 180)") and source.contains("ApplyPhase3BrokenWindowStart"), failures, "Stage4 Phase3 should force the game subwindow to a 320x180 broken view.")
 	_expect(source.contains("phase3_blackout_hold_seconds") and source.contains("phase3_deep_black_transparency"), failures, "Stage4 BreakWindow should expose blackout hold and deep-black visibility tuning.")
 	_expect(source.contains("ForceStage4CameraPauseOn") and source.contains("ForceStage4CameraPauseOff"), failures, "Stage4 Phase3 should freeze the GameCamera, then restore it on retry/exit/defeat.")
-	_expect(source.contains("shader_parameter/impact_point") and source.contains("shader_parameter/blackout_alpha") and source.contains("shader_parameter/deep_black_alpha"), failures, "Stage4 should set BreakWindow impact and black-window shader parameters.")
+	_expect(source.contains("shader_parameter/impact_point") and source.contains("shader_parameter/crack_width") and source.contains("shader_parameter/transparency"), failures, "Stage4 should set BreakWindow impact point, crack width, and transparency shader parameters.")
+	_expect(source.contains("shader_parameter/break_progress") and source.contains("shader_parameter/point_jitter"), failures, "Stage4 should animate BreakWindow break progress and point jitter shader parameters.")
+	_expect(source.contains("shader_parameter/blackout_alpha") and source.contains("shader_parameter/deep_black_alpha"), failures, "Stage4 should set BreakWindow blackout and deep-black shader parameters.")
+	_expect(source.contains("Duplicate(true)"), failures, "Stage4 should duplicate the BreakWindow ShaderMaterial before animating runtime shader parameters.")
 	_expect(not source.contains("Phase3ChaseHintText") and not source.contains("VictoryExitHintText") and not source.contains("_phase3HintLabel.Text"), failures, "Stage4 should not rewrite authored flow into explicit dynamic tooltips; Phase3 teaching belongs to boss behavior/dialogue.")
 	for title in STAGE4_TITLES:
 		_expect(source.contains(title), failures, "Stage4.cs should reference dialogue title: %s" % title)
@@ -156,7 +159,7 @@ func _test_stage4_scene_contract(failures: Array[String]) -> void:
 	_expect(terrain_tilemap != null and terrain_tilemap.collision_enabled, failures, "Stage4 terrain should use a root TileLayer/TileMapLayer with collision enabled.")
 	_expect(bg_layer != null and not bg_layer.collision_enabled, failures, "Stage4 background should use a root TileLayer/BgLayer without collision.")
 	_expect(terrain_tilemap != null and terrain_tilemap.get_used_cells().size() >= 300, failures, "Stage4 TileMap terrain should be a complete authored boss-room shell, not scattered platform pieces.")
-	_expect(bg_layer != null and bg_layer.get_used_cells().size() >= 600, failures, "Stage4 TileMap background should keep dense authored wall coverage.")
+	_expect(bg_layer != null and bg_layer.get_used_cells().size() >= 300, failures, "Stage4 TileMap background should keep authored wall coverage behind the shader backdrop.")
 	if terrain_tilemap != null and bg_layer != null:
 		var terrain_bounds := _tilemap_world_bounds(terrain_tilemap)
 		var bg_bounds := _tilemap_world_bounds(bg_layer)
@@ -240,6 +243,8 @@ func _test_stage4_scene_contract(failures: Array[String]) -> void:
 			_expect(is_equal_approx(float(break_material.get_shader_parameter("blackout_alpha")), 0.0), failures, "BreakWindow blackout_alpha should start at 0.")
 			_expect(is_equal_approx(float(break_material.get_shader_parameter("deep_black_alpha")), 0.0), failures, "BreakWindow deep_black_alpha should start at 0.")
 			_expect(is_equal_approx(float(break_material.get_shader_parameter("crack_width")), 0.0), failures, "BreakWindow crack_width should start at 0.")
+			_expect(is_equal_approx(float(break_material.get_shader_parameter("transparency")), 0.0), failures, "BreakWindow transparency should start at 0.")
+			_expect(is_equal_approx(float(break_material.get_shader_parameter("point_jitter")), 0.0), failures, "BreakWindow point_jitter should start at 0.")
 
 	stage.free()
 

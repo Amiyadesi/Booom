@@ -26,7 +26,7 @@ const STAGE3_ALIGN_TARGET_RECT := Rect2i(Vector2i(96, 160), Vector2i(1280, 720))
 const STAGE3_PUZZLE3_RESIZED_SIZE := Vector2i(1440, 720)
 const STAGE3_CALCULATOR_TARGET_RECT := Rect2i(Vector2i(96, 40), Vector2i(1280, 960))
 const STAGE3_FINAL_PREVIEW_SIZE := Vector2i(1920, 1080)
-const STAGE3_FINAL_COMPRESSED_RECT := Rect2i(Vector2i(576, 430), Vector2i(320, 180))
+const STAGE3_FINAL_COMPRESSED_RECT := Rect2i(Vector2i(1056, 0), Vector2i(320, 180))
 const STAGE3_MAIN_FLOOR_Y := 632.0
 const STAGE3_GATE_TOP_MAX_Y := 360.0
 const STAGE3_BUTTON_MAX_Y := 596.0
@@ -111,7 +111,8 @@ func _test_stage3_script_contract(failures: Array[String]) -> void:
 	_expect(source.contains("final_compression_top = -390") and source.contains("final_compression_bottom = -390"), failures, "Stage3 final compression should squeeze height down to observation-window scale from 1280x960.")
 	_expect(source.contains("Puzzle3ResizeButton") and source.contains("ShowPuzzle3RandomAlignmentFrame"), failures, "Stage3 first gate should be driven by a single resize button plus a door-front random overlay frame.")
 	_expect(source.contains("reset_final_compression_for_retry") and source.contains("reset_button"), failures, "Stage3 should reset one-shot compression buttons after death/retry so the trap can trigger again.")
-	_expect(source.contains("follow_offset") and source.contains("final_compression_camera_follow_offset"), failures, "Stage3 final compression should bias the authored route camera so the player sits in the lower-left chase view.")
+	_expect(source.contains("CameraPausePointPath") and source.contains("BeginFinalCompressionCameraLock") and source.contains("_finalCompressionCameraTween"), failures, "Stage3 final compression should tween the paused GameCamera to the authored CameraPausePoint.")
+	_expect(source.contains("EdgesForTargetRect") and source.contains("FinalCompressionUpperRightSqueezeEdges"), failures, "Stage3 final compression should convert a lower-left-to-upper-right target rect into temporary edges.")
 	_expect(source.contains("register_phase3_respawn_provider") and source.contains("clear_phase3_respawn_provider") and source.contains("get_phase3_respawn_position"), failures, "Stage3 should provide a compression-only respawn override before the start trigger.")
 	_expect(source.contains("commit_current_edges_permanent"), failures, "Stage3 calculator alignment should commit the previewed window increase permanently for Stage3.")
 	_expect(source.contains("show_alignment_zone") and source.contains("hide_alignment_zone"), failures, "Stage3 should create root-window alignment zones through WindowManager.")
@@ -414,6 +415,8 @@ func _test_stage3_camera_contract(stage: Node, failures: Array[String]) -> void:
 		_expect(pcam.get("lookahead_max_value") == Vector2(280, 120), failures, "Stage3 PhantomCamera2D lookahead max should match Stage1/Stage2.")
 		_expect(pcam.get("limit_target") == NodePath("../Area2D/CollisionShape2D"), failures, "Stage3 PhantomCamera2D should clamp to CameraZone/Area2D/CollisionShape2D.")
 
+	_expect(stage.get_node_or_null("CameraPausePoint") is Marker2D, failures, "Stage3 final compression should keep an authored CameraPausePoint marker.")
+
 	var limit_shape := stage.get_node_or_null("CameraZone/Area2D/CollisionShape2D") as CollisionShape2D
 	_expect(limit_shape != null, failures, "Stage3 camera limit should be authored as CameraZone/Area2D/CollisionShape2D.")
 	if limit_shape == null:
@@ -651,7 +654,7 @@ func _test_stage3_mechanism_trigger_runtime(failures: Array[String]) -> void:
 	await create_timer(0.08).timeout
 	await process_frame
 	var squeezed_rect := bounds_manager.get_target_rect()
-	_expect(squeezed_rect == STAGE3_FINAL_COMPRESSED_RECT, failures, "Stage3 final compression should shrink from committed 1280x960 to observation-window scale 320x180. got=%s" % squeezed_rect)
+	_expect(squeezed_rect == STAGE3_FINAL_COMPRESSED_RECT, failures, "Stage3 final compression should shrink from the lower-left toward the upper-right observation-window rect. got=%s" % squeezed_rect)
 	_expect(compression_trigger != null and bool(compression_trigger.call("is_latched")), failures, "Stage3 compression start plate should latch visually while pressure is active.")
 	var respawn_point := stage.get_node_or_null("Mechanism/FinalCompression/CompressionRespawnPoint") as Marker2D
 	var compression_respawn_position: Vector2 = stage.call("get_phase3_respawn_position", player_body)
@@ -668,7 +671,7 @@ func _test_stage3_mechanism_trigger_runtime(failures: Array[String]) -> void:
 	_expect(bounds_manager.get_target_rect().size == STAGE3_FINAL_PREVIEW_SIZE, failures, "Stage3 final compression retry after death/reset should again begin with the 1920x1080 preview.")
 	await create_timer(0.08).timeout
 	await process_frame
-	_expect(bounds_manager.get_target_rect() == STAGE3_FINAL_COMPRESSED_RECT, failures, "Stage3 final compression retry should squeeze back to the same small pressure rect.")
+	_expect(bounds_manager.get_target_rect() == STAGE3_FINAL_COMPRESSED_RECT, failures, "Stage3 final compression retry should squeeze back to the same upper-right pressure rect.")
 	var release_switch := stage.get_node_or_null("Mechanism/FinalCompression/CompressionReleaseSwitch")
 	if release_switch != null:
 		release_switch.call("_on_body_entered", player_body)

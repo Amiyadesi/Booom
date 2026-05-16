@@ -30,7 +30,6 @@ const DEFAULTS := {
 	"ambient_volume" : 0.8,
 	"screen_shake"   : 0.5,
 	"vsync_enabled"  : true,
-	"controls_help_seen": false,
 }
 
 var _values: Dictionary = {}

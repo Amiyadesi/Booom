@@ -11,7 +11,10 @@
 [ext_resource type="Texture2D" uid="uid://dhf1gu5akfv4y" path="res://assets/LaboratoryTileset.png" id="12_tileset"]
 [ext_resource type="PackedScene" uid="uid://c7xb6rkqpeuvt" path="res://scenes/StageOrgan/Interactables/mechanism_button_2d.tscn" id="14_mech_button"]
 [ext_resource type="PackedScene" uid="uid://c3t3iccjtcu0g" path="res://scenes/StageOrgan/Obstacles/visual_spike.tscn" id="15_spike"]
+[ext_resource type="Texture2D" uid="uid://uqysjqhxv8de" path="res://assets/light/ChatGPT Image 2026年5月3日 14_48_22 (2).png" id="16_s0ill"]
 [ext_resource type="Script" uid="uid://bhexx6mj1xv3q" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="17_8ehxx"]
+[ext_resource type="Script" uid="uid://dva6heqe20psx" path="res://scenes/Game/Stage/shrink_light.gd" id="17_c0rqj"]
+[ext_resource type="Texture2D" uid="uid://or7nxy0xdqub" path="res://assets/light/ChatGPT Image 2026年5月3日 14_48_22 (1).png" id="18_8ehxx"]
 [ext_resource type="Script" uid="uid://8umksf8e80fw" path="res://addons/phantom_camera/scripts/resources/tween_resource.gd" id="18_c0rqj"]
 [ext_resource type="PackedScene" uid="uid://yipx7bjjtjan" path="res://scenes/StageOrgan/Interactables/stage3_mechanism_gate.tscn" id="20_stage3_gate"]
 [ext_resource type="PackedScene" uid="uid://c0fpa5hun1eq5" path="res://scenes/StageOrgan/Interactables/window_alignment_gate.tscn" id="21_alignment_gate"]
@@ -381,7 +384,8 @@ collision_enabled = false
 [node name="BgLayer2" type="TileMapLayer" parent="TileLayer" unique_id=885680462]
 z_index = -3
 scale = Vector2(2, 2)
-tile_map_data = PackedByteArray("AAAAAAUAAQAGABEAAAAAAAoAAQAGABEAAAAAAA8AAQAGABEAAAAJAAUAAQAFAA8AAAAJAAoAAQAFAA8AAAAJAA8AAQAFAA8AAAASAAUAAQAHABIAAAASAAoAAQAHABIAAAASAA8AAQAHABIAAAAbAAUAAQAFABIAAAAbAAoAAQAFABIAAAAbAA8AAQAFABIAAABwAAUAAQAGABEAAABwAAoAAQAFAA8AAABwAA8AAQAHABIAAAB4AAUAAQAGABEAAAB4AAoAAQAFAA8AAAB4AA8AAQAHABIAAACAAAUAAQAGABEAAACAAAoAAQAFAA8AAACAAA8AAQAHABIAAACIAAUAAQAGABEAAACIAAoAAQAFAA8AAACIAA8AAQAHABIAAAA=")
+tile_map_data = PackedByteArray("AAALAAcAAQAEAA8AAAAMAAcAAQAFAA8AAAAeAAcAAQAEAA8AAAAfAAcAAQAFAA8AAAAwAAcAAQAEAA8AAAAxAAcAAQAFAA8AAABBAAcAAQAEAA8AAABCAAcAAQAFAA8AAABkAAcAAQAEAA8AAABlAAcAAQAFAA8AAABQAAcAAQAEAA8AAABRAAcAAQAFAA8AAAA=")
+tile_set = SubResource("TileSet_rb7gs")
 collision_enabled = false
 
 [node name="TileMapLayer" type="TileMapLayer" parent="TileLayer" unique_id=820964559]
@@ -445,7 +449,7 @@ width = 3.0
 default_color = Color(0.9, 0.14, 0.1, 0.36)
 
 [node name="CompressionStartTrigger" parent="Mechanism/FinalCompression" unique_id=734355877 instance=ExtResource("14_mech_button")]
-position = Vector2(3101, 577)
+position = Vector2(3379, 577)
 trigger_mode = 0
 latched_on_trigger = true
 
@@ -781,3 +785,37 @@ debug_color = Color(0, 0.6, 0.69803923, 0)
 
 [node name="CameraPausePoint" type="Marker2D" parent="." unique_id=593668587]
 position = Vector2(3975, 343)
+
+[node name="LightLayer" type="Node2D" parent="." unique_id=726512873]
+
+[node name="PointLight2D" type="PointLight2D" parent="LightLayer" unique_id=1647966759]
+position = Vector2(377, 440.00003)
+scale = Vector2(0.32, 0.445)
+color = Color(0.8156863, 0.9098039, 1, 1)
+energy = 0.3
+texture = ExtResource("16_s0ill")
+script = ExtResource("17_c0rqj")
+shrink_time = 3.0
+shrink_small_value = 0.1
+shrink_big_value = 0.3
+
+[node name="PointLight2D2" type="PointLight2D" parent="LightLayer" unique_id=633124747]
+position = Vector2(994, 427.00003)
+scale = Vector2(0.32, 0.445)
+color = Color(0.8156863, 0.9098039, 1, 1)
+energy = 0.1
+texture = ExtResource("16_s0ill")
+
+[node name="PointLight2D3" type="PointLight2D" parent="LightLayer" unique_id=900801095]
+position = Vector2(1622.0001, 366)
+scale = Vector2(0.32, 0.56)
+color = Color(1, 0, 0, 1)
+energy = 0.3
+texture = ExtResource("18_8ehxx")
+
+[node name="PointLight2D4" type="PointLight2D" parent="LightLayer" unique_id=1082347076]
+position = Vector2(2554, 366)
+scale = Vector2(0.32, 0.56)
+color = Color(1, 0, 0, 1)
+energy = 0.3
+texture = ExtResource("18_8ehxx")

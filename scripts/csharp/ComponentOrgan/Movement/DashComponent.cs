@@ -23,6 +23,7 @@ public partial class DashComponent : CharacterComponentBase
 
     private float _dashTimer = 0.0f;
     private float _cooldownTimer = 0.0f;
+    private float _dashSuppressTimer = 0.0f;
     private Vector2 _dashDirection = Vector2.Zero;
     private bool _cooldownActive = false;
 
@@ -68,6 +69,8 @@ public partial class DashComponent : CharacterComponentBase
         {
             return;
         }
+
+        _dashSuppressTimer = Mathf.Max(0.0f, _dashSuppressTimer - (float)delta);
 
         if (_cooldownActive)
         {
@@ -149,7 +152,12 @@ public partial class DashComponent : CharacterComponentBase
         return character?.heading ?? Vector2.Right;
     }
 
-    private bool CanDash() => can_dash && current_dash_count > 0 && !is_dashing;
+    private bool CanDash() => can_dash && current_dash_count > 0 && !is_dashing && Mathf.IsZeroApprox(_dashSuppressTimer);
+
+    public void suppress_dash_for_seconds(float seconds)
+    {
+        _dashSuppressTimer = Mathf.Max(_dashSuppressTimer, seconds);
+    }
 
     public void restore_dash(int amount = 1)
     {
@@ -170,6 +178,7 @@ public partial class DashComponent : CharacterComponentBase
             ["dash_duration"] = dash_duration,
             ["cooldown_time"] = cooldown_time,
             ["cooldown_remaining"] = _cooldownActive ? _cooldownTimer : 0.0f,
+            ["dash_suppress_remaining"] = _dashSuppressTimer,
             ["dash_direction"] = _dashDirection,
         };
     }

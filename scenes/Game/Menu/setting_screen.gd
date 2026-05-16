@@ -17,8 +17,6 @@ const AUDIO_HINTS := {
 	"sfx_volume": "调整动作、界面反馈和机关音效音量。",
 	"ambient_volume": "调整环境声和氛围声响。",
 }
-const CONTROLS_HELP_SEEN_KEY := "controls_help_seen"
-const CONTROLS_HELP_VIEW_SECONDS := 5.0
 
 var is_in_menu_flag:bool
 
@@ -54,7 +52,6 @@ var _tab_hover_style:StyleBoxFlat
 var _button_style:StyleBoxFlat
 var _button_hover_style:StyleBoxFlat
 var _button_pressed_style:StyleBoxFlat
-var _controls_view_seconds:float = 0.0
 
 
 func _ready() -> void:
@@ -67,23 +64,6 @@ func _ready() -> void:
 	_sync_menu_only_controls()
 	refresh_from_settings()
 	_set_tab(0)
-
-
-func _process(delta: float) -> void:
-	if Engine.is_editor_hint():
-		return
-	if not visible or _current_tab != 1 or _has_controls_help_seen():
-		_controls_view_seconds = 0.0
-		return
-	_controls_view_seconds += delta
-	if _controls_view_seconds >= CONTROLS_HELP_VIEW_SECONDS and SettingsModule.instance != null:
-		SettingsModule.instance.set_value(CONTROLS_HELP_SEEN_KEY, true)
-		_save_global_settings()
-
-
-func open_controls_tab() -> void:
-	open_modal()
-	_set_tab(1)
 
 
 func refresh_from_settings() -> void:
@@ -135,7 +115,6 @@ func _register_audio_rows() -> void:
 
 func _set_tab(index:int) -> void:
 	_current_tab = clampi(index, 0, 1)
-	_controls_view_seconds = 0.0
 	audio_page.visible = _current_tab == 0
 	controls_page.visible = _current_tab == 1
 	_style_tab(audio_tab, _current_tab == 0)
@@ -208,12 +187,6 @@ func _get_setting_value(key:String) -> float:
 	if SettingsModule.instance == null:
 		return float(AUDIO_DEFAULTS[key])
 	return float(SettingsModule.instance.get_value(key, AUDIO_DEFAULTS[key]))
-
-
-func _has_controls_help_seen() -> bool:
-	if SettingsModule.instance == null:
-		return false
-	return bool(SettingsModule.instance.get_value(CONTROLS_HELP_SEEN_KEY, false))
 
 
 func _update_value_label(label:Label, value:float) -> void:

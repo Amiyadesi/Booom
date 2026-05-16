@@ -15,6 +15,7 @@ public partial class Stage5 : BaseStage
     private CanvasLayer? _endingCanvas;
     private Panel? _endingPanel;
     private Control? _endingCenter;
+    private Button? _returnMenuButton;
     private Marker2D? _chengxiRestPoint;
     private CanvasItem? _endingGlow;
     private bool _endingTriggered;
@@ -27,6 +28,7 @@ public partial class Stage5 : BaseStage
         _endingCanvas = GetNodeOrNull<CanvasLayer>("EndingCanvas");
         _endingPanel = GetNodeOrNull<Panel>("EndingCanvas/Panel");
         _endingCenter = GetNodeOrNull<Control>("EndingCanvas/Panel/Center");
+        _returnMenuButton = GetNodeOrNull<Button>("EndingCanvas/Panel/Center/ReturnMenuButton");
         _chengxiRestPoint = GetNodeOrNull<Marker2D>("Mechanism/ChengxiRestPoint");
         _endingGlow = GetNodeOrNull<CanvasItem>("Mechanism/EndingGlow");
 
@@ -41,6 +43,10 @@ public partial class Stage5 : BaseStage
         if (_endingCenter != null)
         {
             _endingCenter.Visible = false;
+        }
+        if (_returnMenuButton != null)
+        {
+            _returnMenuButton.Pressed += OnReturnMenuButtonPressed;
         }
 
         Connect(SignalName.dialogue_finished, Callable.From<string>(OnDialogueFinished));
@@ -109,13 +115,20 @@ public partial class Stage5 : BaseStage
     private async Task RunBlackoutEndingAsync()
     {
         SetPlayerControlEnabled(false);
+        if (_endingCanvas != null)
+        {
+            _endingCanvas.Visible = true;
+        }
+        if (_endingCenter != null)
+        {
+            _endingCenter.Visible = false;
+        }
         AudioCues.StopAllLoops(0.4f);
         AudioCues.StopBgm(1.0f);
-        AudioCues.Play(AudioCue.WindowResize);
+        AudioCues.Play(AudioCue.WindowAlignSuccess);
         PulseEndingFeedback();
         await FadeEndingGlowAsync();
         await ShowShutdownOverlayAsync();
-        GetTree().Quit();
     }
 
     private async Task FadeEndingGlowAsync()
@@ -163,7 +176,18 @@ public partial class Stage5 : BaseStage
         await ToSignal(GetTree().CreateTimer(0.06), SceneTreeTimer.SignalName.Timeout);
         _endingPanel.SelfModulate = Colors.Black;
         await ShakeGameWindowAsync(0.18, 7);
-        await ToSignal(GetTree().CreateTimer(0.35), SceneTreeTimer.SignalName.Timeout);
+        if (_endingCenter != null)
+        {
+            _endingCenter.Visible = true;
+        }
+    }
+
+    private void OnReturnMenuButtonPressed()
+    {
+        if (GetTree()?.GetFirstNodeInGroup("game") is Game game)
+        {
+            game.return_to_main_menu_from_ending();
+        }
     }
 
     private void MarkEndingCompleted()

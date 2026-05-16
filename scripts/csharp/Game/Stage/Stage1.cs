@@ -69,6 +69,7 @@ public partial class Stage1 : BaseStage
     private bool _stage1EyeStoryActive;
     private bool _stage1EyeStoryArmed;
     private bool _firstPausePlayerFrozen;
+    private bool _firstPausePreviousPaused;
     private bool _firstPausePreviousCanPause;
     private int _stage1EyeTeleportCount;
 
@@ -505,9 +506,9 @@ public partial class Stage1 : BaseStage
         }
 
         _firstPausePlayerFrozen = true;
+        _firstPausePreviousPaused = player.is_paused;
         _firstPausePreviousCanPause = player.can_pause;
-        // Dialogue should only stop player input. Gravity/motion components keep running
-        // so mid-air dialogue cannot leave Chengxi suspended in place.
+        player.freeze();
         player.set_dialogue_control_locked(true);
     }
 
@@ -520,6 +521,7 @@ public partial class Stage1 : BaseStage
 
         _firstPausePlayerFrozen = false;
         player.set_dialogue_control_locked(false);
+        player.set_paused(_firstPausePreviousPaused);
         SetPlayerCanPause(_firstPausePreviousCanPause);
     }
 

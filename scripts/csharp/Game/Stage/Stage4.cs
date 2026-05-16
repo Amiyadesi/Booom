@@ -94,6 +94,7 @@ public partial class Stage4 : BaseStage
         base.enter(spawnDoorId, restoreSavedPosition);
         SetStage4CameraFollowTarget();
         ConnectPlayerDeathSignal();
+        ResetBreakWindowMaterial();
 
         AudioCues.CrossfadeBgm(MusicCue.Stage, 1.0f);
         CallDeferred(nameof(request_stage4_arrival_dialogue));
@@ -102,6 +103,7 @@ public partial class Stage4 : BaseStage
     public override void exit()
     {
         restore_phase3_camera_detach();
+        ResetBreakWindowMaterial();
         SetBossWindowExpandSuppressed(false);
         base.exit();
     }
@@ -163,6 +165,7 @@ public partial class Stage4 : BaseStage
         {
             _phase3HintLabel.Visible = false;
         }
+        ResetBreakWindowMaterial();
     }
 
     private void OnBossStartTriggerEntered(Node2D body)

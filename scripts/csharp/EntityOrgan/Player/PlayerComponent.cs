@@ -15,6 +15,7 @@ public partial class PlayerComponent : CharacterComponent
     private const string LaserUnlockedCustomKey = "laser_unlocked";
     private const string WindowExpandUnlockedCustomKey = "window_expand_unlocked";
     private const string MeleeWeaponItemId = "rusty_knife";
+    private const float DialogueEndDashSuppressSeconds = 0.2f;
     private static readonly Vector2I DefaultObservationWindowSize = new(1280, 720);
 
     [ExportGroup("Observation")]
@@ -79,6 +80,8 @@ public partial class PlayerComponent : CharacterComponent
     private bool _windowExpandSuppressedByBoss = false;
     private bool _stageIntroLogicLocked = false;
     private bool _introObservationAnimationActive = false;
+    private string _lastDeathSourcePath = "";
+    private string _lastDeathSourceName = "";
     private float _footstepTimer = 0.0f;
     private float _hitBlinkAlpha = 1.0f;
     private float _observationSpriteAlpha = 1.0f;
@@ -236,7 +239,12 @@ public partial class PlayerComponent : CharacterComponent
     }
 
     private void OnDialogueStarted(Variant resource) => SetDialogueInputLock(true);
-    private void OnDialogueEnded(Variant resource) => SetDialogueInputLock(false);
+
+    private void OnDialogueEnded(Variant resource)
+    {
+        suppress_dash_for_seconds(DialogueEndDashSuppressSeconds);
+        SetDialogueInputLock(false);
+    }
 
     private void OnGotDialogue(Variant line)
     {
@@ -282,6 +290,11 @@ public partial class PlayerComponent : CharacterComponent
 
     public void set_dialogue_control_locked(bool locked) => SetDialogueInputLock(locked);
 
+    public void suppress_dash_for_seconds(float seconds)
+    {
+        _dashComponent?.suppress_dash_for_seconds(seconds);
+    }
+
     private void SetComponentEnabled<T>(bool isEnabled) where T : CharacterComponentBase
     {
         var component = GetComponent<T>();
@@ -300,6 +313,7 @@ public partial class PlayerComponent : CharacterComponent
 
         if (IsLethalHitbox(hitbox))
         {
+            RecordDeathSource(hitbox);
             _observationValue = 0.0f;
             ApplyObservationFeedback();
             AudioCues.Play(AudioCue.PlayerHurt);
@@ -307,7 +321,7 @@ public partial class PlayerComponent : CharacterComponent
             return true;
         }
 
-        spend_observation(GetHitboxDamage(hitbox) * 0.15f);
+        SpendObservation(GetHitboxDamage(hitbox) * 0.15f, hitbox);
         _hit_invulnerable_timer = hit_invulnerable_seconds;
         AudioCues.Play(AudioCue.PlayerHurt);
         PlayHitFeedback();
@@ -657,7 +671,9 @@ public partial class PlayerComponent : CharacterComponent
         }
     }
 
-    public bool spend_observation(float amount)
+    public bool spend_observation(float amount) => SpendObservation(amount, null);
+
+    private bool SpendObservation(float amount, Area2D? deathSource)
     {
         if (amount <= 0.0f)
         {
@@ -672,6 +688,7 @@ public partial class PlayerComponent : CharacterComponent
         ApplyObservationFeedback();
         if (observation_zero_kills_player && Mathf.IsZeroApprox(_observationValue))
         {
+            RecordDeathSource(deathSource);
             OnDied();
         }
         return _observationValue > 0.0f;
@@ -701,8 +718,26 @@ public partial class PlayerComponent : CharacterComponent
         ApplyObservationFeedback();
         if (observation_zero_kills_player && Mathf.IsZeroApprox(_observationValue))
         {
+            RecordDeathSource(null);
             OnDied();
         }
+    }
+
+    public string get_last_death_source_path() => _lastDeathSourcePath;
+
+    public string get_last_death_source_name() => _lastDeathSourceName;
+
+    private void RecordDeathSource(Area2D? source)
+    {
+        _lastDeathSourcePath = "";
+        _lastDeathSourceName = "";
+        if (source == null)
+        {
+            return;
+        }
+
+        _lastDeathSourceName = source.Name.ToString();
+        _lastDeathSourcePath = source.IsInsideTree() ? source.GetPath().ToString() : "";
     }
 
     private float ResolveObservationRecoveryAreaMultiplier()
