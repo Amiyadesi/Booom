@@ -8,7 +8,7 @@
 [ext_resource type="Texture2D" uid="uid://dhf1gu5akfv4y" path="res://assets/LaboratoryTileset.png" id="5_tileset"]
 [ext_resource type="Script" uid="uid://bhexx6mj1xv3q" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="6_pcam"]
 [ext_resource type="Script" uid="uid://8umksf8e80fw" path="res://addons/phantom_camera/scripts/resources/tween_resource.gd" id="7_tween"]
-[ext_resource type="PackedScene" path="res://scenes/StageOrgan/Interactables/window_expand_unlock_pickup.tscn" id="8_window_pickup"]
+[ext_resource type="PackedScene" uid="uid://deqepp35fjl8c" path="res://scenes/StageOrgan/Interactables/window_expand_unlock_pickup.tscn" id="8_window_pickup"]
 [ext_resource type="Shader" uid="uid://v11c4btk4al8" path="res://reousrces/shader/star.gdshader" id="9_02pjv"]
 
 [sub_resource type="TileMapPattern" id="TileMapPattern_4kt5n"]
@@ -196,7 +196,7 @@ debug_color = Color(0, 0.6, 0.69803923, 0)
 position = Vector2(657, 301.00003)
 scale = Vector2(1.6, 1.6)
 
-[node name="WindowExpandBossCheckpoint" type="Marker2D" parent="Mechanism"]
+[node name="WindowExpandBossCheckpoint" type="Marker2D" parent="Mechanism" unique_id=1907884848]
 position = Vector2(657, 584)
 
 [node name="FinalBossArena" type="Node2D" parent="Mechanism" unique_id=1785680907]

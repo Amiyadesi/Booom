@@ -24,7 +24,7 @@ import "res://addons/dialogue_manager/dialogue_file/global.dialogue" as global
 => END
 
 ~ stage3_t02_
-澄息:
+澄息: 这里
 
 ~ stage3_t06_window_calculator
 澄息: 后面下来了一个什么东西？上面写着...横纵向？

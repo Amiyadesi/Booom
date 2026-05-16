@@ -1,6 +1,6 @@
-[gd_scene load_steps=7 format=3 uid="uid://bknw3p4i6wh2y"]
+[gd_scene format=3 uid="uid://deqepp35fjl8c"]
 
-[ext_resource type="Script" path="res://scripts/csharp/StageOrgan/Interactables/WindowExpandUnlockPickup.cs" id="1_script"]
+[ext_resource type="Script" uid="uid://4vbe1sjj0kqr" path="res://scripts/csharp/StageOrgan/Interactables/WindowExpandUnlockPickup.cs" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://b6em66mtkku8h" path="res://assets/pickups/window_expand_unlock_core.png" id="2_texture"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_pickup"]
@@ -17,38 +17,24 @@ fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
 
-[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_glow"]
-blend_mode = 1
-
-[node name="WindowExpandUnlockPickup" type="Area2D"]
+[node name="WindowExpandUnlockPickup" type="Area2D" unique_id=492755444]
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("1_script")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=927811440]
+visible = false
 shape = SubResource("CircleShape2D_pickup")
 
-[node name="VisualRoot" type="Node2D" parent="."]
+[node name="VisualRoot" type="Node2D" parent="." unique_id=478555105]
 
-[node name="UnlockPointLight" type="PointLight2D" parent="VisualRoot"]
+[node name="UnlockPointLight" type="PointLight2D" parent="VisualRoot" unique_id=1606463493]
 color = Color(0.46, 1, 1, 1)
 energy = 0.85
 texture = SubResource("GradientTexture2D_pickup_light")
 texture_scale = 1.2
 
-[node name="Halo" type="Polygon2D" parent="VisualRoot"]
-z_index = -1
-material = SubResource("CanvasItemMaterial_glow")
-color = Color(0.16, 0.94, 1, 0.22)
-polygon = PackedVector2Array(0, -42, 24, -24, 42, 0, 24, 24, 0, 42, -24, 24, -42, 0, -24, -24)
-
-[node name="CoreSprite" type="Sprite2D" parent="VisualRoot"]
+[node name="CoreSprite" type="Sprite2D" parent="VisualRoot" unique_id=1463171343]
 modulate = Color(0.86, 1, 0.98, 0.96)
 scale = Vector2(0.06, 0.06)
 texture = ExtResource("2_texture")
-
-[node name="StressLine" type="Line2D" parent="VisualRoot"]
-material = SubResource("CanvasItemMaterial_glow")
-points = PackedVector2Array(18, -30, 26, -4, 20, 18)
-width = 3.0
-default_color = Color(1, 0.18, 0.04, 0.72)
