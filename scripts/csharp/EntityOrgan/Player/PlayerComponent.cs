@@ -109,6 +109,9 @@ public partial class PlayerComponent : CharacterComponent
     private ShaderMaterial? _errorVfxMaterial;
     private ShaderMaterial? _observationBallMaterial;
     private ShaderMaterial? _dissolveMaterial;
+    private Node? _cameraSealIndicator;
+    private Node? _laserReadyIndicator;
+    private Node? _dashCooldownIndicator;
 
     public override void _Ready()
     {
@@ -144,6 +147,8 @@ public partial class PlayerComponent : CharacterComponent
         {
             _observationProgressBaseScale = _observationProgressBar.Scale;
         }
+
+        InitStatusStrip();
 
         _inputComponent = GetComponent<InputComponent>();
         _dashComponent = GetComponent<DashComponent>();
@@ -198,6 +203,7 @@ public partial class PlayerComponent : CharacterComponent
         tick_observation((float)delta);
         TickPlayerLaser((float)delta);
         TickWindowExpand((float)delta);
+        TickDashCooldownIndicator();
         QueuePlayerVisualOverlaySync();
     }
 
@@ -1026,17 +1032,64 @@ public partial class PlayerComponent : CharacterComponent
         );
     }
 
+    private void InitStatusStrip()
+    {
+        var canvasLayer = GetNodeOrNull<CanvasLayer>("CanvasLayer");
+        if (canvasLayer == null)
+        {
+            return;
+        }
+
+        var scene = ResourceLoader.Load<PackedScene>("res://scenes/UiOrgan/StatusStrip/status_strip.tscn");
+        if (scene == null)
+        {
+            return;
+        }
+
+        var strip = scene.Instantiate<Control>();
+        strip.Position = new Vector2(4.0f, 54.0f);
+        canvasLayer.AddChild(strip);
+        _cameraSealIndicator = strip.GetNodeOrNull<Node>("%CameraSealIndicator");
+        _laserReadyIndicator = strip.GetNodeOrNull<Node>("%LaserReadyIndicator");
+        _dashCooldownIndicator = strip.GetNodeOrNull<Node>("%DashCooldownIndicator");
+
+        if (can_laser)
+        {
+            _laserReadyIndicator?.Call("set_unlocked", true);
+        }
+    }
+
+    private void TickDashCooldownIndicator()
+    {
+        if (_dashCooldownIndicator == null || _dashComponent == null)
+        {
+            return;
+        }
+
+        var state = _dashComponent.Call("get_component_data").AsGodotDictionary();
+        if (state == null)
+        {
+            return;
+        }
+
+        var remaining = (float)state["cooldown_remaining"];
+        var total = (float)state["cooldown_time"];
+        _dashCooldownIndicator.Call("set_cooldown", remaining, total);
+    }
+
     public void seal_camera_pause(float seconds = -1.0f)
     {
         var duration = seconds < 0.0f ? camera_pause_seal_default_seconds : seconds;
         _cameraPauseSealTimer = Mathf.Max(_cameraPauseSealTimer, duration);
         _cameraPauseSealed = true;
+        _cameraSealIndicator?.Call("set_active", true, _cameraPauseSealTimer);
     }
 
     public void clear_camera_pause_seal()
     {
         _cameraPauseSealTimer = 0.0f;
         _cameraPauseSealed = false;
+        _cameraSealIndicator?.Call("set_active", false, 0.0f);
     }
 
     public bool is_camera_pause_sealed() => _cameraPauseSealed;
@@ -1050,6 +1103,7 @@ public partial class PlayerComponent : CharacterComponent
         }
 
         _cameraPauseSealTimer -= delta;
+        _cameraSealIndicator?.Call("update_timer", _cameraPauseSealTimer);
         if (_cameraPauseSealTimer <= 0.0f)
         {
             clear_camera_pause_seal();
@@ -1128,6 +1182,7 @@ public partial class PlayerComponent : CharacterComponent
     private void SetPlayerLaserActive(bool active, bool playEdgeCues = true)
     {
         _playerLaser?.set_active(active);
+        _laserReadyIndicator?.Call("set_firing", active);
         if (active)
         {
             if (!_laserWasActive && playEdgeCues)
@@ -1162,6 +1217,7 @@ public partial class PlayerComponent : CharacterComponent
     {
         can_laser = unlocked;
         PersistLaserUnlockState(unlocked);
+        _laserReadyIndicator?.Call("set_unlocked", unlocked);
         if (!unlocked)
         {
             SetPlayerLaserActive(false);
@@ -1340,7 +1396,7 @@ public partial class PlayerComponent : CharacterComponent
     private void OnDashStart(Vector2 dashDirection)
     {
         StopFootstepAudio();
-        AudioCues.Play(AudioCue.PlayerDash);
+        AudioCues.PlayPlayerDash();
         AnchorHeadingToDash(dashDirection);
         canying_component?.Call("set_enable", true);
     }

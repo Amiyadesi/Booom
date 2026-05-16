@@ -421,9 +421,9 @@ public partial class FinalBoss : Node2D
         _phase1SeenArmed = false;
         _phase1SeenTimer = 0.0f;
         ApplyPhase1ObservationDamage();
-        if (_phase == Phase1Tracking)
+        if (!_defeated)
         {
-            TeleportToNextPoint();
+            TeleportToHiddenSpawnPoint();
         }
     }
 
@@ -1346,10 +1346,9 @@ public partial class FinalBoss : Node2D
             bestPosition = clamped;
         }
 
-        if (bestDistance < 0.0f)
-        {
-            bestPosition = roamBounds.Position + new Vector2(_rng.Randf() * roamBounds.Size.X, _rng.Randf() * roamBounds.Size.Y);
-        }
+        bestPosition = bestDistance >= 0.0f
+            ? bestPosition
+            : SelectFallbackPhase3EscapePosition(roamBounds, subWindowRect, radius);
 
         GlobalPosition = bestPosition;
         _phase3FleeDirection = (GlobalPosition - center).Normalized();
@@ -1361,6 +1360,43 @@ public partial class FinalBoss : Node2D
         StartPhase3Fleeing();
         AudioCues.Play(AudioCue.Phase3Flash);
         play_window_crush_vfx();
+    }
+
+    private Vector2 SelectFallbackPhase3EscapePosition(Rect2 roamBounds, Rect2 subWindowRect, float radius)
+    {
+        var center = subWindowRect.GetCenter();
+        var inset = Math.Max(radius, 1.0f);
+        var candidates = new[]
+        {
+            roamBounds.Position + new Vector2(inset, inset),
+            new Vector2(roamBounds.End.X - inset, roamBounds.Position.Y + inset),
+            new Vector2(roamBounds.Position.X + inset, roamBounds.End.Y - inset),
+            roamBounds.End - new Vector2(inset, inset),
+            new Vector2(roamBounds.GetCenter().X, roamBounds.Position.Y + inset),
+            new Vector2(roamBounds.GetCenter().X, roamBounds.End.Y - inset),
+            new Vector2(roamBounds.Position.X + inset, roamBounds.GetCenter().Y),
+            new Vector2(roamBounds.End.X - inset, roamBounds.GetCenter().Y),
+        };
+
+        var bestPosition = GlobalPosition;
+        var bestDistance = -1.0f;
+        foreach (var candidate in candidates)
+        {
+            var clamped = new Vector2(
+                Mathf.Clamp(candidate.X, roamBounds.Position.X, roamBounds.End.X),
+                Mathf.Clamp(candidate.Y, roamBounds.Position.Y, roamBounds.End.Y));
+            var containedPenalty = IsCircleFullyInsideRect(clamped, radius, subWindowRect) ? -1_000_000_000.0f : 0.0f;
+            var distance = clamped.DistanceSquaredTo(center) + containedPenalty;
+            if (distance <= bestDistance)
+            {
+                continue;
+            }
+
+            bestDistance = distance;
+            bestPosition = clamped;
+        }
+
+        return bestPosition;
     }
 
     private void CheckPhase3FailureConditions()
@@ -1450,7 +1486,7 @@ public partial class FinalBoss : Node2D
             return;
         }
 
-        _phase3WindowBaseRect = rect;
+        _phase3WindowBaseRect = manager?.clamp_rect_to_screen(rect) ?? rect;
         _phase3WindowBaseRectCaptured = true;
     }
 
@@ -1464,7 +1500,7 @@ public partial class FinalBoss : Node2D
 
         if (_phase3WindowBaseRectCaptured && _phase3WindowBaseRect.Size != Vector2I.Zero)
         {
-            manager.set_base_window_rect(_phase3WindowBaseRect, duration);
+            manager.set_base_window_rect(manager.clamp_rect_to_screen(_phase3WindowBaseRect), duration);
             return;
         }
 
@@ -1517,6 +1553,66 @@ public partial class FinalBoss : Node2D
         _currentPointIndex = (_currentPointIndex + offset) % _spawnPoints.Count;
         play_teleport_vfx();
         MoveToCurrentSpawnPoint();
+    }
+
+    private void TeleportToHiddenSpawnPoint()
+    {
+        if (_spawnPoints.Count == 0)
+        {
+            return;
+        }
+
+        var viewRect = ResolveMainViewportWorldRect();
+        var viewCenter = viewRect.Size == Vector2.Zero ? GlobalPosition : viewRect.GetCenter();
+        var hiddenIndex = -1;
+        var hiddenDistance = -1.0f;
+        var fallbackIndex = -1;
+        var fallbackDistance = -1.0f;
+
+        for (var index = 0; index < _spawnPoints.Count; index++)
+        {
+            if (_spawnPoints.Count > 1 && index == _currentPointIndex)
+            {
+                continue;
+            }
+
+            var spawnPoint = _spawnPoints[index];
+            var distance = spawnPoint.GlobalPosition.DistanceSquaredTo(viewCenter);
+            if (!IsSpawnPointVisibleToMainViewport(spawnPoint, viewRect) && distance > hiddenDistance)
+            {
+                hiddenDistance = distance;
+                hiddenIndex = index;
+            }
+            if (distance > fallbackDistance)
+            {
+                fallbackDistance = distance;
+                fallbackIndex = index;
+            }
+        }
+
+        var nextIndex = hiddenIndex >= 0 ? hiddenIndex : fallbackIndex;
+        if (nextIndex < 0)
+        {
+            return;
+        }
+
+        _currentPointIndex = nextIndex;
+        ResetPhase1VisibilityAfterTeleport();
+        play_teleport_vfx();
+        MoveToCurrentSpawnPoint();
+    }
+
+    private bool IsSpawnPointVisibleToMainViewport(Marker2D spawnPoint, Rect2 viewRect)
+    {
+        return viewRect.Size != Vector2.Zero
+            && viewRect.Grow(Phase3EffectiveBossRadius()).HasPoint(spawnPoint.GlobalPosition);
+    }
+
+    private void ResetPhase1VisibilityAfterTeleport()
+    {
+        _phase1SeenTimer = 0.0f;
+        _phase1SeenArmed = false;
+        _visibleDamageAccumulator = 0.0f;
     }
 
     private void MoveToCurrentSpawnPoint()

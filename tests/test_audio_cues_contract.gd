@@ -9,6 +9,7 @@ const POLYGON_BOSS_SCENE_PATH := "res://scenes/EntityOrgan/Boss/polygon_boss.tsc
 const POLYGON_BOSS_SCRIPT_PATH := "res://scenes/EntityOrgan/Boss/polygon_boss.gd"
 const FRAGILE_OBSTACLE_PATH := "res://scripts/csharp/StageOrgan/Obstacles/FragileObstacle2D.cs"
 const MODULAR_BALLOON_SCENE := "res://addons/dialogue_manager/modify_test/modular_balloon.tscn"
+const SHADER_BUTTON_SCRIPT := "res://scenes/UIorgan/ShaderButton/shader_button.gd"
 
 const REQUIRED_CUES := [
 	"LaserUnlock",
@@ -31,6 +32,8 @@ const REQUIRED_CUES := [
 	"BossDeath1",
 	"BossDeath2",
 	"DialogueTypewriter",
+	"UiButtonPress",
+	"UiButtonHover",
 ]
 
 const REQUIRED_AUDIO_PATHS := [
@@ -63,6 +66,7 @@ func _init() -> void:
 	_test_polygon_boss_audio_hooks_contract(failures)
 	_test_audio_resources_load(failures)
 	_test_no_string_soundmanager_calls(failures)
+	_test_ui_button_volume_contract(failures)
 
 	if failures.is_empty():
 		print("AUDIO_CUES_CONTRACT_OK")
@@ -92,6 +96,8 @@ func _test_audio_cues_source_contract(failures: Array[String]) -> void:
 	_expect(source.contains("fadeInSeconds") and source.contains("fadeOutSeconds"), failures, "AudioCues loop helpers should support fade in/out.")
 	_expect(source.contains("LoopPlayback") and source.contains("CancelLoopFade") and source.contains("Generation"), failures, "AudioCues should keep one loop owner per key and guard fade-out callbacks so rapid stop/start cannot stack audio.")
 	_expect(source.contains("NathanHoad.SoundManager"), failures, "AudioCues should use the existing C# SoundManager backend.")
+	_expect(source.contains("UiButtonPressVolumeDb = -9.0f") and source.contains("UiButtonHoverVolumeDb = -13.0f"), failures, "AudioCues UI button helpers should lower press/hover volume.")
+	_expect(source.contains("player.VolumeDb += UiButtonPressVolumeDb") and source.contains("player.VolumeDb += UiButtonHoverVolumeDb"), failures, "AudioCues should apply UI button attenuation to the returned player.")
 	var game_source := _read_text(GAME_PATH)
 	var player_source := _read_text(PLAYER_COMPONENT_PATH)
 	var laser_source := _read_text(LASER_BEAM_PATH)
@@ -145,6 +151,13 @@ func _test_no_string_soundmanager_calls(failures: Array[String]) -> void:
 	var fragile_source := _read_text(FRAGILE_OBSTACLE_PATH)
 	_expect(not fragile_source.contains("public string destroy_sound"), failures, "FragileObstacle2D should not expose destroy_sound as a string.")
 	_expect(fragile_source.contains("public AudioStream? destroy_sound"), failures, "FragileObstacle2D should pass an AudioStream to SoundManager.PlaySound.")
+
+
+func _test_ui_button_volume_contract(failures: Array[String]) -> void:
+	var source := _read_text(SHADER_BUTTON_SCRIPT)
+	_expect(source.contains("BUTTON_PRESS_VOLUME_DB := -9.0") and source.contains("BUTTON_HOVER_VOLUME_DB := -13.0"), failures, "ShaderButton should keep quieter press/hover volume constants.")
+	_expect(source.contains("SoundManager.play_ui_sound(stream)") and source.contains("player.volume_db += BUTTON_PRESS_VOLUME_DB"), failures, "ShaderButton press sound should attenuate the returned UI player.")
+	_expect(source.contains("player.volume_db += BUTTON_HOVER_VOLUME_DB"), failures, "ShaderButton hover sound should attenuate the returned UI player.")
 
 
 func _read_text(path: String) -> String:

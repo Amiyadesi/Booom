@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/final boss.mp3-efeba85cfa57274f157e31eb048179
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

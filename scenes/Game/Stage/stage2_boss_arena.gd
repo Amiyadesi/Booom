@@ -161,15 +161,8 @@ func _on_boss_health_changed(current_health: int, max_health: int) -> void:
 
 
 func _on_boss_phase_changed(phase: int) -> void:
-	if boss_health_bar == null:
-		return
 	match phase:
-		1:
-			boss_health_bar.modulate = Color(1.0, 1.0, 1.0, 1.0)
-		2:
-			boss_health_bar.modulate = Color(1.0, 0.82, 0.55, 1.0)
-		_:
-			boss_health_bar.modulate = Color(0.82, 0.7, 1.0, 1.0)
+		3:
 			_begin_phase3_chase()
 
 

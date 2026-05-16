@@ -29,9 +29,6 @@ const EXPECTED_PHASES := [
 const STAGE4_TITLES := [
 	"stage4_t01_arrival",
 	"stage4_t02_window_expand_unlock",
-	"stage4_t03_boss_awake",
-	"stage4_t04_window_tug",
-	"stage4_t05_camera_detach",
 	"stage4_t06_boss_defeated",
 ]
 
@@ -96,11 +93,14 @@ func _test_final_boss_contract(failures: Array[String]) -> void:
 	_expect(source.contains("restore_base_window"), failures, "FinalBoss should restore the authored game window after attacks/defeat.")
 	_expect(source.contains("SpawnPhase3BoundaryAttack") and source.contains("TickPhase3BoundaryAttacks") and source.contains("Phase3FinalBossLayer"), failures, "Phase 3 should use main-window boundary attacks against the subwindow rect.")
 	_expect(source.contains("TeleportPhase3BossOutsideSubWindow") and source.contains("GetPhase3SubWindowWorldRect"), failures, "Phase 3 catch loop should damage the boss while contained, then make it escape outside the broken subwindow view.")
+	_expect(source.contains("TeleportToHiddenSpawnPoint") and source.contains("IsSpawnPointVisibleToMainViewport"), failures, "Phase 1 observed damage should teleport FinalBoss to a spawn point outside the current viewport when possible.")
+	_expect(source.contains("SelectFallbackPhase3EscapePosition") and not source.contains("bestPosition = roamBounds.Position + new Vector2(_rng.Randf() * roamBounds.Size.X"), failures, "Phase 3 escape fallback should choose a position outside the subwindow instead of randomly landing back inside it.")
 	_expect(not source.contains("MoveBossToMainWindowLayer") and not source.contains("ReturnBossToStageWindowLayer"), failures, "Phase 3 should keep FinalBoss in the Stage4 subwindow world instead of reparenting it into the main-window overlay.")
 	_expect(not source.contains("MouseDefenseLine") and not source.contains("TickPhase3MouseDefense") and not source.contains("IsPhase3LaserBlockedByMouse"), failures, "Phase 3 should delete the old mouse defense line and laser blocking mechanic.")
 	_expect(not source.contains("DestroyPhase3ProjectileNearMouse") and not source.contains("phase3_mouse_"), failures, "Phase 3 should not keep click-to-delete projectile mouse defense exports or handlers.")
 	var window_source := _read_text(WINDOW_BOUNDS_MANAGER_SOURCE)
 	_expect(window_source.contains("public void end_timed_edges"), failures, "WindowBoundsManager should expose cancellable timed edges so FinalBoss counters do not restore unrelated temporary F effects.")
+	_expect(window_source.contains("ClampRectToScreen") and window_source.contains("public Rect2I clamp_rect_to_screen"), failures, "WindowBoundsManager should expose a shared screen-safe rect clamp for Phase3 forced/restore window rects.")
 
 	var scene_source := _read_text(FINAL_BOSS_SCENE)
 	_expect(scene_source.contains("BossLaserBeam"), failures, "FinalBoss scene should contain a BossLaserBeam child.")
@@ -144,19 +144,23 @@ func _test_stage4_script_and_dialogue_contract(failures: Array[String]) -> void:
 	_expect(source.contains("SetFinalBossPresentationVisible(false)") and source.contains("SetFinalBossPresentationVisible(true)"), failures, "Stage4 should hide FinalBoss before pickup and reveal it when the encounter starts.")
 	_expect(source.contains("WindowExpandBossCheckpoint") and source.contains("RecordWindowExpandBossCheckpoint") and source.contains("record_checkpoint"), failures, "Stage4 should record a post-unlock checkpoint before starting the FinalBoss encounter.")
 	_expect(source.contains("get_phase3_respawn_position") and source.contains("get_save_progress_position") and source.contains("RegisterStage4RespawnProvider"), failures, "Stage4 should respawn/save from the post-unlock checkpoint during the FinalBoss fight.")
+	_expect(source.contains("FinalBossDefeatedFlag = \"final_boss_defeated\"") and source.contains("ApplyFinalBossDefeatedState"), failures, "Stage4 should persist FinalBoss victory and re-enter with the victory exit already available.")
+	_expect(source.contains("SetStageFlag(new StringName(FinalBossDefeatedFlag), true)") and source.contains("complete_level") and source.contains("quick_save"), failures, "Stage4 FinalBoss defeat should set the defeated flag, complete Stage4, and quick-save.")
 	_expect(game_source.contains("get_save_progress_position") and game_source.contains("overridePosition"), failures, "Game.save_progress should let Stage4 prevent boss-fight exits from saving unsafe combat positions.")
-	_expect(source.contains("RequestStage4PlayableDialogueOnce") and source.contains("request_playable_stage_dialogue"), failures, "Stage4 combat barks should use the non-blocking playable dialogue path.")
+	_expect(game_source.contains("MarkActiveGameplayCloseForResume") and not game_source.contains("save_progress();\n        GdAccess.StatsModule?.Set(\"clean_exit\", false);\n        GdAccess.StatsModule?.Set(\"is_in_game_flag\", false);"), failures, "Active gameplay close should keep is_in_game_flag true so next boot resumes instead of loading a menu with polluted slot state.")
+	_expect(game_source.contains("StartNewGameFromMenu") and game_source.contains("new_game") and game_source.contains("set_laser_unlocked(false)") and game_source.contains("set_window_expand_unlocked(false)"), failures, "Menu Start should create a fresh slot state and clear any instantiated player ability flags.")
+	_expect(source.contains("RequestStage4PlayableDialogueOnce") and source.contains("T06BossDefeated"), failures, "Stage4 should only use playable dialogue for the post-victory line now that combat barks are removed.")
 	_expect(game_source.contains("request_playable_stage_dialogue") and game_source.contains("will_block_other_input") and game_source.contains("auto_advance"), failures, "Game should expose a playable dialogue path that auto-advances without swallowing gameplay input.")
 	_expect(source.contains("is_phase2_pressure_active()") and source.contains("counter_phase2_pressure()"), failures, "Stage4 F counter should only spend when FinalBoss has an active Phase2 pressure beat.")
 	_expect(source.contains("VictoryDoor") and source.contains("SetVictoryExitDoorAvailable"), failures, "Stage4 should reveal a normal exit door to Stage5 after FinalBoss defeat.")
 	_expect(source.contains("SetDeferred(Area2D.PropertyName.Monitoring") and source.contains("SetDeferred(Area2D.PropertyName.Monitorable"), failures, "Stage4 VictoryDoor availability should defer Area2D monitoring changes for signal-safe scene transitions.")
 	_expect(source.contains("BreakWindow") and source.contains("PlayPhase3BreakWindowSequence") and source.contains("ResetBreakWindowMaterial"), failures, "Stage4 should drive the authored BreakWindow black-window sequence when FinalBoss enters Phase3.")
 	_expect(source.contains("phase3_forced_window_size = new(320, 180)") and source.contains("ApplyPhase3BrokenWindowStart"), failures, "Stage4 Phase3 should force the game subwindow to a 320x180 broken view.")
-	_expect(source.contains("phase3_blackout_hold_seconds") and source.contains("phase3_deep_black_transparency"), failures, "Stage4 BreakWindow should expose blackout hold and deep-black visibility tuning.")
+	_expect(source.contains("clamp_rect_to_screen") and source.contains("ClampPhase3WindowRect"), failures, "Stage4 Phase3 forced and restored window rects should be clamped through WindowBoundsManager.")
 	_expect(source.contains("ForceStage4CameraPauseOn") and source.contains("ForceStage4CameraPauseOff"), failures, "Stage4 Phase3 should freeze the GameCamera, then restore it on retry/exit/defeat.")
 	_expect(source.contains("shader_parameter/impact_point") and source.contains("shader_parameter/crack_width") and source.contains("shader_parameter/transparency"), failures, "Stage4 should set BreakWindow impact point, crack width, and transparency shader parameters.")
 	_expect(source.contains("shader_parameter/break_progress") and source.contains("shader_parameter/point_jitter"), failures, "Stage4 should animate BreakWindow break progress and point jitter shader parameters.")
-	_expect(source.contains("shader_parameter/blackout_alpha") and source.contains("shader_parameter/deep_black_alpha"), failures, "Stage4 should set BreakWindow blackout and deep-black shader parameters.")
+	_expect(not source.contains("shader_parameter/blackout_alpha") and not source.contains("shader_parameter/deep_black_alpha"), failures, "Stage4 should not require removed BreakWindow shader parameters; the restored shader only owns the original crack/break parameters.")
 	_expect(source.contains("Duplicate(true)"), failures, "Stage4 should duplicate the BreakWindow ShaderMaterial before animating runtime shader parameters.")
 	_expect(not source.contains("Phase3ChaseHintText") and not source.contains("VictoryExitHintText") and not source.contains("_phase3HintLabel.Text"), failures, "Stage4 should not rewrite authored flow into explicit dynamic tooltips; Phase3 teaching belongs to boss behavior/dialogue.")
 	for title in STAGE4_TITLES:
@@ -165,6 +169,9 @@ func _test_stage4_script_and_dialogue_contract(failures: Array[String]) -> void:
 	var dialogue := _read_text(STAGE4_DIALOGUE)
 	for title in STAGE4_TITLES:
 		_expect(dialogue.contains("~ %s" % title), failures, "stage4.dialogue should expose title: %s" % title)
+	for removed_title in ["stage4_t03_boss_awake", "stage4_t04_window_tug", "stage4_t05_camera_detach"]:
+		_expect(not source.contains(removed_title), failures, "Stage4.cs should not request removed combat bark title: %s" % removed_title)
+		_expect(not dialogue.contains("~ %s" % removed_title), failures, "stage4.dialogue should only expose the final approved Stage4 titles, not: %s" % removed_title)
 	_expect(not dialogue.contains("F ") and not dialogue.contains("用 F") and not dialogue.contains("观测本身"), failures, "Stage4 combat dialogue should not read like control/mechanic tutorial text.")
 
 
@@ -269,8 +276,6 @@ func _test_stage4_scene_contract(failures: Array[String]) -> void:
 		_expect(break_material != null, failures, "Stage4 BreakWindow should use the authored break_window ShaderMaterial.")
 		if break_material != null:
 			_expect(is_equal_approx(float(break_material.get_shader_parameter("break_progress")), 0.0), failures, "BreakWindow break_progress should start at 0.")
-			_expect(is_equal_approx(float(break_material.get_shader_parameter("blackout_alpha")), 0.0), failures, "BreakWindow blackout_alpha should start at 0.")
-			_expect(is_equal_approx(float(break_material.get_shader_parameter("deep_black_alpha")), 0.0), failures, "BreakWindow deep_black_alpha should start at 0.")
 			_expect(is_equal_approx(float(break_material.get_shader_parameter("crack_width")), 0.0), failures, "BreakWindow crack_width should start at 0.")
 			_expect(is_equal_approx(float(break_material.get_shader_parameter("transparency")), 0.0), failures, "BreakWindow transparency should start at 0.")
 			_expect(is_equal_approx(float(break_material.get_shader_parameter("point_jitter")), 0.0), failures, "BreakWindow point_jitter should start at 0.")
@@ -374,13 +379,22 @@ func _test_stage4_to_stage5_ending_contract(failures: Array[String]) -> void:
 	_expect(bg_layer != null and bg_layer.get_used_cells().size() >= 300, failures, "Stage5 background TileMap should fill the ending-room laboratory wall.")
 	for removed_path in ["TileLayer/RoomBackdrop", "TileLayer/Floor", "TileLayer/LeftWall", "TileLayer/RightWall", "TileLayer/Ceiling"]:
 		_expect(stage.get_node_or_null(removed_path) == null, failures, "Stage5 should not use greybox terrain node: %s" % removed_path)
-	for suspense_path in [
+	for calm_path in [
+		"Mechanism/Stage5LabDecor/FinalChamberBackPanel/PanelSeamA",
+		"Mechanism/Stage5LabDecor/FinalChamberBackPanel/PanelVerticalBraceA",
+	]:
+		_expect(stage.get_node_or_null(calm_path) != null, failures, "Stage5 should keep quiet authored lab detail: %s" % calm_path)
+	for removed_clump_path in [
+		"Mechanism/Stage5LabDecor/DeadScreenGlass",
 		"Mechanism/Stage5LabDecor/SuspenseFalseDoorFrame",
 		"Mechanism/Stage5LabDecor/LastObservationTrace",
 		"Mechanism/Stage5LabDecor/DistantExitHairline",
 		"Mechanism/Stage5LabDecor/RestPointUnlitExitCable",
+		"Mechanism/Stage5LabDecor/RestPointBase",
+		"Mechanism/Stage5LabDecor/ObservationDust",
+		"Mechanism/Stage5LabDecor/ChengxiRestHalo",
 	]:
-		_expect(stage.get_node_or_null(suspense_path) != null, failures, "Stage5 should keep a visual unresolved thread: %s" % suspense_path)
+		_expect(stage.get_node_or_null(removed_clump_path) == null, failures, "Stage5 should not keep the noisy right-side visual clump: %s" % removed_clump_path)
 	var entry_door := stage.get_node_or_null("Mechanism/EntryDoor")
 	_expect(entry_door != null, failures, "Stage5 should expose an entry door for Stage4 -> Stage5 spawning.")
 	if entry_door != null:

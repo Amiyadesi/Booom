@@ -320,10 +320,11 @@ color = Color(0.5, 0.43, 0.24, 0.9)
 layout_mode = 2
 size_flags_vertical = 10
 
-[node name="ResetAudioButton" type="Button" parent="PanelRoot/OuterMargin/ShellPanel/ShellMargin/MainVBox/Pages/AudioPage/VBoxContainer/Footer" unique_id=1045943778]
+[node name="ResetAudioButton" parent="PanelRoot/OuterMargin/ShellPanel/ShellMargin/MainVBox/Pages/AudioPage/VBoxContainer/Footer" unique_id=1045943778 instance=ExtResource("6_4xm8e")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(148, 40)
 layout_mode = 2
+theme_override_font_sizes/font_size = 22
 text = "恢复音频默认"
 
 [node name="Spacer" type="Control" parent="PanelRoot/OuterMargin/ShellPanel/ShellMargin/MainVBox/Pages/AudioPage/VBoxContainer/Footer" unique_id=1772684819]

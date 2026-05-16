@@ -2,8 +2,8 @@ extends Node
 
 @export var dialogue_label_path: NodePath = NodePath("../Balloon/Margin/VBox/DialogueLabel")
 @export var typing_sound: AudioStream
-@export_range(0.5, 2.0, 0.1) var default_pitch := 1.0
-@export_range(0.0, 0.3, 0.05) var pitch_variance := 0.08
+@export_range(0.5, 2.0, 0.1) var default_pitch := 0.72
+@export_range(0.0, 0.3, 0.05) var pitch_variance := 0.06
 @export_range(1, 8, 1) var sound_interval := 2
 
 var _audio_player: AudioStreamPlayer

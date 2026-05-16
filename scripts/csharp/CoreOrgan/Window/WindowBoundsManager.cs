@@ -139,6 +139,7 @@ public partial class WindowBoundsManager : Node
     public Rect2I get_target_rect() => _targetRect;
     public Rect2I get_base_rect() => new(_basePosition, _baseSize);
     public bool is_animating() => _animationActive;
+    public Rect2I clamp_rect_to_screen(Rect2I rect) => ClampRectToScreen(rect);
 
     public void shift_window(Vector2I offset, double duration = -1.0)
     {
@@ -147,7 +148,7 @@ public partial class WindowBoundsManager : Node
             capture_base_window();
         }
 
-        _targetRect = new Rect2I(_targetRect.Position + offset, _targetRect.Size);
+        _targetRect = ClampRectToScreen(new Rect2I(_targetRect.Position + offset, _targetRect.Size));
         _capture_effect_anchor_from(_targetRect);
         EmitSignal(SignalName.target_rect_changed, _targetRect);
         _apply_target_rect_with_duration(duration);
@@ -324,8 +325,9 @@ public partial class WindowBoundsManager : Node
 
     private void _set_base_window(Vector2I nextPosition, Vector2I nextSize)
     {
-        _basePosition = nextPosition;
-        _baseSize = nextSize;
+        var clampedRect = ClampRectToScreen(new Rect2I(nextPosition, nextSize));
+        _basePosition = clampedRect.Position;
+        _baseSize = clampedRect.Size;
         _effectAnchorPosition = _basePosition;
         _effectAnchorSize = _baseSize;
         _effectAnchorCaptured = false;
@@ -343,6 +345,7 @@ public partial class WindowBoundsManager : Node
 
     private void _replace_base_window(Rect2I nextRect, double duration)
     {
+        nextRect = ClampRectToScreen(nextRect);
         _temporaryEdges.Clear();
         _timedEdges.Clear();
         SetProcess(false);
@@ -473,7 +476,7 @@ public partial class WindowBoundsManager : Node
         if (!_has_any_edge_effects())
         {
             _effectAnchorCaptured = false;
-            _targetRect = new Rect2I(_basePosition, _baseSize);
+            _targetRect = ClampRectToScreen(new Rect2I(_basePosition, _baseSize));
             EmitSignal(SignalName.target_rect_changed, _targetRect);
             _apply_target_rect();
             return;
@@ -586,6 +589,32 @@ public partial class WindowBoundsManager : Node
             }
         }
 
+        return ClampRectToScreen(new Rect2I(nextPosition, nextSize));
+    }
+
+    private Rect2I ClampRectToScreen(Rect2I rect)
+    {
+        if (rect.Size == Vector2I.Zero)
+        {
+            return rect;
+        }
+
+        var screenRect = _resolve_screen_rect(new Rect2I());
+        if (screenRect.Size.X <= 0 || screenRect.Size.Y <= 0)
+        {
+            return rect;
+        }
+
+        var minSize = new Vector2I(
+            Math.Min(Math.Max(min_window_size.X, 1), screenRect.Size.X),
+            Math.Min(Math.Max(min_window_size.Y, 1), screenRect.Size.Y));
+        var nextSize = new Vector2I(
+            Mathf.Clamp(rect.Size.X, minSize.X, screenRect.Size.X),
+            Mathf.Clamp(rect.Size.Y, minSize.Y, screenRect.Size.Y));
+        var maxPosition = screenRect.End - nextSize;
+        var nextPosition = new Vector2I(
+            Mathf.Clamp(rect.Position.X, screenRect.Position.X, maxPosition.X),
+            Mathf.Clamp(rect.Position.Y, screenRect.Position.Y, maxPosition.Y));
         return new Rect2I(nextPosition, nextSize);
     }
 

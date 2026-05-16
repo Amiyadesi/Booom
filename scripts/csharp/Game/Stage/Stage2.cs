@@ -418,19 +418,27 @@ public partial class Stage2 : BaseStage
                 continue;
             }
 
-            checkpoint.BodyEntered += OnCheckpointCameraSafetyEntered;
+            checkpoint.BodyEntered += body => OnCheckpointCameraSafetyEntered(checkpoint, body);
             connectedAny = true;
         }
 
         _checkpointCameraSafetyConnected = connectedAny;
     }
 
-    private void OnCheckpointCameraSafetyEntered(Node2D body)
+    private void OnCheckpointCameraSafetyEntered(Area2D checkpoint, Node2D body)
     {
-        if (BodyIsPlayer(body))
+        if (!BodyIsPlayer(body))
         {
-            ForceCameraPauseOffForStage2Flow();
+            return;
         }
+
+        var triggerCount = checkpoint.Get("trigger_count").AsInt32();
+        if (triggerCount != 1)
+        {
+            return;
+        }
+
+        ForceCameraPauseOffForStage2Flow();
     }
 
     private void ForceCameraPauseOffForStage2Flow()
@@ -726,6 +734,11 @@ public partial class Stage2 : BaseStage
     public bool should_suppress_death_dialogue()
     {
         return ShouldSuppressDeathDialogue();
+    }
+
+    public bool is_boss_fight_active()
+    {
+        return _bossSequenceStarted && !IsBossDefeated();
     }
 
     private bool ShouldSuppressDeathDialogue()

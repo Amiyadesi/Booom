@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://cmungo3r0nedu" path="res://scenes/EntityOrgan/FinalBoss/final_boss.tscn" id="3_final_boss"]
 [ext_resource type="Resource" uid="uid://c46dc43d62i7n" path="res://addons/dialogue_manager/dialogue_file/stage4.dialogue" id="4_dialogue"]
 [ext_resource type="Shader" uid="uid://dqb45nx7rd0rr" path="res://scenes/Game/Stage/break_window.gdshader" id="4_v8u0j"]
+[ext_resource type="Shader" uid="uid://coa8uqb0evdqd" path="res://reousrces/shader/trippy_2d.gdshader" id="5_d7qoq"]
 [ext_resource type="Texture2D" uid="uid://dhf1gu5akfv4y" path="res://assets/LaboratoryTileset.png" id="5_tileset"]
 [ext_resource type="Script" uid="uid://bhexx6mj1xv3q" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="6_pcam"]
 [ext_resource type="Script" uid="uid://8umksf8e80fw" path="res://addons/phantom_camera/scripts/resources/tween_resource.gd" id="7_tween"]
@@ -59,11 +60,45 @@ corner_radius_bottom_left = 1
 shader = ExtResource("4_v8u0j")
 shader_parameter/break_progress = 0.0
 shader_parameter/impact_point = Vector2(0.5, 0.5)
+shader_parameter/use_glass_mask = false
+shader_parameter/glass_mask_circle = false
+shader_parameter/glass_mask_scale = Vector2(0.35, 0.35)
+shader_parameter/glass_mask_position = Vector2(0.5, 0.5)
+shader_parameter/glass_mask_rotation = 0.0
+shader_parameter/glass_mask_softness = 0.02
+shader_parameter/use_circle_impact = true
+shader_parameter/impact_shape_scale = Vector2(1, 1)
+shader_parameter/impact_rotation = 0.0
+shader_parameter/pieces_x = 12
+shader_parameter/pieces_y = 8
 shader_parameter/point_jitter = 0.0
+shader_parameter/shard_scatter = 0.35
+shader_parameter/gravity = 2.4
+shader_parameter/rotation_amount = 2.0
+shader_parameter/delay_variation = 0.35
 shader_parameter/crack_width = 0.0
+shader_parameter/crack_brightness = 1.5
+shader_parameter/crack_density = 1.0
+shader_parameter/crack_color = Color(1, 1, 1, 1)
+shader_parameter/glass_tint = Color(0.75, 0.9, 1, 0.15)
 shader_parameter/transparency = 0.0
-shader_parameter/blackout_alpha = 0.0
-shader_parameter/deep_black_alpha = 0.0
+shader_parameter/center_hole_size = 0.08
+shader_parameter/hole_irregularity = 0.4
+shader_parameter/refraction = 0.015
+shader_parameter/chromatic = 0.003
+shader_parameter/shake = 0.008
+shader_parameter/pixelated = false
+shader_parameter/pixel_size = 4.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_vxpc3"]
+shader = ExtResource("5_d7qoq")
+shader_parameter/albedo = Color(1, 1, 1, 1)
+shader_parameter/alpha_scissor_threshold = 0.5
+shader_parameter/speed = 0.001
+shader_parameter/frequency_uniform = 30.0
+shader_parameter/is_breath = false
+shader_parameter/breath_speed = 0.368
+shader_parameter/breath_freq = 0.021
 
 [sub_resource type="Resource" id="Resource_stage4_camera_tween"]
 script = ExtResource("7_tween")
@@ -165,6 +200,15 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
+[node name="ColorRect" type="ColorRect" parent="StageUI" unique_id=159261070]
+visible = false
+material = SubResource("ShaderMaterial_vxpc3")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
 [node name="CameraZone" type="Node" parent="." unique_id=1261943251]
 
 [node name="PhantomCamera2D" type="Node2D" parent="CameraZone" unique_id=743973519]
@@ -180,6 +224,7 @@ lookahead = true
 lookahead_time = Vector2(0.18, 0.04)
 lookahead_max = true
 lookahead_max_value = Vector2(280, 120)
+draw_limits = true
 limit_target = NodePath("../Area2D/CollisionShape2D")
 metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
 
@@ -243,7 +288,7 @@ polygon = PackedVector2Array(0, -52, 40, 0, 0, 52, -40, 0)
 
 [node name="VictoryDoor" parent="Mechanism/FinalBossArena" unique_id=333928672 instance=ExtResource("2_door")]
 visible = false
-position = Vector2(1180, 584)
+position = Vector2(1110, 643)
 monitoring = false
 monitorable = false
 door_id = &"stage4_exit"
@@ -267,5 +312,7 @@ material = SubResource("ShaderMaterial_jueum")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_right = 37.0
+offset_bottom = 40.0
 grow_horizontal = 2
 grow_vertical = 2

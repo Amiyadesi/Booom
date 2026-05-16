@@ -100,7 +100,7 @@ offset_bottom = -179.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_font_sizes/font_size = 46
-text = "界限窗口"
+text = "视界窗口"
 
 [node name="Label2" type="Label" parent="ButtonLayer" unique_id=1466311174]
 layout_mode = 1

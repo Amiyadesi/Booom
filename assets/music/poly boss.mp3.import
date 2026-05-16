@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/poly boss.mp3-e679ba36cdbb9c67a359d319369f414
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

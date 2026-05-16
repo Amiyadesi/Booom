@@ -32,6 +32,8 @@ public enum AudioCue
     BossDeath1,
     BossDeath2,
     DialogueTypewriter,
+    UiButtonPress,
+    UiButtonHover,
 }
 
 public enum MusicCue
@@ -51,6 +53,8 @@ public static class AudioCues
     public const string SqueezePressureLoopKey = "squeeze_pressure";
     private const float SilenceVolumeDb = -60.0f;
     private const float EyePlatformTeleportVolumeDb = -12.0f;
+    public const float UiButtonPressVolumeDb = -9.0f;
+    public const float UiButtonHoverVolumeDb = -13.0f;
     private const string LoopHostName = "AudioCueLoopHost";
 
     private static readonly Dictionary<AudioCue, string> CuePaths = new()
@@ -84,6 +88,8 @@ public static class AudioCues
         [AudioCue.BossDeath1] = "uid://0ti2a3psendy",
         [AudioCue.BossDeath2] = "uid://b0e3h7wovmcc",
         [AudioCue.DialogueTypewriter] = "res://assets/sfx/ui/dialogue_typewriter.wav",
+        [AudioCue.UiButtonPress] = "res://assets/sfx/ui/button_press.wav",
+        [AudioCue.UiButtonHover] = "res://assets/sfx/ui/button_hover.wav",
     };
 
     private static readonly Dictionary<MusicCue, string> MusicPaths = new()
@@ -150,11 +156,11 @@ public static class AudioCues
     public static AudioStreamPlayer? PlayFootstepMetal(string overrideBus = "")
     {
         var index = (int)(GD.Randi() % MetalFootstepCues.Length);
-        var pitch = (float)GD.RandRange(0.78, 0.88);
+        var pitch = (float)GD.RandRange(0.62, 0.72);
         var player = PlayWithPitch(MetalFootstepCues[index], pitch, overrideBus);
         if (player != null)
         {
-            player.VolumeDb -= 3.5f;
+            player.VolumeDb -= 5.0f;
         }
         return player;
     }
@@ -169,6 +175,39 @@ public static class AudioCues
     {
         var pitch = (float)GD.RandRange(0.82, 0.92);
         return PlayWithPitch(AudioCue.PlayerLand, pitch, overrideBus);
+    }
+
+    public static AudioStreamPlayer? PlayPlayerDash(string overrideBus = "")
+    {
+        var pitch = (float)GD.RandRange(0.65, 0.75);
+        var player = PlayWithPitch(AudioCue.PlayerDash, pitch, overrideBus);
+        if (player != null)
+        {
+            player.VolumeDb -= 2.0f;
+        }
+        return player;
+    }
+
+    public static AudioStreamPlayer? PlayUiButtonPress(string overrideBus = "")
+    {
+        var pitch = (float)GD.RandRange(0.78, 0.88);
+        var player = PlayWithPitch(AudioCue.UiButtonPress, pitch, overrideBus);
+        if (player != null)
+        {
+            player.VolumeDb += UiButtonPressVolumeDb;
+        }
+        return player;
+    }
+
+    public static AudioStreamPlayer? PlayUiButtonHover(string overrideBus = "")
+    {
+        var pitch = (float)GD.RandRange(0.90, 1.05);
+        var player = PlayWithPitch(AudioCue.UiButtonHover, pitch, overrideBus);
+        if (player != null)
+        {
+            player.VolumeDb += UiButtonHoverVolumeDb;
+        }
+        return player;
     }
 
     public static AudioStreamPlayer? StartLoop(AudioCue cue, string key, string overrideBus = "", float fadeInSeconds = 0.0f)

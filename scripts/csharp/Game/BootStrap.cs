@@ -16,7 +16,7 @@ public partial class BootStrap : Control
     public override void _Ready()
     {
         GdAccess.SaveSystem(GetTree())?.Call("quick_load");
-        on_intro_finished();
+        CallDeferred(nameof(on_intro_finished));
     }
 
     public void on_intro_finished()

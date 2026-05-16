@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://bhvg1a238b2oa"]
 
 [ext_resource type="Script" uid="uid://ds37a7cito3g4" path="res://scripts/csharp/Game/Game.cs" id="1_rdw05"]
-[ext_resource type="Resource" uid="uid://frdhqw34p1hh" path="res://addons/scene_manager/test/change_scene/transition/conical_to_black.tres" id="2_1asa3"]
+[ext_resource type="Resource" uid="uid://bnewr8c3xb0pa" path="res://reousrces/scene_transitions/stage_enter_fade_to_black.tres" id="2_1asa3"]
 [ext_resource type="PackedScene" uid="uid://ckfnqqkwsx7x3" path="res://scenes/EntityOrgan/Player/player_component.tscn" id="2_gwu2e"]
-[ext_resource type="Resource" uid="uid://bvmp0x7rklevr" path="res://addons/scene_manager/test/change_scene/transition/radial_to_black.tres" id="3_yqgss"]
+[ext_resource type="Resource" uid="uid://cv8u1dbsg4nkq" path="res://reousrces/scene_transitions/stage_exit_fade_to_black.tres" id="3_yqgss"]
 [ext_resource type="Script" uid="uid://bd046eokvcnu2" path="res://addons/phantom_camera/scripts/phantom_camera_host/phantom_camera_host.gd" id="5_yqgss"]
 [ext_resource type="PackedScene" uid="uid://cdcqdvlloasul" path="res://addons/dialogue_manager/modify_test/modular_balloon.tscn" id="6_50swi"]
 [ext_resource type="PackedScene" uid="uid://dl7b3wmwdq67u" path="res://scenes/UiOrgan/PauseScreen/pause_screen.tscn" id="7_f8ls4"]

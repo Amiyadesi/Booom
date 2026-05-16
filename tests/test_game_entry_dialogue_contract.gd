@@ -5,12 +5,20 @@ const PROJECT_PATH := "res://project.godot"
 const STATS_MODULE_PATH := "res://addons/enhance_save_system/Modules/stats_module.gd"
 const GLOBAL_DIALOGUE_PATH := "res://addons/dialogue_manager/dialogue_file/global.dialogue"
 const BASE_STAGE_PATH := "res://scripts/csharp/Game/BaseStage.cs"
+const GAME_SCENE_PATH := "res://scenes/Game/Game.tscn"
+const BOOT_STRAP_PATH := "res://scripts/csharp/Game/BootStrap.cs"
+const EXPORT_PRESETS_PATH := "res://export_presets.cfg"
+const STAGE2_SCRIPT_PATH := "res://scripts/csharp/Game/Stage/Stage2.cs"
+const STAGE4_SCRIPT_PATH := "res://scripts/csharp/Game/Stage/Stage4.cs"
 
 
 func _init() -> void:
 	var failures: Array[String] = []
 	_test_game_entry_dialogue_contract(failures)
+	_test_clean_close_dialogue_contract(failures)
 	_test_stage_transition_save_contract(failures)
+	_test_export_safe_transition_contract(failures)
+	_test_bootstrap_export_startup_contract(failures)
 	_test_dialogue_manager_autoload_contract(failures)
 	_test_stats_entry_state_contract(failures)
 	_test_base_stage_door_reference_contract(failures)
@@ -53,6 +61,19 @@ func _test_game_entry_dialogue_contract(failures: Array[String]) -> void:
 	_test_camera_snap_contract(failures)
 
 
+func _test_clean_close_dialogue_contract(failures: Array[String]) -> void:
+	var game_source := _read_text(GAME_PATH)
+	var global_dialogue := _read_text(GLOBAL_DIALOGUE_PATH)
+	_expect(global_dialogue.contains("~ close_win"), failures, "global.dialogue should expose close_win for intentional exits.")
+	_expect(global_dialogue.contains("澄息: 下次见(≧∇≦)ﾉ"), failures, "close_win should keep the approved farewell line.")
+	_expect(game_source.contains("\"close_win\""), failures, "Game should request close_win instead of quitting immediately on normal gameplay close.")
+	_expect(game_source.contains("StartCleanCloseDialogue") and game_source.contains("ShouldCloseImmediatelyForBossFight"), failures, "Game close flow should split normal close dialogue from boss-fight immediate close.")
+	_expect(game_source.contains("quit_pressed") and game_source.contains("_on_pause_quit_pressed"), failures, "Pause quit should use the same close_win flow as the window close button.")
+	_expect(game_source.contains("MarkActiveGameplayCloseForResume") and game_source.find("ShouldCloseImmediatelyForBossFight") < game_source.find("MarkActiveGameplayCloseForResume"), failures, "Immediate dirty close should be reserved for active boss fights.")
+	_expect(_read_text(STAGE2_SCRIPT_PATH).contains("is_boss_fight_active"), failures, "Stage2 should identify active boss combat for immediate close behavior.")
+	_expect(_read_text(STAGE4_SCRIPT_PATH).contains("is_boss_fight_active"), failures, "Stage4 should identify active FinalBoss combat for immediate close behavior.")
+
+
 func _test_stage_transition_save_contract(failures: Array[String]) -> void:
 	var source := _read_text(GAME_PATH)
 	var save_progress := _extract_method_source(source, "public void save_progress()")
@@ -74,6 +95,28 @@ func _test_stage_transition_save_contract(failures: Array[String]) -> void:
 	_expect(enter_index >= 0, failures, "Game.change_stage should enter the new stage through BaseStage.enter().")
 	_expect(save_after_enter_index > enter_index, failures, "Game.change_stage should save only after BaseStage.enter() resolves the target door spawn.")
 	_expect(source.contains("_on_stage_door_travel_requested") and source.contains("_ = change_stage(nextStageId, targetDoorId)"), failures, "Door travel should preserve the target door id when changing stages.")
+
+
+func _test_export_safe_transition_contract(failures: Array[String]) -> void:
+	var game_scene := _read_text(GAME_SCENE_PATH)
+	_expect(not game_scene.contains("addons/scene_manager/test"), failures, "Game.tscn must not reference SceneManager test transitions because the plugin export hook strips test/ resources.")
+	for path in [
+		"res://reousrces/scene_transitions/stage_enter_fade_to_black.tres",
+		"res://reousrces/scene_transitions/stage_exit_fade_to_black.tres",
+	]:
+		_expect(ResourceLoader.exists(path), failures, "Export-safe transition resource should exist: %s" % path)
+		_expect(load(path) != null, failures, "Export-safe transition resource should load: %s" % path)
+
+	var export_presets := _read_text(EXPORT_PRESETS_PATH)
+	_expect(export_presets.contains("addons/enhance_save_system/save_modules.cfg"), failures, "Windows export should include save_modules.cfg so SaveSystem registers modules in exported builds.")
+
+
+func _test_bootstrap_export_startup_contract(failures: Array[String]) -> void:
+	var source := _read_text(BOOT_STRAP_PATH)
+	var quick_load_index := source.find("quick_load")
+	var deferred_index := source.find("CallDeferred(nameof(on_intro_finished))")
+	_expect(deferred_index >= 0, failures, "BootStrap should defer startup scene routing so exported builds do not change scenes while the root is still busy.")
+	_expect(quick_load_index >= 0 and quick_load_index < deferred_index, failures, "BootStrap should still quick_load before deferred routing chooses menu vs resume.")
 
 
 func _test_dialogue_manager_autoload_contract(failures: Array[String]) -> void:

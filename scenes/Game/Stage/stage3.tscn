@@ -461,35 +461,35 @@ latched_on_trigger = true
 [node name="LaserSequence" type="Node2D" parent="Mechanism/FinalCompression" unique_id=1034871563]
 
 [node name="LaserSequencePlatform" parent="Mechanism/FinalCompression/LaserSequence" unique_id=837192771 instance=ExtResource("10_eye_platform")]
-position = Vector2(3280, 592)
+position = Vector2(4207, 534)
 teleport_point_id = &"stage3_laser_seq"
 
 [node name="LaserSequencePoints" type="Node2D" parent="Mechanism/FinalCompression/LaserSequence" unique_id=541252566]
 
 [node name="PointA" parent="Mechanism/FinalCompression/LaserSequence/LaserSequencePoints" unique_id=799003243 instance=ExtResource("11_eye_point")]
-position = Vector2(3441, 490)
+position = Vector2(3782, 534)
 point_id = &"stage3_laser_seq"
 
 [node name="PointB" parent="Mechanism/FinalCompression/LaserSequence/LaserSequencePoints" unique_id=1566691620 instance=ExtResource("11_eye_point")]
-position = Vector2(3437, 318)
+position = Vector2(3437, 379)
 point_id = &"stage3_laser_seq"
 
 [node name="PointC" parent="Mechanism/FinalCompression/LaserSequence/LaserSequencePoints" unique_id=415466033 instance=ExtResource("11_eye_point")]
-position = Vector2(3917, 324)
+position = Vector2(3917, 386)
 point_id = &"stage3_laser_seq"
 
 [node name="PointC2" parent="Mechanism/FinalCompression/LaserSequence/LaserSequencePoints" unique_id=1588076077 instance=ExtResource("11_eye_point")]
-position = Vector2(3920, 476)
+position = Vector2(4203, 541)
 point_id = &"stage3_laser_seq"
 
 [node name="LaserSequencePlatformHigh" parent="Mechanism/FinalCompression/LaserSequence" unique_id=253743576 instance=ExtResource("10_eye_platform")]
-position = Vector2(3680, 249)
+position = Vector2(3921, 389)
 teleport_point_id = &"stage3_laser_seq"
 
 [node name="DialogueTriggers" type="Node2D" parent="Mechanism" unique_id=796216021]
 
 [node name="T03_SqueezeFirst" type="Area2D" parent="Mechanism/DialogueTriggers" unique_id=1035283825]
-position = Vector2(3200, 536)
+position = Vector2(3575, 536)
 collision_layer = 0
 collision_mask = 2
 
@@ -506,7 +506,7 @@ position = Vector2(0, -18)
 shape = SubResource("RectangleShape2D_dialogue_stand")
 
 [node name="T05_WindowAlign" type="Area2D" parent="Mechanism/DialogueTriggers" unique_id=1529526503]
-position = Vector2(1380, 560)
+position = Vector2(1832, 560)
 collision_layer = 0
 collision_mask = 2
 
@@ -536,7 +536,7 @@ save_offset = Vector2(0, -72)
 shape = SubResource("RectangleShape2D_checkpoint")
 
 [node name="CP_WindowAlign" type="Area2D" parent="Mechanism/Checkpoints" unique_id=524932872]
-position = Vector2(1280, 560)
+position = Vector2(1738, 560)
 collision_layer = 0
 collision_mask = 2
 script = ExtResource("9_checkpoint")
@@ -545,6 +545,7 @@ level_id = 3
 save_offset = Vector2(0, -72)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/Checkpoints/CP_WindowAlign" unique_id=413924604]
+position = Vector2(-387, 0)
 shape = SubResource("RectangleShape2D_checkpoint")
 
 [node name="CP_FinalCompression" type="Area2D" parent="Mechanism/Checkpoints" unique_id=664565399]
@@ -773,6 +774,7 @@ lookahead = true
 lookahead_time = Vector2(0.18, 0.04)
 lookahead_max = true
 lookahead_max_value = Vector2(280, 120)
+draw_limits = true
 limit_target = NodePath("../Area2D/CollisionShape2D")
 metadata/_custom_type_script = "uid://bhexx6mj1xv3q"
 

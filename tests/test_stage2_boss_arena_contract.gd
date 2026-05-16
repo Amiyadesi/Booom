@@ -94,6 +94,8 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(stage2_script.contains("LaserUnlockHintSeconds = 3.0f"), failures, "Stage2 laser unlock HUD should stay brief; authored demo/dialogue should carry the mechanic teaching.")
 	_expect(arena_source.contains("BgLayer") and arena_source.contains("BgRect"), failures, "Boss arena should keep the authored battle background layer.")
 	_expect(arena_source.contains("Color(0.95, 0.05, 0.12, 1)") and arena_source.contains("Color(0.45, 0.08, 0.9, 1)"), failures, "Boss arena background shader should use boss red and purple colors.")
+	_expect(arena_source.contains("StyleBoxFlat_health_bg") and arena_source.contains("StyleBoxFlat_health_fill") and arena_source.contains("BossHealthPhase75") and arena_source.contains("BossHealthPhase40"), failures, "Polygon Boss health HUD should use authored dark/red-orange styling with phase tick marks.")
+	_expect(arena_source.contains("Color(0.1, 0.95, 1") and arena_source.contains("Color(1, 0.62, 0.08"), failures, "Polygon Boss health tick marks should use cyan/amber monitor accents instead of the default white bar.")
 	_expect(arena_source.contains("HorizontalChaseStart") and arena_source.contains("PlayerChaseStart") and arena_source.contains("BossChaseStart"), failures, "Boss arena should author explicit Phase3 horizontal chase start markers.")
 	_expect(arena_source.contains("Phase3ChaseCoordinator") and arena_source.contains("Stage2Phase3ChaseCoordinator.cs"), failures, "Boss arena should include the C# Phase3 chase coordinator.")
 	_expect(arena_source.contains("motion_mode = 1") and arena_source.contains("horizontal_platform_speed"), failures, "Boss arena Phase3 spawner should be configured for horizontal chase motion.")
@@ -107,7 +109,8 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(arena_script.contains("phase3_chase_coordinator") and arena_script.contains("begin_chase") and arena_script.contains("finish_chase"), failures, "Boss arena script should delegate Phase3 teleport/camera/portal orchestration to the coordinator.")
 	_expect(arena_script.contains("Bounds/Ceiling") and arena_script.contains("Bounds/LeftWall") and arena_script.contains("Bounds/RightWall"), failures, "Boss arena Phase3 opening should move all authored top/side walls, not only the ceiling.")
 	_expect(arena_script.contains("_play_boss_defeat_sequence") and arena_script.contains("_resolve_boss_death_portal_position") and arena_script.contains("Vector2(defeat_position.x, _player.global_position.y)") and arena_script.contains("_place_return_portal(defeat_portal_position)"), failures, "Boss arena defeat should place the first portal at Boss X / player Y, not at the external ReturnPoint.")
-	_expect(arena_script.contains("_play_boss_collapse_twitch") and arena_script.contains("Vector2(1.18, 0.72)") and arena_script.contains("Vector2(0.10, 0.02)"), failures, "Boss arena defeat should twitch/stretch before the final collapse.")
+	_expect(not arena_script.contains("boss_health_bar.modulate = Color"), failures, "Boss arena script should not recolor the authored health HUD back to default white/yellow/purple at runtime.")
+	_expect(arena_script.contains("_play_boss_collapse_twitch") and arena_script.contains("tween_property(boss, \"scale\"") and arena_script.contains("base_scale * Vector2("), failures, "Boss arena defeat should twitch/stretch before the final collapse.")
 	_expect(arena_script.contains("func set_phase3_external_return_point") and arena_script.contains("_get_phase3_return_point_position") and arena_script.contains("phase3_external_return_point.global_position"), failures, "Boss arena should keep the external Phase3 ReturnPoint only as the portal destination.")
 	_expect(arena_script.contains("_teleport_player_to_return_point") and arena_script.contains("_play_arrival_portal_collapse(return_position)"), failures, "Boss arena return portal should send Chengxi to the external ReturnPoint and collapse the arrival portal there.")
 	_expect(arena_script.contains("PHASE3_CAMERA_LIMIT_AREA") and arena_script.contains("NORMAL_CAMERA_LIMIT_AREA") and arena_script.contains("_set_stage2_camera_limit_area(PHASE3_CAMERA_LIMIT_AREA)") and arena_script.contains("_set_stage2_camera_limit_area(NORMAL_CAMERA_LIMIT_AREA)"), failures, "Boss arena should switch to the Boss Phase3 camera area during chase and restore the normal Stage2 area after return.")
@@ -121,7 +124,7 @@ func _test_static_contract(failures: Array[String]) -> void:
 	_expect(not coordinator_source.contains("GetNodesInGroup") and not coordinator_source.contains("phase3_player_chase_start_group") and not coordinator_source.contains("phase3_return_point_group"), failures, "Phase3 coordinator should resolve authored route markers by NodePath instead of phase3_* groups.")
 	_expect(coordinator_source.contains("get_phase3_respawn_position") and coordinator_source.contains("phase3_respawn_offset_from_boss"), failures, "Phase3 coordinator should respawn the player near the active boss during the chase.")
 	_expect(coordinator_source.contains("set_camera_pause_cooldown_seconds") and coordinator_source.contains("camera_pause_cooldown_seconds = 3.0f"), failures, "Phase3 coordinator should force Q cooldown to 3 seconds during chase.")
-	_expect(coordinator_source.contains("AudioCue.EyePlatformTeleport") and coordinator_source.contains("AudioCue.Checkpoint"), failures, "Phase3 chase loops and post-defeat return portal should have short audio feedback.")
+	_expect((coordinator_source.contains("AudioCue.EyePlatformTeleport") or coordinator_source.contains("PlayEyePlatformTeleport")) and coordinator_source.contains("AudioCue.Checkpoint"), failures, "Phase3 chase loops and post-defeat return portal should have short audio feedback.")
 	_expect(portal_source.contains("door_travel_requested") and portal_source.contains("emit_door_travel") and portal_source.contains("portal_activated"), failures, "PortalNode should support both normal door-signal travel and local Phase3 return handling.")
 	_expect(portal_source.contains("SetDeferred(Area2D.PropertyName.Monitoring") and portal_source.contains("SetDeferred(Area2D.PropertyName.Monitorable") and portal_source.contains("SetDeferred(CollisionShape2D.PropertyName.Disabled"), failures, "PortalNode.set_enabled should defer physics state changes when called from body/portal signals.")
 	_expect(portal_source.contains("play_spawn_feedback") and portal_source.contains("play_collapse_feedback"), failures, "PortalNode should expose reusable spawn/collapse feedback for the Stage2 return portal.")
@@ -182,6 +185,9 @@ func _test_arena_scene_contract(failures: Array[String]) -> void:
 	_expect(arena.get_node("EyePlatforms").get_child_count() == 4, failures, "Boss arena should contain 4 authored eye platforms.")
 	_expect(arena.get_node_or_null("%PolygonBoss") != null, failures, "Boss arena should contain the polygon boss.")
 	_expect(arena.get_node_or_null("%BossHealthBar") != null, failures, "Boss arena should contain the boss health bar.")
+	var boss_health_bar := arena.get_node_or_null("%BossHealthBar") as ProgressBar
+	_expect(boss_health_bar != null and boss_health_bar.get_theme_stylebox("fill") != null and boss_health_bar.get_theme_stylebox("background") != null, failures, "Polygon Boss health bar should use custom styleboxes, not the default white ProgressBar.")
+	_expect(arena.get_node_or_null("BossHud/BossHealthPhase75") is ColorRect and arena.get_node_or_null("BossHud/BossHealthPhase40") is ColorRect, failures, "Polygon Boss health bar should author phase tick marks for 75% and 40%.")
 	_expect(arena.get_node_or_null("HorizontalChaseStart") is Marker2D, failures, "Boss arena should expose a horizontal chase start marker.")
 	_expect(arena.get_node_or_null("PlayerChaseStart") is Marker2D, failures, "Boss arena should expose an authored player chase start marker.")
 	_expect(arena.get_node_or_null("BossChaseStart") is Marker2D, failures, "Boss arena should expose an authored boss chase start marker.")
@@ -370,12 +376,13 @@ func _test_boss_damage_visibility_runtime(failures: Array[String]) -> void:
 	hitbox.damage = 30
 	boss.force_visibility_state_for_test(MainViewportPolygonVisibility2D.VisibilityState.FULL)
 	var full_health := boss.current_health
+	hitbox.damage = int(ceil(float(full_health) * 0.26))
 	_expect(not boss.receive_hit(hitbox), failures, "PolygonBoss should reject player damage while fully visible.")
 	_expect(boss.current_health == full_health, failures, "PolygonBoss health should not change while fully visible.")
 
 	boss.force_visibility_state_for_test(MainViewportPolygonVisibility2D.VisibilityState.PARTIAL)
 	_expect(boss.receive_hit(hitbox), failures, "PolygonBoss should accept player damage while partially visible.")
-	_expect(boss.current_health == full_health - 30, failures, "PolygonBoss should subtract damage while partially visible.")
+	_expect(boss.current_health == full_health - hitbox.damage, failures, "PolygonBoss should subtract damage while partially visible.")
 	_expect(boss.phase == 2, failures, "PolygonBoss should advance to phase 2 at the first health threshold.")
 
 	boss.queue_free()

@@ -8,6 +8,7 @@ const CHECKPOINT_PATH := "res://scripts/csharp/StageOrgan/Interactables/StageChe
 const LEVEL_MODULE_PATH := "res://addons/enhance_save_system/Modules/level_module.gd"
 const BASE_STAGE_PATH := "res://scripts/csharp/Game/BaseStage.cs"
 const GAME_PATH := "res://scripts/csharp/Game/Game.cs"
+const STAGE2_SCRIPT_PATH := "res://scripts/csharp/Game/Stage/Stage2.cs"
 const STAGE1_SCRIPT_PATH := "res://scripts/csharp/Game/Stage/Stage1.cs"
 const STAGE1_PATH := "res://scenes/Game/Stage/stage1.tscn"
 const STAGE1_DIALOGUE_PATH := "res://addons/dialogue_manager/dialogue_file/stage1.dialogue"
@@ -23,6 +24,7 @@ func _init() -> void:
 	_test_level_module_stage_state_contract(failures)
 	_test_stage_dialogue_request_contract(failures)
 	_test_stage1_walk_edge_uses_checkpoint(failures)
+	_test_stage2_checkpoint_camera_pause_contract(failures)
 	_test_stage1_first_entry_contract(failures)
 	_test_visual_spike_sprite_visibility_contract(failures)
 	_test_fragile_obstacle_hurtbox_contract(failures)
@@ -136,6 +138,14 @@ func _test_stage1_walk_edge_uses_checkpoint(failures: Array[String]) -> void:
 	_expect(source.contains("[node name=\"WalkEdgeArea\""), failures, "Stage1 scene should keep the WalkEdgeArea node.")
 	_expect(source.contains("script = ExtResource(\"7_checkpoint\")"), failures, "Stage1 WalkEdgeArea should use StageCheckpointArea.")
 	_expect(source.contains("checkpoint_id = &\"walk_edge\""), failures, "Stage1 WalkEdgeArea should record counts under the walk_edge checkpoint id.")
+
+
+func _test_stage2_checkpoint_camera_pause_contract(failures: Array[String]) -> void:
+	var source := _read_text(STAGE2_SCRIPT_PATH)
+	_expect(source.contains("OnCheckpointCameraSafetyEntered") and source.contains("Area2D checkpoint"), failures, "Stage2 checkpoint camera safety should know which checkpoint fired.")
+	_expect(source.contains("checkpoint.Get(\"trigger_count\")") and source.contains("triggerCount != 1"), failures, "Stage2 should force camera pause off only on the first trigger of each checkpoint.")
+	_expect(source.contains("ForceCameraPauseOffForStage2Flow"), failures, "Stage2 should keep the first-checkpoint safety force-pause-off helper.")
+	_expect(not source.contains("checkpoint_id") or source.contains("trigger_count"), failures, "Stage2 checkpoint safety should use the checkpoint's recorded trigger count, not disable the checkpoint itself.")
 
 
 func _test_stage1_first_entry_contract(failures: Array[String]) -> void:

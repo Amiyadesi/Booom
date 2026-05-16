@@ -4,6 +4,7 @@ extends SceneManagerBackdrop
 
 signal thanks_requested
 
+const SLIDER_THEME := preload("res://reousrces/settings_slider.tres")
 const AUDIO_KEYS := ["master_volume", "music_volume", "sfx_volume", "ambient_volume"]
 const AUDIO_DEFAULTS := {
 	"master_volume": 0.8,
@@ -64,6 +65,7 @@ func _ready() -> void:
 	_sync_menu_only_controls()
 	refresh_from_settings()
 	_set_tab(0)
+	_style_keybinding_ui()
 
 
 func refresh_from_settings() -> void:
@@ -110,6 +112,7 @@ func _register_audio_rows() -> void:
 		slider.min_value = 0.0
 		slider.max_value = 1.0
 		slider.step = 0.01
+		slider.theme = SLIDER_THEME
 		_prime_audio_row_style(item["row"] as Control)
 
 
@@ -253,7 +256,6 @@ func _make_runtime_styles() -> void:
 	_button_pressed_style = _make_style(Color(0.70, 0.48, 0.20, 0.78), Color(1.0, 0.78, 0.42, 1.0), 1)
 	_apply_button_style(return_button)
 	_apply_button_style(thanks_button)
-	_apply_button_style(reset_audio_button)
 
 
 func _sync_menu_only_controls() -> void:
@@ -270,6 +272,46 @@ func _apply_button_style(button:Button) -> void:
 	button.add_theme_color_override("font_color", Color(0.92, 0.92, 0.94, 1.0))
 	button.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.78, 1.0))
 	button.add_theme_color_override("font_pressed_color", Color(0.06, 0.06, 0.07, 1.0))
+
+
+func _style_keybinding_ui() -> void:
+	if keybinding_ui == null:
+		return
+	_restyle_keybinding_buttons()
+	keybinding_ui.child_entered_tree.connect(_on_keybinding_child_added)
+	for child in keybinding_ui.get_children():
+		_attach_keybinding_listener(child)
+
+
+func _on_keybinding_child_added(node: Node) -> void:
+	_attach_keybinding_listener(node)
+	call_deferred("_restyle_keybinding_buttons")
+
+
+func _attach_keybinding_listener(node: Node) -> void:
+	if not (node is Node):
+		return
+	if not node.child_entered_tree.is_connected(_on_keybinding_descendant_added):
+		node.child_entered_tree.connect(_on_keybinding_descendant_added)
+	for child in node.get_children():
+		_attach_keybinding_listener(child)
+
+
+func _on_keybinding_descendant_added(_node: Node) -> void:
+	call_deferred("_restyle_keybinding_buttons")
+
+
+func _restyle_keybinding_buttons() -> void:
+	if keybinding_ui == null:
+		return
+	_walk_and_style_buttons(keybinding_ui)
+
+
+func _walk_and_style_buttons(node: Node) -> void:
+	if node is Button:
+		_apply_button_style(node)
+	for child in node.get_children():
+		_walk_and_style_buttons(child)
 
 
 func _make_style(bg:Color, border:Color, border_width:int) -> StyleBoxFlat:

@@ -123,13 +123,22 @@ func _test_stage5_runtime_ending_contract(failures: Array[String]) -> void:
 	_expect(bg_layer != null and not bg_layer.collision_enabled, failures, "Stage5 should use non-collision TileMap background.")
 	for removed_path in ["TileLayer/RoomBackdrop", "TileLayer/Floor", "TileLayer/LeftWall", "TileLayer/RightWall", "TileLayer/Ceiling"]:
 		_expect(stage.get_node_or_null(removed_path) == null, failures, "Stage5 should not keep greybox terrain node: %s" % removed_path)
-	for suspense_path in [
+	for calm_path in [
+		"Mechanism/Stage5LabDecor/FinalChamberBackPanel/PanelSeamA",
+		"Mechanism/Stage5LabDecor/FinalChamberBackPanel/PanelVerticalBraceA",
+	]:
+		_expect(stage.get_node_or_null(calm_path) != null, failures, "Stage5 should keep quiet authored lab detail: %s" % calm_path)
+	for removed_clump_path in [
+		"Mechanism/Stage5LabDecor/DeadScreenGlass",
 		"Mechanism/Stage5LabDecor/SuspenseFalseDoorFrame",
 		"Mechanism/Stage5LabDecor/LastObservationTrace",
 		"Mechanism/Stage5LabDecor/DistantExitHairline",
 		"Mechanism/Stage5LabDecor/RestPointUnlitExitCable",
+		"Mechanism/Stage5LabDecor/RestPointBase",
+		"Mechanism/Stage5LabDecor/ObservationDust",
+		"Mechanism/Stage5LabDecor/ChengxiRestHalo",
 	]:
-		_expect(stage.get_node_or_null(suspense_path) != null, failures, "Stage5 should carry visual suspense instead of reading as a plain empty end room: %s" % suspense_path)
+		_expect(stage.get_node_or_null(removed_clump_path) == null, failures, "Stage5 should not keep the noisy right-side visual clump: %s" % removed_clump_path)
 	var trigger := stage.get_node_or_null("Mechanism/EndingTrigger")
 	var ending_canvas := stage.get_node_or_null("EndingCanvas")
 	_expect(trigger is Area2D, failures, "Stage5 should have a runtime EndingTrigger Area2D.")

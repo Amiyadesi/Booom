@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3 uid="uid://c8strip001boom"]
+
+[ext_resource type="PackedScene" uid="uid://c8seal1ind001" path="res://scenes/UiOrgan/StatusStrip/camera_seal_indicator.tscn" id="1_seal"]
+[ext_resource type="PackedScene" uid="uid://c8laser1ind001" path="res://scenes/UiOrgan/StatusStrip/laser_ready_indicator.tscn" id="2_laser"]
+[ext_resource type="PackedScene" uid="uid://c8dash1ind001" path="res://scenes/UiOrgan/StatusStrip/dash_cooldown_indicator.tscn" id="3_dash"]
+
+[node name="StatusStrip" type="HBoxContainer"]
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="CameraSealIndicator" parent="." instance=ExtResource("1_seal")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="LaserReadyIndicator" parent="." instance=ExtResource("2_laser")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="DashCooldownIndicator" parent="." instance=ExtResource("3_dash")]
+unique_name_in_owner = true
+layout_mode = 2

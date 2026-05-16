@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/bg-ambient.mp3-6a5714d6c5c7d0182b9eba691eee82
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

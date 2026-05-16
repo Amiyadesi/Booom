@@ -6,6 +6,8 @@ class_name ShaderButton
 ## 不负责：业务逻辑、对话触发、提示系统
 
 const ButtonShader := preload("uid://b3o26w6ijhf1i")
+const BUTTON_PRESS_VOLUME_DB := -9.0
+const BUTTON_HOVER_VOLUME_DB := -13.0
 
 @export var h_expend: float = 10
 @export var v_expend: float = 5
@@ -105,7 +107,7 @@ func reset_visuals() -> void:
 # ─────────────────────────────────────────────
 
 func _on_pressed() -> void:
-	$PressAudio.play()
+	_play_press_sound()
 	_center_click = (get_global_transform().affine_inverse() * get_global_mouse_position()) / size
 	create_tween().tween_property(material, "shader_parameter/time1", 1.0, 0.5).from(0.0)
 
@@ -113,7 +115,7 @@ func _on_pressed() -> void:
 func _on_mouse_entered() -> void:
 	if disabled:
 		return
-	$SelectAudio.play()
+	_play_hover_sound()
 	_is_mouse_over = true
 	if _exit_tween:
 		_exit_tween.kill()
@@ -149,3 +151,19 @@ func _center_label() -> void:
 func _on_label_resized() -> void:
 	if text_label != null and size < text_label.size:
 		size = text_label.size + Vector2(h_expend, v_expend)
+
+
+func _play_press_sound() -> void:
+	var stream := load("res://assets/sfx/ui/button_press.wav") as AudioStream
+	if stream:
+		var player := SoundManager.play_ui_sound(stream)
+		if player != null:
+			player.volume_db += BUTTON_PRESS_VOLUME_DB
+
+
+func _play_hover_sound() -> void:
+	var stream := load("res://assets/sfx/ui/button_hover.wav") as AudioStream
+	if stream:
+		var player := SoundManager.play_ui_sound(stream)
+		if player != null:
+			player.volume_db += BUTTON_HOVER_VOLUME_DB

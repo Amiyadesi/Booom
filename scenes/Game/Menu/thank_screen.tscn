@@ -18,6 +18,12 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.98, 0.72, 0.36, 0.26)
 
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_thanks_sep"]
+color = Color(0.98, 0.72, 0.36, 0.42)
+thickness = 1
+grow_begin = 30.0
+grow_end = 30.0
+
 [node name="ThankScreen" type="Container" unique_id=1166487123]
 anchors_preset = 15
 anchor_right = 1.0
@@ -105,6 +111,7 @@ autowrap_mode = 3
 
 [node name="HSeparator" type="HSeparator" parent="PanelRoot/OuterMargin/MainVBox" unique_id=707093860]
 layout_mode = 2
+theme_override_styles/separator = SubResource("StyleBoxLine_thanks_sep")
 
 [node name="CreditsText" type="RichTextLabel" parent="PanelRoot/OuterMargin/MainVBox" unique_id=1968791475]
 layout_mode = 2

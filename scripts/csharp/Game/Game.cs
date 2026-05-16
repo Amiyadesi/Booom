@@ -54,6 +54,7 @@ public partial class Game : Node2D
     private bool _stageTransitionInputLocked;
     private bool _cameraPauseAudioActive;
     private bool _abnormalCloseSequenceRunning;
+    private bool _cleanCloseDialogueRunning;
 
     public override void _Ready()
     {
@@ -108,6 +109,7 @@ public partial class Game : Node2D
         _windowBoundsManager.set_level_id(current_stage_id);
         BindPhantomCameraScreenSizeToGameWindow();
         _ = change_stage(current_stage_id, new StringName(""), !start_with_menu);
+        AudioCues.CrossfadeBgm(MusicCue.Menu, 1.5f);
     }
 
     public override void _Process(double delta)
@@ -135,6 +137,7 @@ public partial class Game : Node2D
         if (_pauseScreen != null)
         {
             ConnectIfNeeded(_pauseScreen, "setting_pressed", Callable.From(_on_pause_setting_pressed));
+            ConnectIfNeeded(_pauseScreen, "quit_pressed", Callable.From(_on_pause_quit_pressed));
         }
         if (_monitorMenu != null)
         {
@@ -271,14 +274,28 @@ public partial class Game : Node2D
 
         _windowBoundsManager?.recenter_base_window(BaseGameWindowSize);
         _windowBoundsManager?.recenter_base_window_immediate(BaseGameWindowSize);
-        GdAccess.StatsModule?.Set("is_in_game_flag", true);
-        _mark_active_session_unclean();
-        _windowBoundsManager?.set_level_id(1);
-        GdAccess.SetCurrentLevelId(1);
+        StartNewGameFromMenu();
         if (current_stage != null && current_stage.HasMethod("begin_menu_intro_sequence"))
         {
             current_stage.Call("begin_menu_intro_sequence");
         }
+    }
+
+    private void StartNewGameFromMenu()
+    {
+        GdAccess.SaveSystem(GetTree())?.Call("new_game");
+        GdAccess.SetCurrentLevelId(1);
+        ResetCurrentPlayerAbilitiesForNewGame();
+        GdAccess.StatsModule?.Set("is_in_game_flag", true);
+        _mark_active_session_unclean();
+        _windowBoundsManager?.set_level_id(1);
+        GdAccess.SaveSystem(GetTree())?.Call("quick_save");
+    }
+
+    private void ResetCurrentPlayerAbilitiesForNewGame()
+    {
+        _player?.set_laser_unlocked(false);
+        _player?.set_window_expand_unlocked(false);
     }
 
     public void save_progress()
@@ -767,13 +784,46 @@ public partial class Game : Node2D
         {
             return;
         }
+        if (_cleanCloseDialogueRunning)
+        {
+            return;
+        }
 
+        if (ShouldCloseImmediatelyForBossFight())
+        {
+            await QuitImmediatelyForActiveGameplayCloseAsync();
+            return;
+        }
+
+        StartCleanCloseDialogue();
+    }
+
+    private void StartCleanCloseDialogue()
+    {
+        _cleanCloseDialogueRunning = true;
+        GetTree().Paused = false;
+        force_camera_pause(false);
+        save_progress();
+        GdAccess.StatsModule?.Set("is_in_game_flag", true);
+        GdAccess.SaveSystem(GetTree())?.Call("save_global");
+        PulseWindowVignette(0.72, 0.12, 0.28);
+
+        var resource = GD.Load<Resource>(GlobalDialogueResourcePath);
+        if (_modularBalloon != null && resource != null)
+        {
+            _modularBalloon.Call("start", resource, "close_win", BuildDialogueExtraStates());
+            return;
+        }
+
+        GdAccess.SaveSystem(GetTree())?.Call("quit_cleanly");
+    }
+
+    private async Task QuitImmediatelyForActiveGameplayCloseAsync()
+    {
         _abnormalCloseSequenceRunning = true;
         force_camera_pause(false);
         save_progress();
-        GdAccess.StatsModule?.Set("clean_exit", false);
-        GdAccess.StatsModule?.Set("is_in_game_flag", false);
-        GdAccess.SaveSystem(GetTree())?.Call("save_global");
+        MarkActiveGameplayCloseForResume();
 
         PulseWindowVignette(0.9, 0.08, 0.18);
         SetTransitionCoverAlpha(0.0);
@@ -788,10 +838,31 @@ public partial class Game : Node2D
         GetTree().Quit();
     }
 
+    private bool ShouldCloseImmediatelyForBossFight()
+    {
+        return current_stage != null
+            && current_stage.HasMethod("is_boss_fight_active")
+            && current_stage.Call("is_boss_fight_active").AsBool();
+    }
+
+    private void MarkActiveGameplayCloseForResume()
+    {
+        GdAccess.StatsModule?.Set("clean_exit", false);
+        GdAccess.StatsModule?.Set("is_in_game_flag", true);
+        GdAccess.SaveSystem(GetTree())?.Call("save_global");
+    }
+
     private void _on_pause_setting_pressed()
     {
         _pauseScreen?.Call("close_modal");
         _settingScreen?.Call("open_modal");
+    }
+
+    private void _on_pause_quit_pressed()
+    {
+        _pauseScreen?.Call("close_modal");
+        GetTree().Paused = false;
+        _on_close_requested();
     }
 
     private Tween? StartTransition(Resource? transition, bool reverse)
