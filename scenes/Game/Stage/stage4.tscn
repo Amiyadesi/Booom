@@ -36,42 +36,6 @@ physics_layer_0/collision_layer = 1
 sources/1 = SubResource("TileSetAtlasSource_stage4")
 pattern_0 = SubResource("TileMapPattern_4kt5n")
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_02pjv"]
-shader = ExtResource("4_v8u0j")
-shader_parameter/break_progress = 0.0
-shader_parameter/impact_point = Vector2(0.5, 0.5)
-shader_parameter/use_glass_mask = false
-shader_parameter/glass_mask_circle = false
-shader_parameter/glass_mask_scale = Vector2(0.35, 0.35)
-shader_parameter/glass_mask_position = Vector2(0.5, 0.5)
-shader_parameter/glass_mask_rotation = 0.0
-shader_parameter/glass_mask_softness = 0.02
-shader_parameter/use_circle_impact = true
-shader_parameter/impact_shape_scale = Vector2(1, 1)
-shader_parameter/impact_rotation = 0.0
-shader_parameter/pieces_x = 12
-shader_parameter/pieces_y = 8
-shader_parameter/point_jitter = 0.0
-shader_parameter/shard_scatter = 0.34400001634
-shader_parameter/gravity = 2.4
-shader_parameter/rotation_amount = 2.0
-shader_parameter/delay_variation = 0.35
-shader_parameter/crack_width = 0.0
-shader_parameter/crack_brightness = 1.5
-shader_parameter/crack_density = 1.0
-shader_parameter/crack_color = Color(1, 1, 1, 1)
-shader_parameter/glass_tint = Color(0, 0, 0, 0.14901961)
-shader_parameter/transparency = 0.0
-shader_parameter/blackout_alpha = 0.0
-shader_parameter/deep_black_alpha = 0.0
-shader_parameter/center_hole_size = 0.08
-shader_parameter/hole_irregularity = 0.4
-shader_parameter/refraction = 0.015
-shader_parameter/chromatic = 0.003
-shader_parameter/shake = 0.008
-shader_parameter/pixelated = false
-shader_parameter/pixel_size = 4.0
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stage4_health_bg"]
 bg_color = Color(0.015, 0.018, 0.026, 0.92)
 border_width_left = 2
@@ -91,14 +55,21 @@ corner_radius_top_right = 1
 corner_radius_bottom_right = 1
 corner_radius_bottom_left = 1
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_02pjv"]
+shader = ExtResource("4_v8u0j")
+shader_parameter/break_progress = 0.0
+shader_parameter/impact_point = Vector2(0.5, 0.5)
+shader_parameter/point_jitter = 0.0
+shader_parameter/crack_width = 0.0
+shader_parameter/transparency = 0.0
+shader_parameter/blackout_alpha = 0.0
+shader_parameter/deep_black_alpha = 0.0
+
 [sub_resource type="Resource" id="Resource_stage4_camera_tween"]
 script = ExtResource("7_tween")
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_stage4_camera"]
 size = Vector2(1319, 744)
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_boss_start"]
-size = Vector2(25, 530)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_death_zone"]
 size = Vector2(2200, 80)
@@ -160,7 +131,7 @@ max_value = 240.0
 value = 240.0
 show_percentage = false
 
-[node name="BossHealthPhase70" type="ColorRect" parent="StageUI"]
+[node name="BossHealthPhase70" type="ColorRect" parent="StageUI" unique_id=849986392]
 visible = false
 anchors_preset = 5
 anchor_left = 0.5
@@ -169,10 +140,10 @@ offset_left = 117.0
 offset_top = 19.0
 offset_right = 121.0
 offset_bottom = 45.0
-color = Color(0.1, 0.95, 1, 0.72)
 mouse_filter = 2
+color = Color(0.1, 0.95, 1, 0.72)
 
-[node name="BossHealthPhase35" type="ColorRect" parent="StageUI"]
+[node name="BossHealthPhase35" type="ColorRect" parent="StageUI" unique_id=994834787]
 visible = false
 anchors_preset = 5
 anchor_left = 0.5
@@ -181,8 +152,8 @@ offset_left = -93.0
 offset_top = 19.0
 offset_right = -89.0
 offset_bottom = 45.0
-color = Color(1, 0.62, 0.08, 0.72)
 mouse_filter = 2
+color = Color(1, 0.62, 0.08, 0.72)
 
 [node name="BreakWindow" type="ColorRect" parent="StageUI" unique_id=979230080]
 visible = false
@@ -221,8 +192,12 @@ debug_color = Color(0, 0.6, 0.69803923, 0)
 
 [node name="Mechanism" type="Node2D" parent="." unique_id=2140197131]
 
-[node name="WindowExpandUnlockPickup" parent="Mechanism" instance=ExtResource("8_window_pickup")]
-position = Vector2(468, 584)
+[node name="WindowExpandUnlockPickup" parent="Mechanism" unique_id=413499262 instance=ExtResource("8_window_pickup")]
+position = Vector2(657, 301.00003)
+scale = Vector2(1.6, 1.6)
+
+[node name="WindowExpandBossCheckpoint" type="Marker2D" parent="Mechanism"]
+position = Vector2(657, 584)
 
 [node name="FinalBossArena" type="Node2D" parent="Mechanism" unique_id=1785680907]
 
@@ -242,15 +217,6 @@ position = Vector2(220, 520)
 
 [node name="FinalBoss" parent="Mechanism/FinalBossArena" unique_id=201306381 instance=ExtResource("3_final_boss")]
 position = Vector2(1060, 338)
-
-[node name="BossStartTrigger" type="Area2D" parent="Mechanism/FinalBossArena" unique_id=1121682855]
-position = Vector2(680, 520)
-collision_layer = 0
-collision_mask = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Mechanism/FinalBossArena/BossStartTrigger" unique_id=304383658]
-position = Vector2(-7.5, -151)
-shape = SubResource("RectangleShape2D_boss_start")
 
 [node name="DeathZone" type="Area2D" parent="Mechanism/FinalBossArena" unique_id=1829640698]
 position = Vector2(640, 740)

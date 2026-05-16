@@ -286,7 +286,17 @@ public partial class Game : Node2D
         GdAccess.SetCurrentLevelId(current_stage_id);
         if (_player is Node2D player2D)
         {
-            GdAccess.SetPlayerSavedPosition(player2D.GlobalPosition);
+            var savePosition = player2D.GlobalPosition;
+            if (current_stage != null && current_stage.HasMethod("get_save_progress_position"))
+            {
+                var overridePosition = current_stage.Call("get_save_progress_position", player2D).AsVector2();
+                if (!overridePosition.IsZeroApprox())
+                {
+                    savePosition = overridePosition;
+                }
+            }
+
+            GdAccess.SetPlayerSavedPosition(savePosition);
         }
         GdAccess.SaveSystem(GetTree())?.Call("quick_save");
     }

@@ -135,11 +135,16 @@ func _test_stage4_script_and_dialogue_contract(failures: Array[String]) -> void:
 	_expect(pickup_scene_source.contains("window_expand_unlock_core.png") and pickup_scene_source.contains("CoreSprite"), failures, "WindowExpandUnlockPickup should use the generated pickup image, not only fallback vector shapes.")
 	_expect(source.contains("trigger_phase3_camera_detach") and source.contains("restore_phase3_camera_detach"), failures, "Stage4 should own Phase3 camera detach/restore.")
 	_expect(source.contains("SetStage4CameraFollowTarget") and source.contains("CameraZone/PhantomCamera2D"), failures, "Stage4 should bind the authored Stage4 PhantomCamera to the player on enter/restore.")
-	_expect(pickup_source.contains("unlock_window_expand") and source.contains("IsWindowExpandUnlockedForBossStart") and source.contains("is_window_expand_unlocked"), failures, "Stage4 pickup should unlock F, while BossStartTrigger only acts as an already-unlocked legacy fallback.")
+	_expect(not source.contains("_bossStartTrigger") and not source.contains("OnBossStartTriggerEntered") and not source.contains("StartFinalBossFromLegacyGate"), failures, "Stage4 should not keep the deleted BossStartTrigger activation path.")
+	_expect(source.contains("start_final_boss_if_window_expand_already_unlocked") and source.contains("player?.is_window_expand_unlocked()"), failures, "Stage4 should auto-start from an already-unlocked F state without relying on a trigger area.")
 	_expect(not source.contains("GdAccess.PlayerModule"), failures, "Stage4 should not read PlayerModule.custom directly; PlayerComponent is the window-expand unlock authority.")
 	_expect(source.contains("StartFinalBossAfterWindowExpandUnlock") and pickup_source.find("unlock_window_expand") < pickup_source.find("EmitSignal"), failures, "Stage4 should unlock F from the pickup before starting the FinalBoss encounter.")
 	_expect(not source.contains("UnlockWindowExpandAndQueueBossStart();"), failures, "BossStartTrigger should not be the normal first-time F unlock entrypoint.")
 	_expect(source.contains("OnDialogueFinished") and source.contains("T02WindowExpandUnlock"), failures, "Stage4 should wait for the unlock dialogue before starting Boss when the dialogue is shown.")
+	_expect(source.contains("SetFinalBossPresentationVisible(false)") and source.contains("SetFinalBossPresentationVisible(true)"), failures, "Stage4 should hide FinalBoss before pickup and reveal it when the encounter starts.")
+	_expect(source.contains("WindowExpandBossCheckpoint") and source.contains("RecordWindowExpandBossCheckpoint") and source.contains("record_checkpoint"), failures, "Stage4 should record a post-unlock checkpoint before starting the FinalBoss encounter.")
+	_expect(source.contains("get_phase3_respawn_position") and source.contains("get_save_progress_position") and source.contains("RegisterStage4RespawnProvider"), failures, "Stage4 should respawn/save from the post-unlock checkpoint during the FinalBoss fight.")
+	_expect(game_source.contains("get_save_progress_position") and game_source.contains("overridePosition"), failures, "Game.save_progress should let Stage4 prevent boss-fight exits from saving unsafe combat positions.")
 	_expect(source.contains("RequestStage4PlayableDialogueOnce") and source.contains("request_playable_stage_dialogue"), failures, "Stage4 combat barks should use the non-blocking playable dialogue path.")
 	_expect(game_source.contains("request_playable_stage_dialogue") and game_source.contains("will_block_other_input") and game_source.contains("auto_advance"), failures, "Game should expose a playable dialogue path that auto-advances without swallowing gameplay input.")
 	_expect(source.contains("is_phase2_pressure_active()") and source.contains("counter_phase2_pressure()"), failures, "Stage4 F counter should only spend when FinalBoss has an active Phase2 pressure beat.")
@@ -205,7 +210,7 @@ func _test_stage4_scene_contract(failures: Array[String]) -> void:
 		var camera_rect := _collision_shape_world_rect(camera_shape)
 		for framed_path in [
 			"Mechanism/ReturnDoor",
-			"Mechanism/FinalBossArena/BossStartTrigger",
+			"Mechanism/WindowExpandUnlockPickup",
 			"Mechanism/FinalBossArena/FinalBoss",
 			"Mechanism/FinalBossArena/SpawnPoints/SpawnPoint1",
 			"Mechanism/FinalBossArena/SpawnPoints/SpawnPoint2",
@@ -236,8 +241,9 @@ func _test_stage4_scene_contract(failures: Array[String]) -> void:
 	if spawn_points != null:
 		for index in range(1, 5):
 			_expect(spawn_points.get_node_or_null("SpawnPoint%d" % index) is Marker2D, failures, "Stage4 should author SpawnPoint%d as Marker2D." % index)
-	_expect(stage.get_node_or_null("Mechanism/FinalBossArena/BossStartTrigger") is Area2D, failures, "Stage4 should have an authored boss start trigger.")
-	_expect(stage.get_node_or_null("Mechanism/WindowExpandUnlockPickup") is Area2D, failures, "Stage4 should place an authored window-expand pickup before the boss trigger.")
+	_expect(stage.get_node_or_null("Mechanism/FinalBossArena/BossStartTrigger") == null, failures, "Stage4 should not require a BossStartTrigger; pickup dialogue starts the encounter.")
+	_expect(stage.get_node_or_null("Mechanism/WindowExpandUnlockPickup") is Area2D, failures, "Stage4 should place an authored window-expand pickup as the encounter activation point.")
+	_expect(stage.get_node_or_null("Mechanism/WindowExpandBossCheckpoint") is Marker2D, failures, "Stage4 should author a post-unlock checkpoint marker for boss-fight retry and re-entry.")
 	_expect(stage.get_node_or_null("Mechanism/FinalBossArena/Phase3HintLabel") is Label, failures, "Stage4 should have a hidden Phase 3 drag-window hint label.")
 	_expect(stage.get_node_or_null("Mechanism/FinalBossArena/VictoryBeacon") != null, failures, "Stage4 should have a victory beacon revealed after boss defeat.")
 	var victory_door := stage.get_node_or_null("Mechanism/FinalBossArena/VictoryDoor")

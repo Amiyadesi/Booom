@@ -15,7 +15,9 @@ public partial class Stage4 : BaseStage
     private const string Phase3CameraDetach = "phase3_camera_detach";
     private const string FinalBossArenaPath = "Mechanism/FinalBossArena";
     private const string WindowExpandPickupPath = "Mechanism/WindowExpandUnlockPickup";
+    private const string WindowExpandBossCheckpointPath = "Mechanism/WindowExpandBossCheckpoint";
     private const string BreakWindowPath = "StageUI/BreakWindow";
+    private const string WindowExpandBossCheckpointId = "stage4_window_expand_boss_checkpoint";
     private const float Phase2WindowCounterObservationCost = 0.5f;
 
     [ExportGroup("Phase 3 Broken Window")]
@@ -34,7 +36,7 @@ public partial class Stage4 : BaseStage
 
     private FinalBoss? _finalBoss;
     private WindowExpandUnlockPickup? _windowExpandPickup;
-    private Area2D? _bossStartTrigger;
+    private Node2D? _windowExpandBossCheckpoint;
     private Label? _phase3HintLabel;
     private Node? _victoryBeacon;
     private GameDoor? _victoryDoor;
@@ -58,7 +60,7 @@ public partial class Stage4 : BaseStage
         AddToGroup("stage4");
         _finalBoss = GetNodeOrNull<FinalBoss>($"{FinalBossArenaPath}/FinalBoss");
         _windowExpandPickup = GetNodeOrNull<WindowExpandUnlockPickup>(WindowExpandPickupPath);
-        _bossStartTrigger = GetNodeOrNull<Area2D>($"{FinalBossArenaPath}/BossStartTrigger");
+        _windowExpandBossCheckpoint = GetNodeOrNull<Node2D>(WindowExpandBossCheckpointPath);
         _phase3HintLabel = GetNodeOrNull<Label>($"{FinalBossArenaPath}/Phase3HintLabel");
         _victoryBeacon = GetNodeOrNull<Node>($"{FinalBossArenaPath}/VictoryBeacon");
         _victoryDoor = GetNodeOrNull<GameDoor>($"{FinalBossArenaPath}/VictoryDoor");
@@ -72,13 +74,10 @@ public partial class Stage4 : BaseStage
         if (_finalBoss != null)
         {
             _finalBoss.ProcessMode = ProcessModeEnum.Disabled;
+            SetFinalBossPresentationVisible(false);
             _finalBoss.Connect("phase_changed", Callable.From<string>(OnFinalBossPhaseChanged));
             _finalBoss.Connect("health_changed", Callable.From<int, int>(OnFinalBossHealthChanged));
             _finalBoss.Connect("defeated", Callable.From(OnFinalBossDefeated));
-        }
-        if (_bossStartTrigger != null)
-        {
-            _bossStartTrigger.BodyEntered += OnBossStartTriggerEntered;
         }
         if (_windowExpandPickup != null)
         {
@@ -106,10 +105,12 @@ public partial class Stage4 : BaseStage
 
         AudioCues.CrossfadeBgm(MusicCue.Stage, 1.0f);
         CallDeferred(nameof(request_stage4_arrival_dialogue));
+        CallDeferred(nameof(start_final_boss_if_window_expand_already_unlocked));
     }
 
     public override void exit()
     {
+        ClearStage4RespawnProvider();
         restore_phase3_camera_detach();
         ResetBreakWindowMaterial();
         SetBossWindowExpandSuppressed(false);
@@ -176,22 +177,6 @@ public partial class Stage4 : BaseStage
         ResetBreakWindowMaterial();
     }
 
-    private void OnBossStartTriggerEntered(Node2D body)
-    {
-        if (_bossAwake || !BodyIsPlayer(body))
-        {
-            return;
-        }
-
-        if (player == null && body is PlayerComponent enteredPlayer)
-        {
-            player = enteredPlayer;
-        }
-        ConnectPlayerDeathSignal();
-
-        StartFinalBossFromLegacyGate();
-    }
-
     private void OnWindowExpandUnlocked(PlayerComponent? playerNode)
     {
         if (player == null && playerNode != null)
@@ -199,36 +184,40 @@ public partial class Stage4 : BaseStage
             player = playerNode;
         }
         ConnectPlayerDeathSignal();
-        StartFinalBossAfterWindowExpandUnlock();
+        StartFinalBossAfterWindowExpandUnlock(playUnlockFeedback: true);
     }
 
-    private void StartFinalBossAfterWindowExpandUnlock()
+    public void start_final_boss_if_window_expand_already_unlocked()
     {
-        if (player == null)
+        if (_bossAwake || player?.is_window_expand_unlocked() != true)
         {
-            GD.PushWarning("Stage4: window expand pickup collected before PlayerComponent was assigned; waiting for boss trigger fallback.");
             return;
         }
 
-        AudioCues.Play(AudioCue.Checkpoint);
-        PulseStageWindowVignette(0.48, 0.12, 0.28);
+        ConnectPlayerDeathSignal();
+        StartFinalBossAfterWindowExpandUnlock(playUnlockFeedback: false);
+    }
+
+    private void StartFinalBossAfterWindowExpandUnlock(bool playUnlockFeedback)
+    {
+        if (player == null)
+        {
+            GD.PushWarning("Stage4: window expand pickup collected before PlayerComponent was assigned; boss start is waiting for player assignment.");
+            return;
+        }
+
+        if (playUnlockFeedback)
+        {
+            AudioCues.Play(AudioCue.Checkpoint);
+            PulseStageWindowVignette(0.48, 0.12, 0.28);
+        }
         if (RequestStage4DialogueOnce(T02WindowExpandUnlock))
         {
             _bossStartPendingAfterUnlockDialogue = true;
             return;
         }
 
-        StartFinalBoss();
-    }
-
-    private void StartFinalBossFromLegacyGate()
-    {
-        if (!IsWindowExpandUnlockedForBossStart())
-        {
-            GD.PushWarning("Stage4: BossStartTrigger reached before WindowExpandUnlockPickup; boss start is waiting for the pickup.");
-            return;
-        }
-
+        RecordWindowExpandBossCheckpoint();
         StartFinalBoss();
     }
 
@@ -240,6 +229,7 @@ public partial class Stage4 : BaseStage
         }
 
         _bossStartPendingAfterUnlockDialogue = false;
+        RecordWindowExpandBossCheckpoint();
         StartFinalBoss();
     }
 
@@ -253,9 +243,10 @@ public partial class Stage4 : BaseStage
         _bossAwake = true;
         _bossStartPendingAfterUnlockDialogue = false;
         SetBossWindowExpandSuppressed(false);
-        _bossStartTrigger?.SetDeferred(Area2D.PropertyName.Monitoring, false);
+        RegisterStage4RespawnProvider();
         if (_finalBoss != null)
         {
+            SetFinalBossPresentationVisible(true);
             _finalBoss.ProcessMode = ProcessModeEnum.Inherit;
             OnFinalBossHealthChanged(_finalBoss.current_health, _finalBoss.max_health);
         }
@@ -306,8 +297,11 @@ public partial class Stage4 : BaseStage
 
     private void OnFinalBossDefeated()
     {
+        _bossAwake = false;
+        _bossStartPendingAfterUnlockDialogue = false;
         restore_phase3_camera_detach();
         SetBossWindowExpandSuppressed(false);
+        ClearStage4RespawnProvider();
         AudioCues.CrossfadeBgm(MusicCue.Stage, 1.0f);
         if (_victoryBeacon is CanvasItem victoryCanvas)
         {
@@ -417,9 +411,70 @@ public partial class Stage4 : BaseStage
         GdAccess.LevelModule?.Call("set_stage_flag", StageLevelId, flag, value);
     }
 
-    private bool IsWindowExpandUnlockedForBossStart()
+    public Vector2 get_save_progress_position(Node2D body)
     {
-        return player?.is_window_expand_unlocked() == true;
+        return _bossAwake ? ResolveWindowExpandBossCheckpointPosition(body) : Vector2.Zero;
+    }
+
+    public Vector2 get_phase3_respawn_position(Node2D body)
+    {
+        return _bossAwake ? ResolveWindowExpandBossCheckpointPosition(body) : Vector2.Zero;
+    }
+
+    private Vector2 ResolveWindowExpandBossCheckpointPosition(Node2D? body = null)
+    {
+        if (_windowExpandBossCheckpoint != null)
+        {
+            return _windowExpandBossCheckpoint.GlobalPosition;
+        }
+
+        return body?.GlobalPosition ?? player?.GlobalPosition ?? Vector2.Zero;
+    }
+
+    private void RecordWindowExpandBossCheckpoint()
+    {
+        var checkpointPosition = ResolveWindowExpandBossCheckpointPosition(player);
+        if (checkpointPosition.IsZeroApprox())
+        {
+            return;
+        }
+
+        GdAccess.SetPlayerSavedPosition(checkpointPosition);
+        GdAccess.LevelModule?.Call(
+            "record_checkpoint",
+            StageLevelId,
+            new StringName(WindowExpandBossCheckpointId),
+            checkpointPosition);
+        GdAccess.SaveSystem(GetTree())?.Call("quick_save");
+    }
+
+    private void RestorePlayerToWindowExpandBossCheckpoint()
+    {
+        if (player == null)
+        {
+            return;
+        }
+
+        player.GlobalPosition = ResolveWindowExpandBossCheckpointPosition(player);
+        player.ResetPhysicsInterpolation();
+    }
+
+    private void RegisterStage4RespawnProvider()
+    {
+        var game = GetTree()?.GetFirstNodeInGroup("game");
+        if (game != null && game.HasMethod("register_phase3_respawn_provider"))
+        {
+            game.Call("register_phase3_respawn_provider", this);
+        }
+    }
+
+    private void ClearStage4RespawnProvider()
+    {
+        var game = GetTree()?.GetFirstNodeInGroup("game");
+        if (game != null && game.HasMethod("clear_phase3_respawn_provider"))
+        {
+            game.Call("clear_phase3_respawn_provider", this);
+        }
     }
 
     private void PulseStageWindowVignette(double strength, double attackSeconds, double releaseSeconds)
@@ -433,6 +488,14 @@ public partial class Stage4 : BaseStage
     private bool BodyIsPlayer(Node body)
     {
         return body == player || body.IsInGroup("player") || body.Name == "PlayerComponent";
+    }
+
+    private void SetFinalBossPresentationVisible(bool visible)
+    {
+        if (_finalBoss is CanvasItem bossCanvas)
+        {
+            bossCanvas.Visible = visible;
+        }
     }
 
     private void ConnectPlayerDeathSignal()
@@ -686,13 +749,12 @@ public partial class Stage4 : BaseStage
         SetBossWindowExpandSuppressed(false);
         _bossAwake = false;
         _bossStartPendingAfterUnlockDialogue = false;
-        _bossStartTrigger?.SetDeferred(Area2D.PropertyName.Monitoring, true);
-        _bossStartTrigger?.SetDeferred(Area2D.PropertyName.Monitorable, true);
 
         if (_finalBoss != null)
         {
             _finalBoss.reset_for_retry();
             _finalBoss.ProcessMode = ProcessModeEnum.Disabled;
+            SetFinalBossPresentationVisible(false);
             OnFinalBossHealthChanged(_finalBoss.current_health, _finalBoss.max_health);
         }
         restore_phase3_camera_detach();
@@ -704,5 +766,8 @@ public partial class Stage4 : BaseStage
         SetVictoryExitDoorAvailable(false);
         AudioCues.CrossfadeBgm(MusicCue.Stage, 0.8f);
         PulseStageWindowVignette(0.62, 0.16, 0.42);
+        RestorePlayerToWindowExpandBossCheckpoint();
+        RecordWindowExpandBossCheckpoint();
+        CallDeferred(nameof(start_final_boss_if_window_expand_already_unlocked));
     }
 }

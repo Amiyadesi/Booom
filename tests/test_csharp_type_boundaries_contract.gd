@@ -7,6 +7,7 @@ const STAGE1_SOURCE := "res://scripts/csharp/Game/Stage/Stage1.cs"
 const STAGE2_SOURCE := "res://scripts/csharp/Game/Stage/Stage2.cs"
 const STAGE3_SOURCE := "res://scripts/csharp/Game/Stage/Stage3.cs"
 const STAGE4_SOURCE := "res://scripts/csharp/Game/Stage/Stage4.cs"
+const WINDOW_EXPAND_PICKUP_SOURCE := "res://scripts/csharp/StageOrgan/Interactables/WindowExpandUnlockPickup.cs"
 const WINDOW_ALIGN_TARGET_SOURCE := "res://scripts/csharp/StageOrgan/Interactables/WindowAlignTarget.cs"
 const WINDOW_CALCULATOR_SOURCE := "res://scripts/csharp/StageOrgan/Interactables/WindowCalculator.cs"
 const MECHANISM_BUTTON_SOURCE := "res://scripts/csharp/StageOrgan/Interactables/MechanismButton2D.cs"
@@ -49,6 +50,7 @@ func _test_stage_boundaries(failures: Array[String]) -> void:
 	var stage2 := _read_text(STAGE2_SOURCE)
 	var stage3 := _read_text(STAGE3_SOURCE)
 	var stage4 := _read_text(STAGE4_SOURCE)
+	var window_expand_pickup := _read_text(WINDOW_EXPAND_PICKUP_SOURCE)
 
 	_expect(not stage1.contains("player?.Call(\"freeze\"") and not stage1.contains("player?.Call(\"set_paused\""), failures, "Stage1 should call PlayerComponent gameplay lock methods directly.")
 	_expect(not stage1.contains("player?.HasMethod(\"set_stage_intro_logic_locked\"") and not stage1.contains("player.Call(\"set_stage_intro_logic_locked\""), failures, "Stage1 intro should call PlayerComponent intro methods directly.")
@@ -60,9 +62,9 @@ func _test_stage_boundaries(failures: Array[String]) -> void:
 	_expect(not stage2.contains("player?.Call(\"freeze\"") and not stage2.contains("player?.Call(\"set_paused\""), failures, "Stage2 should call PlayerComponent/CharacterComponent methods directly for gameplay locks.")
 
 	_expect(not stage3.contains("unlock_window_expand"), failures, "Stage3 should not unlock F; Stage4 owns PlayerComponent.unlock_window_expand.")
-	_expect(not stage4.contains("player?.HasMethod(\"unlock_window_expand\""), failures, "Stage4 should not use HasMethod for PlayerComponent.unlock_window_expand.")
-	_expect(not stage4.contains("player.Call(\"unlock_window_expand\"") and not stage4.contains("player?.Call(\"unlock_window_expand\""), failures, "Stage4 should call PlayerComponent.unlock_window_expand directly.")
-	_expect(stage4.contains("player.unlock_window_expand()"), failures, "Stage4 should directly call PlayerComponent.unlock_window_expand for the opening ability pickup.")
+	_expect(not stage4.contains("player?.HasMethod(\"unlock_window_expand\"") and not window_expand_pickup.contains("player?.HasMethod(\"unlock_window_expand\""), failures, "Stage4 window-expand path should not use HasMethod for PlayerComponent.unlock_window_expand.")
+	_expect(not stage4.contains("player.Call(\"unlock_window_expand\"") and not stage4.contains("player?.Call(\"unlock_window_expand\"") and not window_expand_pickup.contains("player.Call(\"unlock_window_expand\"") and not window_expand_pickup.contains("player?.Call(\"unlock_window_expand\""), failures, "Stage4 window-expand path should call PlayerComponent.unlock_window_expand directly.")
+	_expect(window_expand_pickup.contains("player.unlock_window_expand()"), failures, "WindowExpandUnlockPickup should directly call PlayerComponent.unlock_window_expand for the opening ability pickup.")
 	_expect(stage3.contains("private WindowBoundsManager? ResolveWindowBoundsManager()"), failures, "Stage3 should resolve WindowBoundsManager as a concrete C# type.")
 	_expect(not stage3.contains("manager.Call(\"begin_temporary_edges\"") and not stage3.contains("manager.Call(\"end_temporary_edges\""), failures, "Stage3 should call WindowBoundsManager temporary edge methods directly.")
 	_expect(stage3.contains("button.TriggeredEvent +=") and not stage3.contains("button.triggered +="), failures, "Stage3 should subscribe to mechanism buttons through pure C# events.")
