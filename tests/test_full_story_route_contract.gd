@@ -72,11 +72,13 @@ func _test_story_dialogue_contract(failures: Array[String]) -> void:
 	_expect(stage5_dialogue.contains("~ stage5_t01_ending"), failures, "Stage5 should expose the non-death ending title.")
 	for line in [
 		"澄息: 到头了。",
-		"澄息: 什么都没有。",
-		"澄息: 我还以为至少会有一扇门。",
-		"澄息: 也行。",
-		"澄息: 你看见过我。",
+		"澄息: 这里什么都没有。",
+		"澄息: ……不对。",
+		"澄息: 刚才那道缝，像是在看回来。",
+		"澄息: 别问我。我也不想知道。",
+		"澄息: 至少你看见过我。",
 		"澄息: 这件事……应该算数。",
+		"澄息: 如果还有下一次，别装作没来过。",
 	]:
 		_expect(stage5_dialogue.contains(line), failures, "Stage5 ending dialogue should keep user-specified line: %s" % line)
 	_expect(not stage5_dialogue.contains("import \"res://addons/dialogue_manager/dialogue_file/global.dialogue\""), failures, "Stage5 dialogue should not import global.dialogue.")
@@ -121,6 +123,13 @@ func _test_stage5_runtime_ending_contract(failures: Array[String]) -> void:
 	_expect(bg_layer != null and not bg_layer.collision_enabled, failures, "Stage5 should use non-collision TileMap background.")
 	for removed_path in ["TileLayer/RoomBackdrop", "TileLayer/Floor", "TileLayer/LeftWall", "TileLayer/RightWall", "TileLayer/Ceiling"]:
 		_expect(stage.get_node_or_null(removed_path) == null, failures, "Stage5 should not keep greybox terrain node: %s" % removed_path)
+	for suspense_path in [
+		"Mechanism/Stage5LabDecor/SuspenseFalseDoorFrame",
+		"Mechanism/Stage5LabDecor/LastObservationTrace",
+		"Mechanism/Stage5LabDecor/DistantExitHairline",
+		"Mechanism/Stage5LabDecor/RestPointUnlitExitCable",
+	]:
+		_expect(stage.get_node_or_null(suspense_path) != null, failures, "Stage5 should carry visual suspense instead of reading as a plain empty end room: %s" % suspense_path)
 	var trigger := stage.get_node_or_null("Mechanism/EndingTrigger")
 	var ending_canvas := stage.get_node_or_null("EndingCanvas")
 	_expect(trigger is Area2D, failures, "Stage5 should have a runtime EndingTrigger Area2D.")

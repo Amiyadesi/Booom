@@ -442,6 +442,60 @@ points = PackedVector2Array(3, -68, -2, -28, 4, 8, -3, 52)
 width = 2.0
 default_color = Color(0.78, 1, 1, 0.56)
 
+[node name="SuspenseFalseDoorFrame" type="Node2D" parent="Mechanism/Stage5LabDecor"]
+z_index = -1
+position = Vector2(1042, 492)
+
+[node name="FalseDoorOuterShadow" type="Polygon2D" parent="Mechanism/Stage5LabDecor/SuspenseFalseDoorFrame"]
+color = Color(0.006, 0.012, 0.018, 0.72)
+polygon = PackedVector2Array(-158, -142, 158, -142, 174, -118, 174, 118, 158, 142, -158, 142, -174, 118, -174, -118)
+
+[node name="FalseDoorBrokenRim" type="Line2D" parent="Mechanism/Stage5LabDecor/SuspenseFalseDoorFrame"]
+points = PackedVector2Array(-146, -126, 142, -126, 164, -104, 164, 104, 142, 126, 24, 126, 8, 114, -26, 126, -142, 126, -164, 104, -164, -104, -146, -126)
+width = 4.0
+default_color = Color(0.14, 0.3, 0.35, 0.46)
+
+[node name="FalseDoorHairline" type="Line2D" parent="Mechanism/Stage5LabDecor/SuspenseFalseDoorFrame"]
+points = PackedVector2Array(-4, -116, -4, -38, 4, -18, 0, 24, 5, 76, 1, 118)
+width = 2.0
+default_color = Color(0.58, 1, 1, 0.34)
+
+[node name="FalseDoorColdLeak" type="Polygon2D" parent="Mechanism/Stage5LabDecor/SuspenseFalseDoorFrame"]
+color = Color(0.05, 0.82, 1, 0.085)
+polygon = PackedVector2Array(-18, -108, 10, -96, 26, -28, 16, 76, -10, 118, -26, 42)
+
+[node name="LastObservationTrace" type="Node2D" parent="Mechanism/Stage5LabDecor"]
+position = Vector2(1040, 552)
+
+[node name="TraceHalo" type="Polygon2D" parent="Mechanism/Stage5LabDecor/LastObservationTrace"]
+color = Color(0.42, 1, 0.92, 0.07)
+polygon = PackedVector2Array(0, -78, 54, -54, 74, 0, 54, 54, 0, 78, -54, 54, -74, 0, -54, -54)
+
+[node name="TraceBrokenOrbitA" type="Line2D" parent="Mechanism/Stage5LabDecor/LastObservationTrace"]
+points = PackedVector2Array(-66, -10, -34, -42, 10, -54, 48, -28, 66, 8)
+width = 2.0
+default_color = Color(0.58, 1, 0.92, 0.24)
+
+[node name="TraceBrokenOrbitB" type="Line2D" parent="Mechanism/Stage5LabDecor/LastObservationTrace"]
+points = PackedVector2Array(62, 24, 24, 54, -18, 48, -54, 18)
+width = 2.0
+default_color = Color(0.58, 1, 0.92, 0.18)
+
+[node name="DistantExitHairline" type="Line2D" parent="Mechanism/Stage5LabDecor"]
+points = PackedVector2Array(1216, 365, 1216, 538)
+width = 2.0
+default_color = Color(0.7, 1, 1, 0.22)
+
+[node name="DistantExitDustA" type="Polygon2D" parent="Mechanism/Stage5LabDecor"]
+position = Vector2(1196, 406)
+color = Color(0.66, 1, 1, 0.16)
+polygon = PackedVector2Array(0, -5, 4, 0, 0, 5, -4, 0)
+
+[node name="DistantExitDustB" type="Polygon2D" parent="Mechanism/Stage5LabDecor"]
+position = Vector2(1228, 516)
+color = Color(0.66, 1, 1, 0.12)
+polygon = PackedVector2Array(0, -4, 3, 0, 0, 4, -3, 0)
+
 [node name="LeftPowerRib" type="Line2D" parent="Mechanism/Stage5LabDecor" unique_id=996241934]
 points = PackedVector2Array(510, 338, 510, 586)
 width = 18.0
@@ -481,6 +535,11 @@ polygon = PackedVector2Array(-112, -16, 112, -16, 138, 8, 96, 24, -96, 24, -138,
 points = PackedVector2Array(-76, -7, 76, -7)
 width = 2.0
 default_color = Color(0.34, 0.9, 1, 0.28)
+
+[node name="RestPointUnlitExitCable" type="Line2D" parent="Mechanism/Stage5LabDecor"]
+points = PackedVector2Array(1078, 604, 1126, 590, 1168, 594, 1210, 566)
+width = 5.0
+default_color = Color(0.04, 0.09, 0.11, 0.68)
 
 [node name="EndingGlow" type="Polygon2D" parent="Mechanism" unique_id=1843548226]
 z_index = -1

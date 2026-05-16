@@ -18,6 +18,7 @@ const GAME_SOURCE := "res://scripts/csharp/Game/Game.cs"
 const WINDOW_BOUNDS_MANAGER_SOURCE := "res://scripts/csharp/CoreOrgan/Window/WindowBoundsManager.cs"
 const WINDOW_EXPAND_PICKUP_SCENE := "res://scenes/StageOrgan/Interactables/window_expand_unlock_pickup.tscn"
 const WINDOW_EXPAND_PICKUP_SCRIPT := "res://scripts/csharp/StageOrgan/Interactables/WindowExpandUnlockPickup.cs"
+const WINDOW_EXPAND_PICKUP_TEXTURE := "res://assets/pickups/window_expand_unlock_core.png"
 
 const EXPECTED_PHASES := [
 	"phase1_tracking",
@@ -127,8 +128,11 @@ func _test_stage4_script_and_dialogue_contract(failures: Array[String]) -> void:
 	_expect(source.contains("health_changed") and source.contains("BossHealthBar"), failures, "Stage4 should connect FinalBoss health changes to an authored boss health HUD.")
 	_expect(ResourceLoader.exists(WINDOW_EXPAND_PICKUP_SCRIPT), failures, "Stage4 should add a C# WindowExpandUnlockPickup script.")
 	_expect(ResourceLoader.exists(WINDOW_EXPAND_PICKUP_SCENE), failures, "Stage4 should add an authored WindowExpandUnlockPickup scene.")
+	_expect(ResourceLoader.exists(WINDOW_EXPAND_PICKUP_TEXTURE), failures, "Stage4 should keep the generated window-expand pickup texture imported as a project asset.")
 	_expect(source.contains("WindowExpandUnlockPickup") and source.contains("WindowExpandUnlocked += OnWindowExpandUnlocked"), failures, "Stage4 should listen to the authored window-expand pickup instead of unlocking F from the boss trigger.")
 	_expect(pickup_source.contains("unlock_window_expand") and pickup_source.contains("window_expand_unlocked"), failures, "WindowExpandUnlockPickup should unlock and persist the player's F window-expand ability.")
+	var pickup_scene_source := _read_text(WINDOW_EXPAND_PICKUP_SCENE)
+	_expect(pickup_scene_source.contains("window_expand_unlock_core.png") and pickup_scene_source.contains("CoreSprite"), failures, "WindowExpandUnlockPickup should use the generated pickup image, not only fallback vector shapes.")
 	_expect(source.contains("trigger_phase3_camera_detach") and source.contains("restore_phase3_camera_detach"), failures, "Stage4 should own Phase3 camera detach/restore.")
 	_expect(source.contains("SetStage4CameraFollowTarget") and source.contains("CameraZone/PhantomCamera2D"), failures, "Stage4 should bind the authored Stage4 PhantomCamera to the player on enter/restore.")
 	_expect(pickup_source.contains("unlock_window_expand") and source.contains("IsWindowExpandUnlockedForBossStart") and source.contains("is_window_expand_unlocked"), failures, "Stage4 pickup should unlock F, while BossStartTrigger only acts as an already-unlocked legacy fallback.")
@@ -336,11 +340,13 @@ func _test_stage4_to_stage5_ending_contract(failures: Array[String]) -> void:
 	_expect(dialogue.contains("~ stage5_t01_ending"), failures, "stage5.dialogue should expose the ending title.")
 	for line in [
 		"澄息: 到头了。",
-		"澄息: 什么都没有。",
-		"澄息: 我还以为至少会有一扇门。",
-		"澄息: 也行。",
-		"澄息: 你看见过我。",
+		"澄息: 这里什么都没有。",
+		"澄息: ……不对。",
+		"澄息: 刚才那道缝，像是在看回来。",
+		"澄息: 别问我。我也不想知道。",
+		"澄息: 至少你看见过我。",
 		"澄息: 这件事……应该算数。",
+		"澄息: 如果还有下一次，别装作没来过。",
 	]:
 		_expect(dialogue.contains(line), failures, "Stage5 ending dialogue should keep the humanized Chengxi line: %s" % line)
 	_expect(not dialogue.contains("death") and not dialogue.contains("revive") and not dialogue.contains("encourage"), failures, "stage5.dialogue should not add death encouragement titles.")
@@ -362,6 +368,13 @@ func _test_stage4_to_stage5_ending_contract(failures: Array[String]) -> void:
 	_expect(bg_layer != null and bg_layer.get_used_cells().size() >= 300, failures, "Stage5 background TileMap should fill the ending-room laboratory wall.")
 	for removed_path in ["TileLayer/RoomBackdrop", "TileLayer/Floor", "TileLayer/LeftWall", "TileLayer/RightWall", "TileLayer/Ceiling"]:
 		_expect(stage.get_node_or_null(removed_path) == null, failures, "Stage5 should not use greybox terrain node: %s" % removed_path)
+	for suspense_path in [
+		"Mechanism/Stage5LabDecor/SuspenseFalseDoorFrame",
+		"Mechanism/Stage5LabDecor/LastObservationTrace",
+		"Mechanism/Stage5LabDecor/DistantExitHairline",
+		"Mechanism/Stage5LabDecor/RestPointUnlitExitCable",
+	]:
+		_expect(stage.get_node_or_null(suspense_path) != null, failures, "Stage5 should keep a visual unresolved thread: %s" % suspense_path)
 	var entry_door := stage.get_node_or_null("Mechanism/EntryDoor")
 	_expect(entry_door != null, failures, "Stage5 should expose an entry door for Stage4 -> Stage5 spawning.")
 	if entry_door != null:
