@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" uid="uid://dhf1gu5akfv4y" path="res://assets/LaboratoryTileset.png" id="5_tileset"]
 [ext_resource type="Script" uid="uid://bhexx6mj1xv3q" path="res://addons/phantom_camera/scripts/phantom_camera/phantom_camera_2d.gd" id="6_pcam"]
 [ext_resource type="Script" uid="uid://8umksf8e80fw" path="res://addons/phantom_camera/scripts/resources/tween_resource.gd" id="7_tween"]
+[ext_resource type="PackedScene" path="res://scenes/StageOrgan/Interactables/window_expand_unlock_pickup.tscn" id="8_window_pickup"]
 [ext_resource type="Shader" uid="uid://v11c4btk4al8" path="res://reousrces/shader/star.gdshader" id="9_02pjv"]
 
 [sub_resource type="TileMapPattern" id="TileMapPattern_4kt5n"]
@@ -70,6 +71,25 @@ shader_parameter/chromatic = 0.003
 shader_parameter/shake = 0.008
 shader_parameter/pixelated = false
 shader_parameter/pixel_size = 4.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stage4_health_bg"]
+bg_color = Color(0.015, 0.018, 0.026, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.12, 0.78, 0.86, 0.95)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stage4_health_fill"]
+bg_color = Color(0.95, 0.16, 0.08, 0.96)
+corner_radius_top_left = 1
+corner_radius_top_right = 1
+corner_radius_bottom_right = 1
+corner_radius_bottom_left = 1
 
 [sub_resource type="Resource" id="Resource_stage4_camera_tween"]
 script = ExtResource("7_tween")
@@ -134,9 +154,35 @@ offset_left = -300.0
 offset_top = 22.0
 offset_right = 300.0
 offset_bottom = 42.0
+theme_override_styles/background = SubResource("StyleBoxFlat_stage4_health_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_stage4_health_fill")
 max_value = 240.0
 value = 240.0
 show_percentage = false
+
+[node name="BossHealthPhase70" type="ColorRect" parent="StageUI"]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = 117.0
+offset_top = 19.0
+offset_right = 121.0
+offset_bottom = 45.0
+color = Color(0.1, 0.95, 1, 0.72)
+mouse_filter = 2
+
+[node name="BossHealthPhase35" type="ColorRect" parent="StageUI"]
+visible = false
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -93.0
+offset_top = 19.0
+offset_right = -89.0
+offset_bottom = 45.0
+color = Color(1, 0.62, 0.08, 0.72)
+mouse_filter = 2
 
 [node name="BreakWindow" type="ColorRect" parent="StageUI" unique_id=979230080]
 visible = false
@@ -174,6 +220,9 @@ shape = SubResource("RectangleShape2D_stage4_camera")
 debug_color = Color(0, 0.6, 0.69803923, 0)
 
 [node name="Mechanism" type="Node2D" parent="." unique_id=2140197131]
+
+[node name="WindowExpandUnlockPickup" parent="Mechanism" instance=ExtResource("8_window_pickup")]
+position = Vector2(468, 584)
 
 [node name="FinalBossArena" type="Node2D" parent="Mechanism" unique_id=1785680907]
 

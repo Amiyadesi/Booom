@@ -71,12 +71,12 @@ func _test_story_dialogue_contract(failures: Array[String]) -> void:
 	var stage5_dialogue := _read_text(STAGE5_DIALOGUE)
 	_expect(stage5_dialogue.contains("~ stage5_t01_ending"), failures, "Stage5 should expose the non-death ending title.")
 	for line in [
-		"澄息: ……你要走了吗。",
-		"澄息: （停顿）",
-		"澄息: 没关系。",
-		"澄息: 你来过这里，看见过我。",
-		"澄息: 这就够了。",
-		"澄息: ……下次还会来吗？",
+		"澄息: 到头了。",
+		"澄息: 什么都没有。",
+		"澄息: 我还以为至少会有一扇门。",
+		"澄息: 也行。",
+		"澄息: 你看见过我。",
+		"澄息: 这件事……应该算数。",
 	]:
 		_expect(stage5_dialogue.contains(line), failures, "Stage5 ending dialogue should keep user-specified line: %s" % line)
 	_expect(not stage5_dialogue.contains("import \"res://addons/dialogue_manager/dialogue_file/global.dialogue\""), failures, "Stage5 dialogue should not import global.dialogue.")

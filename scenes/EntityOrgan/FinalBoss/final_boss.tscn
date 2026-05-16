@@ -38,6 +38,9 @@ shader_parameter/breath_freq = 0.021
 [sub_resource type="CircleShape2D" id="CircleShape2D_hurtbox"]
 radius = 72.0
 
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_laser_warning"]
+blend_mode = 1
+
 [node name="FinalBoss" type="Node2D" unique_id=1524104139]
 script = ExtResource("1_script")
 projectile_scene = ExtResource("4_projectile")
@@ -66,6 +69,17 @@ polygon = PackedVector2Array(0, -28, 24, 0, 0, 28, -24, 0)
 uv = PackedVector2Array(0, -28, 24, 0, 0, 28, -24, 0)
 
 [node name="BulletSpawner" type="Node2D" parent="." unique_id=889364700]
+
+[node name="LaserWarningLine" type="Line2D" parent="."]
+visible = false
+material = SubResource("CanvasItemMaterial_laser_warning")
+z_index = 25
+points = PackedVector2Array(0, 0, 1, 0)
+width = 6.0
+default_color = Color(1, 0.08, 0.02, 0.48)
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
 
 [node name="BossLaserBeam" parent="." unique_id=443025561 instance=ExtResource("5_laser")]
 damage = 2

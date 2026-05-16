@@ -41,6 +41,7 @@ public partial class Game : Node2D
     private string _activeStageDialogueTitle = "";
     private Resource? _queuedStageDialogueResource;
     private string _queuedStageDialogueTitle = "";
+    private bool _queuedStageDialoguePlayable;
     private bool _gameEntryDialogueChecked;
     private bool _shouldPlayGameEntryDialogue;
     private bool _stageDialogueActive;
@@ -409,21 +410,50 @@ public partial class Game : Node2D
         {
             _queuedStageDialogueResource = dialogueResource;
             _queuedStageDialogueTitle = title;
+            _queuedStageDialoguePlayable = false;
             return;
         }
 
         StartStageDialogue(dialogueResource, title);
     }
 
-    private void StartStageDialogue(Resource dialogueResource, string title)
+    public void request_playable_stage_dialogue(Resource dialogueResource, string title)
+    {
+        if (_stageDialogueActive)
+        {
+            _queuedStageDialogueResource = dialogueResource;
+            _queuedStageDialogueTitle = title;
+            _queuedStageDialoguePlayable = true;
+            return;
+        }
+
+        StartStageDialogue(dialogueResource, title, playable: true);
+    }
+
+    private void StartStageDialogue(Resource dialogueResource, string title, bool playable = false)
     {
         _activeStageDialogueTitle = title;
         _stageDialogueActive = true;
         if (_modularBalloon != null)
         {
+            ConfigureStageDialogueBalloon(playable);
             _modularBalloon.Connect("dialogue_ended", Callable.From(_on_stage_dialogue_ended), (uint)ConnectFlags.OneShot);
             _modularBalloon.Call("start", dialogueResource, title, BuildDialogueExtraStates());
         }
+    }
+
+    private void ConfigureStageDialogueBalloon(bool playable)
+    {
+        if (_modularBalloon == null)
+        {
+            return;
+        }
+
+        _modularBalloon.Set("will_block_other_input", !playable);
+        _modularBalloon.Set("auto_advance", playable);
+        _modularBalloon.Set("auto_advance_delay", playable ? 1.15f : 1.5f);
+        _modularBalloon.Set("auto_advance_mode", "text_length");
+        _modularBalloon.Set("auto_advance_text_multiplier", playable ? 0.045f : 0.03f);
     }
 
     private GodotArray BuildDialogueExtraStates()
@@ -457,9 +487,11 @@ public partial class Game : Node2D
         {
             var resource = _queuedStageDialogueResource;
             var title = _queuedStageDialogueTitle;
+            var playable = _queuedStageDialoguePlayable;
             _queuedStageDialogueResource = null;
             _queuedStageDialogueTitle = "";
-            StartStageDialogue(resource, title);
+            _queuedStageDialoguePlayable = false;
+            StartStageDialogue(resource, title, playable);
         }
     }
 

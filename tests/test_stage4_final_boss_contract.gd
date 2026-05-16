@@ -16,6 +16,8 @@ const STAGE5_SCENE := "res://scenes/Game/Stage/stage5.tscn"
 const STAGE5_DIALOGUE := "res://addons/dialogue_manager/dialogue_file/stage5.dialogue"
 const GAME_SOURCE := "res://scripts/csharp/Game/Game.cs"
 const WINDOW_BOUNDS_MANAGER_SOURCE := "res://scripts/csharp/CoreOrgan/Window/WindowBoundsManager.cs"
+const WINDOW_EXPAND_PICKUP_SCENE := "res://scenes/StageOrgan/Interactables/window_expand_unlock_pickup.tscn"
+const WINDOW_EXPAND_PICKUP_SCRIPT := "res://scripts/csharp/StageOrgan/Interactables/WindowExpandUnlockPickup.cs"
 
 const EXPECTED_PHASES := [
 	"phase1_tracking",
@@ -77,6 +79,9 @@ func _test_final_boss_contract(failures: Array[String]) -> void:
 	_expect(source.contains("spawn_points_path") and source.contains("SpawnPoints"), failures, "FinalBoss should read authored SpawnPoints instead of moving them with the boss.")
 	_expect(source.contains("FireSpreadBullets") and source.contains("SpawnProjectile"), failures, "Phase 1/2 should fire aimed spread projectiles.")
 	_expect(source.contains("BossLaserBeam") and source.contains("BeginLaserSweep"), failures, "FinalBoss should own a reusable BossLaserBeam sweep.")
+	_expect(source.contains("LaserWarningLine") and source.contains("laser_warning_seconds"), failures, "FinalBoss laser sweeps should have an authored pre-fire warning line and windup duration.")
+	_expect(source.contains("BeginLaserWarning") and source.contains("TickLaserWarning") and source.contains("_laserWarningActive"), failures, "FinalBoss should wind up laser attacks before enabling the damaging beam.")
+	_expect(source.contains("AudioCue.BossPreAttack") and source.find("AudioCue.BossPreAttack") < source.find("AudioCue.BossLaser"), failures, "FinalBoss should play a pre-attack cue before the laser cue.")
 	_expect(source.contains("boss_laser_shader.tres") and source.contains("ApplyBossLaserMaterial") and source.contains("Duplicate(true)"), failures, "FinalBoss should use a duplicated boss laser material, not the player laser .tres.")
 	_expect(source.contains("PerformPhase1Tracking"), failures, "Phase 1 should run fixed-point tracking attacks.")
 	_expect(source.contains("PerformPhase2WindowTug"), failures, "Phase 2 should shrink the window and apply gravity pressure.")
@@ -98,6 +103,7 @@ func _test_final_boss_contract(failures: Array[String]) -> void:
 
 	var scene_source := _read_text(FINAL_BOSS_SCENE)
 	_expect(scene_source.contains("BossLaserBeam"), failures, "FinalBoss scene should contain a BossLaserBeam child.")
+	_expect(scene_source.contains("LaserWarningLine") and scene_source.contains("visible = false"), failures, "FinalBoss scene should author a hidden LaserWarningLine child.")
 	_expect(scene_source.contains("polygon_boss_projectile_2d.tscn"), failures, "FinalBoss scene should reference the reusable polygon projectile scene.")
 	_expect(scene_source.contains("receiver_path = NodePath(\"..\")"), failures, "FinalBoss Hurtbox should explicitly forward hits to the FinalBoss root receiver.")
 	_expect(scene_source.contains("rect = Rect2(-96") or scene_source.contains("rect = Rect2(-100"), failures, "FinalBoss MainViewportVisibility should cover the boss body instead of using the tiny default rect.")
@@ -113,16 +119,25 @@ func _test_stage4_script_and_dialogue_contract(failures: Array[String]) -> void:
 	_expect(ResourceLoader.exists(STAGE4_SCENE) and load(STAGE4_SCENE) != null, failures, "Stage4 scene should load.")
 
 	var source := _read_text(STAGE4_SCRIPT)
+	var game_source := _read_text(GAME_SOURCE)
+	var pickup_source := _read_text(WINDOW_EXPAND_PICKUP_SCRIPT)
 	_expect(source.contains("partial class Stage4"), failures, "Stage4 should be implemented in C#.")
 	_expect(source.contains("StageLevelId = 4"), failures, "Stage4 should store one-shot flags under LevelModule stage 4.")
 	_expect(source.contains("FinalBoss") and source.contains("phase_changed") and source.contains("defeated"), failures, "Stage4 should connect FinalBoss phase and defeat signals.")
 	_expect(source.contains("health_changed") and source.contains("BossHealthBar"), failures, "Stage4 should connect FinalBoss health changes to an authored boss health HUD.")
+	_expect(ResourceLoader.exists(WINDOW_EXPAND_PICKUP_SCRIPT), failures, "Stage4 should add a C# WindowExpandUnlockPickup script.")
+	_expect(ResourceLoader.exists(WINDOW_EXPAND_PICKUP_SCENE), failures, "Stage4 should add an authored WindowExpandUnlockPickup scene.")
+	_expect(source.contains("WindowExpandUnlockPickup") and source.contains("WindowExpandUnlocked += OnWindowExpandUnlocked"), failures, "Stage4 should listen to the authored window-expand pickup instead of unlocking F from the boss trigger.")
+	_expect(pickup_source.contains("unlock_window_expand") and pickup_source.contains("window_expand_unlocked"), failures, "WindowExpandUnlockPickup should unlock and persist the player's F window-expand ability.")
 	_expect(source.contains("trigger_phase3_camera_detach") and source.contains("restore_phase3_camera_detach"), failures, "Stage4 should own Phase3 camera detach/restore.")
 	_expect(source.contains("SetStage4CameraFollowTarget") and source.contains("CameraZone/PhantomCamera2D"), failures, "Stage4 should bind the authored Stage4 PhantomCamera to the player on enter/restore.")
-	_expect(source.contains("unlock_window_expand") and source.contains("is_window_expand_unlocked"), failures, "Stage4 opening should unlock the player's F window-expand ability before starting FinalBoss.")
+	_expect(pickup_source.contains("unlock_window_expand") and source.contains("IsWindowExpandUnlockedForBossStart") and source.contains("is_window_expand_unlocked"), failures, "Stage4 pickup should unlock F, while BossStartTrigger only acts as an already-unlocked legacy fallback.")
 	_expect(not source.contains("GdAccess.PlayerModule"), failures, "Stage4 should not read PlayerModule.custom directly; PlayerComponent is the window-expand unlock authority.")
-	_expect(source.contains("StartFinalBoss") and source.find("unlock_window_expand") < source.find("StartFinalBoss"), failures, "Stage4 should unlock F before starting the FinalBoss encounter.")
+	_expect(source.contains("StartFinalBossAfterWindowExpandUnlock") and pickup_source.find("unlock_window_expand") < pickup_source.find("EmitSignal"), failures, "Stage4 should unlock F from the pickup before starting the FinalBoss encounter.")
+	_expect(not source.contains("UnlockWindowExpandAndQueueBossStart();"), failures, "BossStartTrigger should not be the normal first-time F unlock entrypoint.")
 	_expect(source.contains("OnDialogueFinished") and source.contains("T02WindowExpandUnlock"), failures, "Stage4 should wait for the unlock dialogue before starting Boss when the dialogue is shown.")
+	_expect(source.contains("RequestStage4PlayableDialogueOnce") and source.contains("request_playable_stage_dialogue"), failures, "Stage4 combat barks should use the non-blocking playable dialogue path.")
+	_expect(game_source.contains("request_playable_stage_dialogue") and game_source.contains("will_block_other_input") and game_source.contains("auto_advance"), failures, "Game should expose a playable dialogue path that auto-advances without swallowing gameplay input.")
 	_expect(source.contains("is_phase2_pressure_active()") and source.contains("counter_phase2_pressure()"), failures, "Stage4 F counter should only spend when FinalBoss has an active Phase2 pressure beat.")
 	_expect(source.contains("VictoryDoor") and source.contains("SetVictoryExitDoorAvailable"), failures, "Stage4 should reveal a normal exit door to Stage5 after FinalBoss defeat.")
 	_expect(source.contains("SetDeferred(Area2D.PropertyName.Monitoring") and source.contains("SetDeferred(Area2D.PropertyName.Monitorable"), failures, "Stage4 VictoryDoor availability should defer Area2D monitoring changes for signal-safe scene transitions.")
@@ -141,6 +156,7 @@ func _test_stage4_script_and_dialogue_contract(failures: Array[String]) -> void:
 	var dialogue := _read_text(STAGE4_DIALOGUE)
 	for title in STAGE4_TITLES:
 		_expect(dialogue.contains("~ %s" % title), failures, "stage4.dialogue should expose title: %s" % title)
+	_expect(not dialogue.contains("F ") and not dialogue.contains("用 F") and not dialogue.contains("观测本身"), failures, "Stage4 combat dialogue should not read like control/mechanic tutorial text.")
 
 
 func _test_stage4_scene_contract(failures: Array[String]) -> void:
@@ -217,6 +233,7 @@ func _test_stage4_scene_contract(failures: Array[String]) -> void:
 		for index in range(1, 5):
 			_expect(spawn_points.get_node_or_null("SpawnPoint%d" % index) is Marker2D, failures, "Stage4 should author SpawnPoint%d as Marker2D." % index)
 	_expect(stage.get_node_or_null("Mechanism/FinalBossArena/BossStartTrigger") is Area2D, failures, "Stage4 should have an authored boss start trigger.")
+	_expect(stage.get_node_or_null("Mechanism/WindowExpandUnlockPickup") is Area2D, failures, "Stage4 should place an authored window-expand pickup before the boss trigger.")
 	_expect(stage.get_node_or_null("Mechanism/FinalBossArena/Phase3HintLabel") is Label, failures, "Stage4 should have a hidden Phase 3 drag-window hint label.")
 	_expect(stage.get_node_or_null("Mechanism/FinalBossArena/VictoryBeacon") != null, failures, "Stage4 should have a victory beacon revealed after boss defeat.")
 	var victory_door := stage.get_node_or_null("Mechanism/FinalBossArena/VictoryDoor")
@@ -232,6 +249,8 @@ func _test_stage4_scene_contract(failures: Array[String]) -> void:
 	_expect(boss_health_bar != null, failures, "Stage4 should author a BossHealthBar HUD for the FinalBoss encounter.")
 	if boss_health_bar != null:
 		_expect(not boss_health_bar.visible, failures, "Stage4 BossHealthBar should start hidden before the encounter.")
+		_expect(boss_health_bar.get_theme_stylebox("fill") != null and boss_health_bar.get_theme_stylebox("background") != null, failures, "Stage4 BossHealthBar should use authored non-default styleboxes.")
+	_expect(stage.get_node_or_null("StageUI/BossHealthPhase70") is ColorRect and stage.get_node_or_null("StageUI/BossHealthPhase35") is ColorRect, failures, "Stage4 BossHealthBar should show 70% and 35% phase tick marks.")
 	var break_window := stage.get_node_or_null("StageUI/BreakWindow") as ColorRect
 	_expect(break_window != null, failures, "Stage4 should author a BreakWindow ColorRect overlay for the Phase3 black-window sequence.")
 	if break_window != null:
@@ -315,6 +334,15 @@ func _test_stage4_to_stage5_ending_contract(failures: Array[String]) -> void:
 
 	var dialogue := _read_text(STAGE5_DIALOGUE)
 	_expect(dialogue.contains("~ stage5_t01_ending"), failures, "stage5.dialogue should expose the ending title.")
+	for line in [
+		"澄息: 到头了。",
+		"澄息: 什么都没有。",
+		"澄息: 我还以为至少会有一扇门。",
+		"澄息: 也行。",
+		"澄息: 你看见过我。",
+		"澄息: 这件事……应该算数。",
+	]:
+		_expect(dialogue.contains(line), failures, "Stage5 ending dialogue should keep the humanized Chengxi line: %s" % line)
 	_expect(not dialogue.contains("death") and not dialogue.contains("revive") and not dialogue.contains("encourage"), failures, "stage5.dialogue should not add death encouragement titles.")
 
 	var packed := load(STAGE5_SCENE) as PackedScene

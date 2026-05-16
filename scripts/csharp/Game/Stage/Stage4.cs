@@ -14,6 +14,7 @@ public partial class Stage4 : BaseStage
     private const string Phase2WindowTug = "phase2_window_tug";
     private const string Phase3CameraDetach = "phase3_camera_detach";
     private const string FinalBossArenaPath = "Mechanism/FinalBossArena";
+    private const string WindowExpandPickupPath = "Mechanism/WindowExpandUnlockPickup";
     private const string BreakWindowPath = "StageUI/BreakWindow";
     private const float Phase2WindowCounterObservationCost = 0.5f;
 
@@ -32,11 +33,14 @@ public partial class Stage4 : BaseStage
     [Export] public float phase3_deep_black_transparency = 0.78f;
 
     private FinalBoss? _finalBoss;
+    private WindowExpandUnlockPickup? _windowExpandPickup;
     private Area2D? _bossStartTrigger;
     private Label? _phase3HintLabel;
     private Node? _victoryBeacon;
     private GameDoor? _victoryDoor;
     private ProgressBar? _bossHealthBar;
+    private ColorRect? _bossHealthPhase70;
+    private ColorRect? _bossHealthPhase35;
     private ColorRect? _breakWindow;
     private ShaderMaterial? _breakWindowMaterial;
     private Tween? _breakWindowTween;
@@ -53,11 +57,14 @@ public partial class Stage4 : BaseStage
     {
         AddToGroup("stage4");
         _finalBoss = GetNodeOrNull<FinalBoss>($"{FinalBossArenaPath}/FinalBoss");
+        _windowExpandPickup = GetNodeOrNull<WindowExpandUnlockPickup>(WindowExpandPickupPath);
         _bossStartTrigger = GetNodeOrNull<Area2D>($"{FinalBossArenaPath}/BossStartTrigger");
         _phase3HintLabel = GetNodeOrNull<Label>($"{FinalBossArenaPath}/Phase3HintLabel");
         _victoryBeacon = GetNodeOrNull<Node>($"{FinalBossArenaPath}/VictoryBeacon");
         _victoryDoor = GetNodeOrNull<GameDoor>($"{FinalBossArenaPath}/VictoryDoor");
         _bossHealthBar = GetNodeOrNull<ProgressBar>("StageUI/BossHealthBar");
+        _bossHealthPhase70 = GetNodeOrNull<ColorRect>("StageUI/BossHealthPhase70");
+        _bossHealthPhase35 = GetNodeOrNull<ColorRect>("StageUI/BossHealthPhase35");
         _breakWindow = GetNodeOrNull<ColorRect>(BreakWindowPath);
         _phantomCamera2D = GetNodeOrNull<Node>("CameraZone/PhantomCamera2D") ?? FindChild("PhantomCamera2D", true, false);
         PrepareBreakWindowMaterial();
@@ -73,6 +80,10 @@ public partial class Stage4 : BaseStage
         {
             _bossStartTrigger.BodyEntered += OnBossStartTriggerEntered;
         }
+        if (_windowExpandPickup != null)
+        {
+            _windowExpandPickup.WindowExpandUnlocked += OnWindowExpandUnlocked;
+        }
         if (_phase3HintLabel != null)
         {
             _phase3HintLabel.Visible = false;
@@ -81,10 +92,7 @@ public partial class Stage4 : BaseStage
         {
             victoryCanvas.Visible = false;
         }
-        if (_bossHealthBar != null)
-        {
-            _bossHealthBar.Visible = false;
-        }
+        SetBossHealthHudVisible(false);
         SetVictoryExitDoorAvailable(false);
         Connect(SignalName.dialogue_finished, Callable.From<string>(OnDialogueFinished));
     }
@@ -140,7 +148,7 @@ public partial class Stage4 : BaseStage
         }
 
         AudioCues.CrossfadeBgm(MusicCue.Chase, 0.8f);
-        RequestStage4DialogueOnce(T05CameraDetach);
+        RequestStage4PlayableDialogueOnce(T05CameraDetach);
     }
 
     public void restore_phase3_camera_detach()
@@ -181,32 +189,44 @@ public partial class Stage4 : BaseStage
         }
         ConnectPlayerDeathSignal();
 
-        UnlockWindowExpandAndQueueBossStart();
+        StartFinalBossFromLegacyGate();
     }
 
-    private void UnlockWindowExpandAndQueueBossStart()
+    private void OnWindowExpandUnlocked(PlayerComponent? playerNode)
     {
-        var wasWindowExpandUnlocked = IsWindowExpandUnlockedForBossStart();
+        if (player == null && playerNode != null)
+        {
+            player = playerNode;
+        }
+        ConnectPlayerDeathSignal();
+        StartFinalBossAfterWindowExpandUnlock();
+    }
+
+    private void StartFinalBossAfterWindowExpandUnlock()
+    {
         if (player == null)
         {
-            GD.PushWarning("Stage4: boss start reached before PlayerComponent was assigned; waiting for a valid player before starting boss.");
+            GD.PushWarning("Stage4: window expand pickup collected before PlayerComponent was assigned; waiting for boss trigger fallback.");
             return;
         }
 
-        if (!player.is_window_expand_unlocked())
+        AudioCues.Play(AudioCue.Checkpoint);
+        PulseStageWindowVignette(0.48, 0.12, 0.28);
+        if (RequestStage4DialogueOnce(T02WindowExpandUnlock))
         {
-            player.unlock_window_expand();
+            _bossStartPendingAfterUnlockDialogue = true;
+            return;
         }
 
-        if (!wasWindowExpandUnlocked)
+        StartFinalBoss();
+    }
+
+    private void StartFinalBossFromLegacyGate()
+    {
+        if (!IsWindowExpandUnlockedForBossStart())
         {
-            AudioCues.Play(AudioCue.Checkpoint);
-            PulseStageWindowVignette(0.48, 0.12, 0.28);
-            if (RequestStage4DialogueOnce(T02WindowExpandUnlock))
-            {
-                _bossStartPendingAfterUnlockDialogue = true;
-                return;
-            }
+            GD.PushWarning("Stage4: BossStartTrigger reached before WindowExpandUnlockPickup; boss start is waiting for the pickup.");
+            return;
         }
 
         StartFinalBoss();
@@ -239,12 +259,9 @@ public partial class Stage4 : BaseStage
             _finalBoss.ProcessMode = ProcessModeEnum.Inherit;
             OnFinalBossHealthChanged(_finalBoss.current_health, _finalBoss.max_health);
         }
-        if (_bossHealthBar != null)
-        {
-            _bossHealthBar.Visible = true;
-        }
+        SetBossHealthHudVisible(true);
         AudioCues.CrossfadeBgm(MusicCue.FinalBoss, 0.8f);
-        RequestStage4DialogueOnce(T03BossAwake);
+        RequestStage4PlayableDialogueOnce(T03BossAwake);
     }
 
     private void OnFinalBossHealthChanged(int current, int max)
@@ -258,12 +275,28 @@ public partial class Stage4 : BaseStage
         _bossHealthBar.Value = Mathf.Clamp(current, 0, max);
     }
 
+    private void SetBossHealthHudVisible(bool visible)
+    {
+        if (_bossHealthBar != null)
+        {
+            _bossHealthBar.Visible = visible;
+        }
+        if (_bossHealthPhase70 != null)
+        {
+            _bossHealthPhase70.Visible = visible;
+        }
+        if (_bossHealthPhase35 != null)
+        {
+            _bossHealthPhase35.Visible = visible;
+        }
+    }
+
     private void OnFinalBossPhaseChanged(string phase)
     {
         if (phase == Phase2WindowTug)
         {
             SetBossWindowExpandSuppressed(false);
-            RequestStage4DialogueOnce(T04WindowTug);
+            RequestStage4PlayableDialogueOnce(T04WindowTug);
         }
         else
         {
@@ -280,12 +313,9 @@ public partial class Stage4 : BaseStage
         {
             victoryCanvas.Visible = true;
         }
-        if (_bossHealthBar != null)
-        {
-            _bossHealthBar.Visible = false;
-        }
+        SetBossHealthHudVisible(false);
         SetVictoryExitDoorAvailable(true);
-        RequestStage4DialogueOnce(T06BossDefeated);
+        RequestStage4PlayableDialogueOnce(T06BossDefeated);
     }
 
     private void SetVictoryExitDoorAvailable(bool available)
@@ -349,6 +379,26 @@ public partial class Stage4 : BaseStage
 
         SetStageFlag(DialogueSeenFlag(title), true);
         EmitSignal(SignalName.dialogue_requested, dialogue_resource, title);
+        return true;
+    }
+
+    private bool RequestStage4PlayableDialogueOnce(string title)
+    {
+        if (HasDialogueSeen(title) || dialogue_resource == null)
+        {
+            return false;
+        }
+
+        SetStageFlag(DialogueSeenFlag(title), true);
+        var game = GetTree()?.GetFirstNodeInGroup("game");
+        if (game != null && game.HasMethod("request_playable_stage_dialogue"))
+        {
+            game.Call("request_playable_stage_dialogue", dialogue_resource, title);
+        }
+        else
+        {
+            EmitSignal(SignalName.dialogue_requested, dialogue_resource, title);
+        }
         return true;
     }
 
@@ -646,10 +696,7 @@ public partial class Stage4 : BaseStage
             OnFinalBossHealthChanged(_finalBoss.current_health, _finalBoss.max_health);
         }
         restore_phase3_camera_detach();
-        if (_bossHealthBar != null)
-        {
-            _bossHealthBar.Visible = false;
-        }
+        SetBossHealthHudVisible(false);
         if (_victoryBeacon is CanvasItem victoryCanvas)
         {
             victoryCanvas.Visible = false;

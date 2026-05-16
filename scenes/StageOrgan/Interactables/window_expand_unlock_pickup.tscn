@@ -1,0 +1,69 @@
+[gd_scene load_steps=6 format=3 uid="uid://bknw3p4i6wh2y"]
+
+[ext_resource type="Script" path="res://scripts/csharp/StageOrgan/Interactables/WindowExpandUnlockPickup.cs" id="1_script"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_pickup"]
+radius = 42.0
+
+[sub_resource type="Gradient" id="Gradient_pickup_light"]
+colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_pickup_light"]
+gradient = SubResource("Gradient_pickup_light")
+width = 192
+height = 192
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_glow"]
+blend_mode = 1
+
+[node name="WindowExpandUnlockPickup" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_pickup")
+
+[node name="VisualRoot" type="Node2D" parent="."]
+
+[node name="UnlockPointLight" type="PointLight2D" parent="VisualRoot"]
+color = Color(0.46, 1, 1, 1)
+energy = 0.85
+texture = SubResource("GradientTexture2D_pickup_light")
+texture_scale = 1.2
+
+[node name="Halo" type="Polygon2D" parent="VisualRoot"]
+z_index = -1
+material = SubResource("CanvasItemMaterial_glow")
+color = Color(0.16, 0.94, 1, 0.22)
+polygon = PackedVector2Array(0, -42, 24, -24, 42, 0, 24, 24, 0, 42, -24, 24, -42, 0, -24, -24)
+
+[node name="CoreSprite" type="Polygon2D" parent="VisualRoot"]
+material = SubResource("CanvasItemMaterial_glow")
+color = Color(0.82, 1, 0.96, 0.94)
+polygon = PackedVector2Array(0, -22, 16, -12, 22, 0, 14, 18, 0, 28, -14, 18, -22, 0, -16, -12)
+
+[node name="CoreCut" type="Polygon2D" parent="VisualRoot/CoreSprite"]
+color = Color(0.02, 0.04, 0.06, 0.72)
+polygon = PackedVector2Array(0, -10, 8, -5, 10, 2, 4, 11, -4, 11, -10, 2, -8, -5)
+
+[node name="CoreSlashA" type="Line2D" parent="VisualRoot/CoreSprite"]
+material = SubResource("CanvasItemMaterial_glow")
+points = PackedVector2Array(-18, -2, 18, -14)
+width = 2.0
+default_color = Color(0, 1, 1, 0.82)
+
+[node name="CoreSlashB" type="Line2D" parent="VisualRoot/CoreSprite"]
+material = SubResource("CanvasItemMaterial_glow")
+points = PackedVector2Array(-12, 16, 18, 4)
+width = 2.0
+default_color = Color(1, 0.58, 0.16, 0.78)
+
+[node name="StressLine" type="Line2D" parent="VisualRoot"]
+material = SubResource("CanvasItemMaterial_glow")
+points = PackedVector2Array(18, -30, 26, -4, 20, 18)
+width = 3.0
+default_color = Color(1, 0.18, 0.04, 0.72)

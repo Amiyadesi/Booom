@@ -85,6 +85,7 @@ public partial class FinalBoss : Node2D
     [Export] public float projectile_spawn_offset = 76.0f;
     [Export] public float projectile_spread_degrees = 30.0f;
     [Export] public float projectile_lead_seconds = 0.12f;
+    [Export] public float laser_warning_seconds = 0.45f;
     [Export] public float laser_sweep_seconds = 1.2f;
     [Export] public float laser_sweep_arc_degrees = 78.0f;
 
@@ -130,6 +131,8 @@ public partial class FinalBoss : Node2D
     private float _gravityRemaining;
     private bool _gravityActive;
     private bool _laserSweepActive;
+    private bool _laserWarningActive;
+    private float _laserWarningTimer;
     private float _laserSweepTimer;
     private float _laserSweepStartAngle;
     private Vector2 _phase2RoamDirection = Vector2.Zero;
@@ -148,6 +151,7 @@ public partial class FinalBoss : Node2D
     private float _phase3BoundaryAttackTimer;
     private float _phase3WindowHitCooldown;
     private Vector2 _laserSweepDirection = Vector2.Left;
+    private Vector2 _pendingLaserDirection = Vector2.Left;
     private Node? _mainViewportVisibility;
     private Polygon2D? _outerRing;
     private Polygon2D? _core;
@@ -155,6 +159,7 @@ public partial class FinalBoss : Node2D
     private float _coreShaderBaseSpeed = 0.005f;
     private Tween? _coreGlitchTween;
     private LaserBeam2D? _bossLaser;
+    private Line2D? _laserWarningLine;
     private FinalBossPhantom? _activePhantom;
     private float _phantomCooldownRemaining;
 
@@ -167,6 +172,7 @@ public partial class FinalBoss : Node2D
         _core = GetNodeOrNull<Polygon2D>("Body/Visuals/Core");
         PrepareCoreShaderMaterial();
         _bossLaser = GetNodeOrNull<LaserBeam2D>("BossLaserBeam");
+        _laserWarningLine = GetNodeOrNull<Line2D>("LaserWarningLine");
         if (_bossLaser != null)
         {
             _bossLaser.team = LaserBeam2D.BOSS_TEAM;
@@ -174,6 +180,7 @@ public partial class FinalBoss : Node2D
             _bossLaser.beam_color = new Color(1.0f, 0.18f, 0.04f, 0.94f);
             _bossLaser.set_active(false);
         }
+        HideLaserWarningLine();
 
         if (projectile_scene == null)
         {
@@ -343,6 +350,7 @@ public partial class FinalBoss : Node2D
         TickPhantom(delta);
         if (_phase == Phase3CameraDetach)
         {
+            TickLaserWarning(delta);
             TickLaserSweep(delta);
             PerformPhase3CameraDetach(delta);
             UpdateVisualState(_phase3BossContained);
@@ -363,6 +371,7 @@ public partial class FinalBoss : Node2D
         }
 
         TickLaserSweep(delta);
+        TickLaserWarning(delta);
         switch (_phase)
         {
             case Phase1Tracking:
@@ -710,17 +719,22 @@ public partial class FinalBoss : Node2D
 
     private void TickLaserAttack(float delta, float interval)
     {
+        if (_laserSweepActive || _laserWarningActive)
+        {
+            return;
+        }
+
         _laserTimer -= delta;
         if (_laserTimer > 0.0f)
         {
             return;
         }
 
-        BeginLaserSweep();
+        BeginLaserWarning();
         _laserTimer = interval;
     }
 
-    private void BeginLaserSweep()
+    private void BeginLaserWarning()
     {
         if (_bossLaser == null)
         {
@@ -733,6 +747,38 @@ public partial class FinalBoss : Node2D
             centerDirection = Vector2.Left;
         }
 
+        _laserWarningActive = true;
+        _laserWarningTimer = Math.Max(laser_warning_seconds, 0.01f);
+        _pendingLaserDirection = centerDirection;
+        _bossLaser.set_active(false);
+        ShowLaserWarningLine(centerDirection);
+        AudioCues.Play(AudioCue.BossPreAttack);
+    }
+
+    private void TickLaserWarning(float delta)
+    {
+        if (!_laserWarningActive)
+        {
+            return;
+        }
+
+        ShowLaserWarningLine(_pendingLaserDirection);
+        _laserWarningTimer -= delta;
+        if (_laserWarningTimer <= 0.0f)
+        {
+            BeginLaserSweep(_pendingLaserDirection);
+        }
+    }
+
+    private void BeginLaserSweep(Vector2 centerDirection)
+    {
+        if (_bossLaser == null)
+        {
+            return;
+        }
+
+        _laserWarningActive = false;
+        HideLaserWarningLine();
         _laserSweepActive = true;
         _laserSweepTimer = laser_sweep_seconds;
         _laserSweepDirection = centerDirection;
@@ -741,6 +787,22 @@ public partial class FinalBoss : Node2D
         _activePhantom?.fire_laser_at_player(laser_sweep_seconds);
         TrySummonPhantom();
         AudioCues.Play(AudioCue.BossLaser);
+    }
+
+    private void ShowLaserWarningLine(Vector2 direction)
+    {
+        if (_laserWarningLine == null)
+        {
+            return;
+        }
+
+        var dir = direction == Vector2.Zero ? Vector2.Left : direction.Normalized();
+        _laserWarningLine.GlobalPosition = GlobalPosition;
+        _laserWarningLine.Points = new[] { Vector2.Zero, dir * 1800.0f };
+        var pulse = 0.5f + 0.5f * Mathf.Sin(Time.GetTicksMsec() * 0.001f * Mathf.Tau * 7.0f);
+        _laserWarningLine.Width = Mathf.Lerp(4.0f, 9.0f, pulse);
+        _laserWarningLine.DefaultColor = new Color(1.0f, 0.08f, 0.02f, Mathf.Lerp(0.28f, 0.72f, pulse));
+        _laserWarningLine.Visible = true;
     }
 
     private void TickLaserSweep(float delta)
@@ -762,7 +824,17 @@ public partial class FinalBoss : Node2D
     private void StopLaserSweep()
     {
         _laserSweepActive = false;
+        _laserWarningActive = false;
+        HideLaserWarningLine();
         _bossLaser?.set_active(false);
+    }
+
+    private void HideLaserWarningLine()
+    {
+        if (_laserWarningLine != null)
+        {
+            _laserWarningLine.Visible = false;
+        }
     }
 
     private void PerformWindowCrush()
